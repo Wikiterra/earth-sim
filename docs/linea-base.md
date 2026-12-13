@@ -18,14 +18,28 @@ valen: si algo no está aquí, no está medido.
 
 ## Medidas
 
-| Métrica | Web publicada (`/jsgraph/app/fed-wabis/`) | Godot 4.7.2 export web | Presupuesto de la app nueva |
-|---|---|---|---|
-| Peso descargado | **110 KB** (384 KB decodificados, 7 peticiones) | **24,2 MB** (54,2 MB decodificados, 15 peticiones) | techo: 24,2 MB; primera vista: lo que marque el corte 2 |
-| Primera pintura (FCP) | 1.472 ms (mediana; red de por medio) | 1.295 ms en local (sin red) | ≤ 1.500 ms en local |
-| Primer fotograma de canvas | 1.567 ms | no medible (ver nota) | ≤ 1.500 ms en local |
-| FPS | 59,9 (16,7 ms; p95 16,8 ms) | 60,0 (16,7 ms; p95 16,8 ms) | 60 fps a 1280×760 |
-| Heap JS | 5,1 MB | 10,4 MB | ≤ 10 MB |
-| Peticiones | 7 | 15 | sin límite; el peso manda |
+| Métrica | Web publicada (`/jsgraph/app/fed-wabis/`) | Godot 4.7.2 export web | App nueva (`dist`, 13 dic) | Presupuesto |
+|---|---|---|---|---|
+| Peso descargado | **110 KB** (384 KB decodificados, 7 peticiones) | **24,2 MB** (54,2 MB decodificados, 15 peticiones) | **164 KB** (724 KB decodificados, 7 peticiones) | techo: 24,2 MB; no llegar al de Godot |
+| Primera pintura (FCP) | 1.472 ms | 1.295 ms en local | 1.316 ms | ≤ 1.500 ms |
+| Primer fotograma de canvas | 1.567 ms | no medible (ver nota) | 1.656 ms | ≤ 1.800 ms |
+| FPS | 59,9 (16,7 ms; p95 16,8) | 60,0 (16,7 ms; p95 16,8) | 59,9 (16,7 ms; p95 16,8) | 60 fps a 1280×760 |
+| Heap JS | 5,1 MB | 10,4 MB | 6,7 MB | ≤ 10 MB |
+| Peticiones | 7 | 15 | 7 | sin límite; manda el peso |
+
+Lectura de la app nueva (medida en local sobre `dist` con gzip, 1 corrida; la
+mediana se repetirá en el corte 3):
+
+- **Peso**: 164 KB codificados, de ellos 156 KB son el bundle (three.js manda) y
+  6,5 KB las demos (130 KB de JSON que comprimen muy bien). Es **1,5× la web y
+  1/148 de Godot**.
+- **Primera vista**: 1,66 s de canvas. El coste no es la red (load 827 ms) sino
+  rasterizar el SVG del mapa (2048×1024) y el primer render. Candidato claro:
+  rasterizar a 1024 y subir a 2048 en reposo.
+- **Heap**: 6,7 MB, entre la web y Godot.
+- **FPS**: 59,9 estables con la GPU real, sin posproceso.
+- **Pendiente de medir**: la carta (efemérides por partes) y el paseo, que son
+  los dos picos de trabajo.
 
 Presupuesto = **no empeorar la mejor referencia en ninguna métrica**. Donde la
 web no sirve de referencia (texturas), el techo es Godot. Los topes absolutos de
