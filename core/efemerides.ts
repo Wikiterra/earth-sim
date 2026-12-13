@@ -64,6 +64,46 @@ const DIAS_POR_ANIO = 365.2425;
 /** Módulo con signo del divisor (como `fposmod` de Godot). */
 const posMod = (a: number, b: number): number => ((a % b) + b) % b;
 
+/**
+ * Interpola la posición con Lagrange de 6 puntos sobre la longitud desenrollada
+ * localmente. `lon`/`lat` son las 6 muestras vecinas; `t` la fracción dentro del
+ * stencil y `step` el paso en días. Lo usan el binario completo y los shards.
+ */
+export function interpolarLagrange(lon: Float64Array, lat: Float64Array, t: number, step: number): Posicion {
+  const lon2 = lon[2] ?? 0;
+  for (let k = 0; k < 6; k += 1) {
+    lon[k] = lon2 + posMod((lon[k] ?? 0) - lon2 + 180.0, 360.0) - 180.0;
+  }
+
+  let vLon = 0;
+  let dLon = 0;
+  let vLat = 0;
+  for (let j = 0; j < 6; j += 1) {
+    const lonJ = lon[j] ?? 0;
+    const latJ = lat[j] ?? 0;
+    const uj = j - 2;
+    let denom = 1;
+    for (let m = 0; m < 6; m += 1) {
+      if (m !== j) denom *= uj - (m - 2);
+    }
+    let num = 1;
+    let dnum = 0;
+    for (let m = 0; m < 6; m += 1) {
+      if (m === j) continue;
+      const f = t - (m - 2);
+      dnum = dnum * f + num;
+      num *= f;
+    }
+    const w = num / denom;
+    vLon += w * lonJ;
+    dLon += (dnum / denom) * lonJ;
+    vLat += w * latJ;
+  }
+
+  const speed = dLon / step;
+  return { lon: posMod(vLon, 360.0), lat: vLat, speed, retrograde: speed < 0 };
+}
+
 export class Efemerides {
   private readonly vista: DataView;
   private readonly cabecera: CabeceraEfemerides;
@@ -99,51 +139,23 @@ export class Efemerides {
       lat[k] = this.vista.getFloat32(base + 4, true);
     }
 
-    // Desenrollar la longitud alrededor del nodo central del stencil.
-    const lon2 = lon[2] ?? 0;
-    for (let k = 0; k < 6; k += 1) {
-      lon[k] = lon2 + posMod((lon[k] ?? 0) - lon2 + 180.0, 360.0) - 180.0;
-    }
-
-    let vLon = 0;
-    let dLon = 0;
-    let vLat = 0;
-    for (let j = 0; j < 6; j += 1) {
-      const lonJ = lon[j] ?? 0;
-      const latJ = lat[j] ?? 0;
-      const uj = j - 2;
-      let denom = 1;
-      for (let m = 0; m < 6; m += 1) {
-        if (m !== j) denom *= uj - (m - 2);
-      }
-      let num = 1;
-      let dnum = 0;
-      for (let m = 0; m < 6; m += 1) {
-        if (m === j) continue;
-        const f = t - (m - 2);
-        dnum = dnum * f + num;
-        num *= f;
-      }
-      const w = num / denom;
-      vLon += w * lonJ;
-      dLon += (dnum / denom) * lonJ;
-      vLat += w * latJ;
-    }
-
-    const speed = dLon / step;
-    return { lon: posMod(vLon, 360.0), lat: vLat, speed, retrograde: speed < 0 };
+    return interpolarLagrange(lon, lat, t, step);
   }
 
   /** ΔT = TT − UT en días, interpolación lineal; extremo más cercano fuera de rango. */
   deltaTDays(jdUT: number): number {
-    const tabla = this.deltaT;
-    if (!tabla || tabla.values_s.length === 0) return 0;
-    const n = tabla.values_s.length;
-    const y = (jdUT - J2000) / DIAS_POR_ANIO + 2000.0;
-    const x = Math.min(Math.max((y - tabla.start_year) / tabla.step_years, 0), n - 1);
-    const i = Math.min(Math.floor(x), n - 2);
-    const a = tabla.values_s[i] ?? 0;
-    const b = tabla.values_s[i + 1] ?? a;
-    return (a + (b - a) * (x - i)) / 86400;
+    return deltaTDeTabla(this.deltaT, jdUT);
   }
+}
+
+/** ΔT = TT − UT en días a partir de la tabla de `delta_t.json`. */
+export function deltaTDeTabla(tabla: TablaDeltaT | null, jdUT: number): number {
+  if (!tabla || tabla.values_s.length === 0) return 0;
+  const n = tabla.values_s.length;
+  const y = (jdUT - J2000) / DIAS_POR_ANIO + 2000.0;
+  const x = Math.min(Math.max((y - tabla.start_year) / tabla.step_years, 0), n - 1);
+  const i = Math.min(Math.floor(x), n - 2);
+  const a = tabla.values_s[i] ?? 0;
+  const b = tabla.values_s[i + 1] ?? a;
+  return (a + (b - a) * (x - i)) / 86400;
 }

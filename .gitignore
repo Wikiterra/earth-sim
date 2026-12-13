@@ -8,6 +8,9 @@ coverage/
 # Medidas del arnés (efímeras: las cifras buenas se anotan en docs/)
 bench/out/
 
+# Efemérides troceadas: se generan desde data/ephemeris.bin
+public/efemerides/
+
 # Nada de secretos ni de configs locales
 .env
 .env.*

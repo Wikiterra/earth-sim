@@ -12,14 +12,25 @@
  */
 
 import demoUrl from "../data/demos.json?url";
+import cifradosUrl from "../data/ciphers.json?url";
+import deltaTUrl from "../data/delta_t.json?url";
+import estrellasUrl from "../data/stars.json?url";
+import preajustesUrl from "../data/historical.json?url";
 import csvDemo from "../i18n/demo.csv?raw";
 import csvUi from "../i18n/ui.csv?raw";
 import { desdePartes } from "../core/fechas";
 import { esForma } from "../core/geometria-mundo";
+import { deltaTDeTabla, type TablaDeltaT } from "../core/efemerides";
+import { EfemeridesPorPartes, type IndiceShards } from "../core/efemerides-shards";
+import type { Cifrado } from "../core/gematria";
+import type { EstrellaFija } from "../core/natal";
 import { Estado, type EstadoGuardado } from "../sim/estado";
 import { Reproductor, type Demo } from "../sim/reproductor";
+import { SesionCarta, type Preajuste } from "../sim/carta";
 import { Escena } from "../world/escena";
+import "./carta.css";
 import "./hud.css";
+import { crearPanelCarta, type PanelCarta } from "./carta";
 import { crearHud, type Hud } from "./hud";
 import { crearTextos, tablaTextos } from "./textos";
 import { aplicarTokens, temaGuardado } from "./tokens";
@@ -67,22 +78,48 @@ const lienzo = document.getElementById("lienzo");
 const hudRaiz = document.getElementById("hud");
 if (!lienzo || !hudRaiz) throw new Error("faltan #lienzo o #hud en el documento");
 
-// Datos: demos (130 KB) y textos (CSV de Godot). El mapa y las efemérides van
-// aparte: el mapa se rasteriza al arrancar y las efemérides solo al abrir la carta.
-const [demosJson, textos] = await Promise.all([
+// Datos: demos, textos, precargados de la carta, estrellas y efemérides por
+// partes. El binario completo (10,5 MB) no se descarga nunca en el navegador.
+const [demosJson, textos, preajustes, estrellas, deltaT, indiceShards, cifrados] = await Promise.all([
   fetch(demoUrl).then((r) => r.json() as Promise<{ demos: Demo[] }>),
   Promise.resolve(crearTextos(tablaTextos([csvUi, csvDemo]))),
+  fetch(preajustesUrl).then((r) => r.json() as Promise<Preajuste[]>),
+  fetch(estrellasUrl).then((r) => r.json() as Promise<EstrellaFija[]>),
+  fetch(deltaTUrl).then((r) => r.json() as Promise<TablaDeltaT>),
+  fetch(new URL("efemerides/indice.json", document.baseURI).href).then((r) => r.json() as Promise<IndiceShards>),
+  fetch(cifradosUrl).then((r) => r.json() as Promise<Cifrado[]>),
 ]);
 
+const efemeridesPorPartes = new EfemeridesPorPartes(indiceShards, new URL("efemerides", document.baseURI).href);
+const sesionCarta = new SesionCarta({
+  estado,
+  preajustes,
+  estrellas,
+  partes: async () => ({ efemerides: efemeridesPorPartes, deltaTDays: (jd: number) => deltaTDeTabla(deltaT, jd) }),
+});
+
 let hud: Hud | null = null;
+let panel: PanelCarta | null = null;
 const textoDemo = (clave: string) => (clave.startsWith("demo.") ? textos.t(clave) : clave);
 
 const reproductor = new Reproductor(estado, demosJson.demos, () => hud?.actualizar());
 const escena = new Escena(lienzo, estado, { porFotograma: (dt) => reproductor.step(dt) });
-hud = crearHud(hudRaiz, estado, { reproductor, textos, textoDemo });
+hud = crearHud(hudRaiz, estado, {
+  reproductor,
+  textos,
+  textoDemo,
+  alAbrirCarta: () => panel?.alternar(),
+});
+panel = crearPanelCarta(document.body, {
+  estado,
+  sesion: sesionCarta,
+  preajustes,
+  cifrados,
+  textos,
+});
 
 const defecto = new URLSearchParams(window.location.search).get("demo");
 if (defecto !== null) reproductor.start(Number(defecto));
 
 // Para depurar desde la consola del navegador.
-Object.assign(window, { earthsim: { estado, escena, reproductor, textos } });
+Object.assign(window, { earthsim: { estado, escena, reproductor, textos, sesionCarta, panel } });

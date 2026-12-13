@@ -5,7 +5,9 @@
   "type": "module",
   "packageManager": "pnpm@12.29.0",
   "scripts": {
+    "predev": "node tools/shard-ephemeris.mjs",
     "dev": "vite",
+    "prebuild": "node tools/shard-ephemeris.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",

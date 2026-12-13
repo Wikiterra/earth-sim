@@ -43,6 +43,7 @@ export interface OpcionesHud {
   reproductor?: Reproductor;
   textos?: Textos;
   textoDemo?: (clave: string) => string;
+  alAbrirCarta?: () => void;
 }
 
 export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHud = {}): Hud {
@@ -81,7 +82,10 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
   const botonPaseo = boton("Explorar", "Primera persona: andar por la superficie");
   botonPaseo.className = "paseo";
 
-  barra.append(marca, reproduccion, fecha, botonForma, botonPaseo, botonTema);
+  const botonCarta = boton("Carta", "Carta natal: viaja al día del nacimiento");
+  botonCarta.addEventListener("click", () => opciones.alAbrirCarta?.());
+
+  barra.append(marca, reproduccion, fecha, botonForma, botonPaseo, botonCarta, botonTema);
 
   const lectura = document.createElement("div");
   lectura.className = "lectura";
