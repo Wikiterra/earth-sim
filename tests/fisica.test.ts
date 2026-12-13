@@ -1,0 +1,88 @@
+// Oráculo de física del horizonte (tests/golden/physics.json): el mismo fichero
+// que consume la suite de Godot, con su misma tolerancia relativa.
+
+import { readFile } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import {
+  computeHorizonGeometry,
+  computeHorizonRefractionAngle,
+  computeLeftRightDrop,
+  computeObjectGeometry,
+  computeRefractedRadius,
+  computeRefractionCoeff,
+  computeRefractionFactor,
+  computeTempGradientFromK,
+} from "../core/physics";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const golden = JSON.parse(await readFile(join(ROOT, "tests/golden/physics.json"), "utf8"));
+
+/** Tolerancia de la suite de Godot: 1e-9 relativa. */
+const mismo = (a: number, b: number) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
+
+const comodo = (got: object, want: Record<string, number>, donde: string) => {
+  for (const clave of Object.keys(want)) {
+    const a = (got as Record<string, number>)[clave] ?? Number.NaN;
+    const b = want[clave] ?? Number.NaN;
+    expect(mismo(a, b), `${donde}.${clave}: ${a} != ${b}`).toBe(true);
+  }
+};
+
+describe("física del horizonte (oráculo physics.json)", () => {
+  it("coeficiente de refracción", () => {
+    for (const c of golden.coeff) expect(mismo(computeRefractionCoeff(c.P, c.T, c.d), c.k), `P=${c.P}`).toBe(true);
+  });
+
+  it("gradiente desde k", () => {
+    for (const g of golden.gradient) expect(mismo(computeTempGradientFromK(g.k, g.T, g.P), g.g), `k=${g.k}`).toBe(true);
+  });
+
+  it("factor de refracción", () => {
+    for (const f of golden.factor) expect(mismo(computeRefractionFactor(f.k), f.a), `k=${f.k}`).toBe(true);
+  });
+
+  it("radio refractado", () => {
+    for (const r of golden.radius) expect(mismo(computeRefractedRadius(r.R, r.a), r.R * r.a)).toBe(true);
+  });
+
+  it("geometría del horizonte", () => {
+    for (const h of golden.horizon) comodo(computeHorizonGeometry(h.Rr, h.h), h.g, `Rr=${h.Rr} h=${h.h}`);
+  });
+
+  it("herradura lateral", () => {
+    for (const lr of golden.leftRight) {
+      const geo = lr.geo;
+      const got = computeLeftRightDrop(
+        lr.va,
+        lr.ratio,
+        geo.horizDistLineOfSight,
+        geo.horizDistOnEyeLvl,
+        geo.horizDropAnglFromEyeLvl,
+        geo.horizDropFromEyeLvl,
+      );
+      comodo(got, lr.lr, `va=${lr.va}`);
+    }
+  });
+
+  it("ángulo de refracción del horizonte", () => {
+    for (const r of golden.refraction) {
+      const ang = computeHorizonRefractionAngle(
+        6371000,
+        r.Rr,
+        r.h,
+        computeHorizonGeometry(r.Rr, r.h).horizSurfDist,
+        r.k,
+      );
+      expect(mismo(ang, r.ang), `h=${r.h}`).toBe(true);
+    }
+  });
+
+  it("geometría de objetos", () => {
+    for (const o of golden.objects) {
+      const got = computeObjectGeometry(o.dist, o.side, o.size, o.Rr, o.Rg, o.height, o.drop, o.ref, o.k);
+      comodo(got, o.o, `dist=${o.dist}`);
+    }
+  });
+});
