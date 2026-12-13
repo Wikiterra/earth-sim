@@ -224,6 +224,7 @@ export class Escena {
     }
     if (this.paseo) {
       if (!e.WalkMode) {
+        this.paseo.dispose();
         this.paseo = null;
       } else {
         this.paseo.actualizar();

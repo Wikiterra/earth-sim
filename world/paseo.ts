@@ -272,6 +272,16 @@ export class Paseo {
     this.camara.updateProjectionMatrix();
   }
 
+  /** Suelta las geometrías y materiales al salir del modo. */
+  dispose(): void {
+    this.escena.traverse((objeto) => {
+      const conGeometria = objeto as unknown as { geometry?: { dispose: () => void }; material?: { dispose: () => void } };
+      conGeometria.geometry?.dispose();
+      conGeometria.material?.dispose();
+    });
+    this.escena.clear();
+  }
+
   static radioTierra(): number {
     return RADIO_TIERRA_M;
   }
