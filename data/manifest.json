@@ -1,0 +1,24 @@
+{
+  "origin": "../earth-sim-godot",
+  "origin_commit": "3c330bc8fb81f8400fb0a1001a427a76d551ca47",
+  "expected_commit": "3c330bc8fb81f8400fb0a1001a427a76d551ca47",
+  "generated_by": "tools/sync-from-godot.mjs",
+  "files": {
+    "data/ciphers.json": "e7945376e6400b4f2e0bffc95acadab9f3eaff12dc42472b238b24acd8558e29",
+    "data/cities.json": "16a0a910c4753b5e7aefe5cccfd5a1ccb530d4ed98e3ef46c90c3033a3db1282",
+    "data/delta_t.json": "841b05cd611df1e26767eec7acdb1906bfa695832f3560a9f28ac6f9f9b66659",
+    "data/ephemeris.bin": "cf4a28a04c6eae279ee84154bee41ca8696d7433d1b7f803f628a8dad7118716",
+    "data/ephemeris.json": "933e5a4a5d55e7e2a6e58eb0829e871b0e9121f93f73bc99325b8c65b31b98a3",
+    "data/historical.json": "e107f29971aca16fe69646a2c7c0dee8614aa88c3e0fb276c741149eef5cb59f",
+    "data/stars.json": "ed00fea8b8ea97e0b35753a9e3e60f31ad6136a57d141bced2f3aa6d980e7601",
+    "tests/golden/default-state-chromium-linux.json": "aa26cc2374056b44cb94cdb2b4b2b3cbf32bf239b2ee691137c200e837e1ba68",
+    "tests/golden/ephemeris_ref.json": "9f8eff8b56d0f23486934b553ef9afb1b09ab1216ef5545b5f946847e61e894b",
+    "tests/golden/gematria_ref.json": "e3d55ded602ce846d46d8152220a9ee020b5aa0691c6ac4ae9cbbddb19387629",
+    "tests/golden/physics.json": "c845dbc8106977095ff8c9e155c8aad4e6d5b20c637c9ea6d576ffb8f5c0ff6c",
+    "tests/golden/tfe-state-chromium-linux.json": "cafa1efacbe12eb2abb69f17b838f79861ce62416bccb9b6a1b7a3d880e6cb26",
+    "tests/golden/world-rect-chromium-linux.json": "ba9b290d9675c0333402b0f1fd2a1a05cbf74e23814fb79390cf2b1f675bf837",
+    "tests/golden/world-sphere-chromium-linux.json": "3941d45f6e5ba8e9e4772c18f99558eaad6f49561e3787b67b4040a71de314e6",
+    "i18n/demo.csv": "60d24735ab508167e5057a66aaa8dc9fc150c6d92e31417bbbd3932c4a7e4324",
+    "i18n/ui.csv": "78f4570c32641f403c1b531f005f6272299a4ea8f67993fa7fa556e6872f2fb1"
+  }
+}

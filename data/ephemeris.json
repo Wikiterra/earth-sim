@@ -1,0 +1,93 @@
+{
+ "version": 1,
+ "epoch_jd_tt": 2378496.5,
+ "end_jd_tt": 2488434.5,
+ "bodies": {
+  "sun": {
+   "offset": 0,
+   "step_days": 1.0,
+   "count": 109951,
+   "start_jd_tt": 2378490.5,
+   "end_jd_tt": 2488440.5
+  },
+  "moon": {
+   "offset": 879608,
+   "step_days": 0.25,
+   "count": 439765,
+   "start_jd_tt": 2378495.0,
+   "end_jd_tt": 2488436.0
+  },
+  "mercury": {
+   "offset": 4397728,
+   "step_days": 1.0,
+   "count": 109951,
+   "start_jd_tt": 2378490.5,
+   "end_jd_tt": 2488440.5
+  },
+  "venus": {
+   "offset": 5277336,
+   "step_days": 1.0,
+   "count": 109951,
+   "start_jd_tt": 2378490.5,
+   "end_jd_tt": 2488440.5
+  },
+  "mars": {
+   "offset": 6156944,
+   "step_days": 1.0,
+   "count": 109951,
+   "start_jd_tt": 2378490.5,
+   "end_jd_tt": 2488440.5
+  },
+  "jupiter": {
+   "offset": 7036552,
+   "step_days": 2.0,
+   "count": 54982,
+   "start_jd_tt": 2378484.5,
+   "end_jd_tt": 2488446.5
+  },
+  "saturn": {
+   "offset": 7476408,
+   "step_days": 2.0,
+   "count": 54982,
+   "start_jd_tt": 2378484.5,
+   "end_jd_tt": 2488446.5
+  },
+  "uranus": {
+   "offset": 7916264,
+   "step_days": 2.0,
+   "count": 54982,
+   "start_jd_tt": 2378484.5,
+   "end_jd_tt": 2488446.5
+  },
+  "neptune": {
+   "offset": 8356120,
+   "step_days": 2.0,
+   "count": 54982,
+   "start_jd_tt": 2378484.5,
+   "end_jd_tt": 2488446.5
+  },
+  "pluto": {
+   "offset": 8795976,
+   "step_days": 2.0,
+   "count": 54982,
+   "start_jd_tt": 2378484.5,
+   "end_jd_tt": 2488446.5
+  },
+  "chiron": {
+   "offset": 9235832,
+   "step_days": 2.0,
+   "count": 54982,
+   "start_jd_tt": 2378484.5,
+   "end_jd_tt": 2488446.5,
+   "spk_start_jd_tt": 2378465.5,
+   "spk_end_jd_tt": 2488465.5
+  },
+  "node": {
+   "offset": 9675688,
+   "step_days": 1.0,
+   "count": 109951,
+   "start_jd_tt": 2378490.5,
+   "end_jd_tt": 2488440.5
+  }
+ }
+}

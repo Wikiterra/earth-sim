@@ -1,0 +1,18 @@
+# Electrones, dependencias y salidas generadas
+node_modules/
+dist/
+coverage/
+.vite/
+*.tsbuildinfo
+
+# Medidas del arnés (efímeras: las cifras buenas se anotan en docs/)
+bench/out/
+
+# Nada de secretos ni de configs locales
+.env
+.env.*
+!.env.example
+
+# Sistema
+Thumbs.db
+.DS_Store

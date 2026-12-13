@@ -1,0 +1,5 @@
+# pnpm 12 lee sus ajustes de aquí (ya no del campo "pnpm" de package.json).
+# `esbuild` necesita su script de instalación para materializar el binario
+# nativo; el resto de dependencias no. Lo no listado queda sin scripts.
+allowBuilds:
+  esbuild: true

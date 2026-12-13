@@ -1,0 +1,257 @@
+[
+ {
+  "cipher": "english_ordinal",
+  "text": "TRUTH",
+  "total": 87
+ },
+ {
+  "cipher": "english_ordinal",
+  "text": "GEMATRIA",
+  "total": 74
+ },
+ {
+  "cipher": "english_ordinal",
+  "text": "WIKI TERRA",
+  "total": 114
+ },
+ {
+  "cipher": "full_reduction",
+  "text": "TRUTH",
+  "total": 24
+ },
+ {
+  "cipher": "full_reduction",
+  "text": "GEMATRIA",
+  "total": 38
+ },
+ {
+  "cipher": "full_reduction",
+  "text": "WIKI TERRA",
+  "total": 51
+ },
+ {
+  "cipher": "single_reduction",
+  "text": "TRUTH",
+  "total": 24
+ },
+ {
+  "cipher": "single_reduction",
+  "text": "GEMATRIA",
+  "total": 38
+ },
+ {
+  "cipher": "single_reduction",
+  "text": "WIKI TERRA",
+  "total": 51
+ },
+ {
+  "cipher": "reverse_ordinal",
+  "text": "TRUTH",
+  "total": 48
+ },
+ {
+  "cipher": "reverse_ordinal",
+  "text": "GEMATRIA",
+  "total": 142
+ },
+ {
+  "cipher": "reverse_ordinal",
+  "text": "WIKI TERRA",
+  "total": 129
+ },
+ {
+  "cipher": "reverse_full_reduction",
+  "text": "TRUTH",
+  "total": 30
+ },
+ {
+  "cipher": "reverse_full_reduction",
+  "text": "GEMATRIA",
+  "total": 52
+ },
+ {
+  "cipher": "reverse_full_reduction",
+  "text": "WIKI TERRA",
+  "total": 66
+ },
+ {
+  "cipher": "reverse_single_reduction",
+  "text": "TRUTH",
+  "total": 39
+ },
+ {
+  "cipher": "reverse_single_reduction",
+  "text": "GEMATRIA",
+  "total": 52
+ },
+ {
+  "cipher": "reverse_single_reduction",
+  "text": "WIKI TERRA",
+  "total": 66
+ },
+ {
+  "cipher": "english_extended",
+  "text": "TRUTH",
+  "total": 798
+ },
+ {
+  "cipher": "english_extended",
+  "text": "GEMATRIA",
+  "total": 353
+ },
+ {
+  "cipher": "english_extended",
+  "text": "WIKI TERRA",
+  "total": 924
+ },
+ {
+  "cipher": "jewish",
+  "text": "TRUTH",
+  "total": 488
+ },
+ {
+  "cipher": "jewish",
+  "text": "GEMATRIA",
+  "total": 233
+ },
+ {
+  "cipher": "jewish",
+  "text": "WIKI TERRA",
+  "total": 1194
+ },
+ {
+  "cipher": "sumerian",
+  "text": "TRUTH",
+  "total": 522
+ },
+ {
+  "cipher": "sumerian",
+  "text": "GEMATRIA",
+  "total": 444
+ },
+ {
+  "cipher": "sumerian",
+  "text": "WIKI TERRA",
+  "total": 684
+ },
+ {
+  "cipher": "reverse_sumerian",
+  "text": "TRUTH",
+  "total": 288
+ },
+ {
+  "cipher": "reverse_sumerian",
+  "text": "GEMATRIA",
+  "total": 852
+ },
+ {
+  "cipher": "reverse_sumerian",
+  "text": "WIKI TERRA",
+  "total": 774
+ },
+ {
+  "cipher": "satanic",
+  "text": "TRUTH",
+  "total": 262
+ },
+ {
+  "cipher": "satanic",
+  "text": "GEMATRIA",
+  "total": 354
+ },
+ {
+  "cipher": "satanic",
+  "text": "WIKI TERRA",
+  "total": 429
+ },
+ {
+  "cipher": "reverse_satanic",
+  "text": "TRUTH",
+  "total": 223
+ },
+ {
+  "cipher": "reverse_satanic",
+  "text": "GEMATRIA",
+  "total": 422
+ },
+ {
+  "cipher": "reverse_satanic",
+  "text": "WIKI TERRA",
+  "total": 444
+ },
+ {
+  "cipher": "chaldean",
+  "text": "TRUTH",
+  "total": 21
+ },
+ {
+  "cipher": "chaldean",
+  "text": "GEMATRIA",
+  "total": 21
+ },
+ {
+  "cipher": "chaldean",
+  "text": "WIKI TERRA",
+  "total": 24
+ },
+ {
+  "cipher": "primes",
+  "text": "TRUTH",
+  "total": 295
+ },
+ {
+  "cipher": "primes",
+  "text": "GEMATRIA",
+  "total": 228
+ },
+ {
+  "cipher": "primes",
+  "text": "WIKI TERRA",
+  "total": 366
+ },
+ {
+  "cipher": "trigonal",
+  "text": "TRUTH",
+  "total": 858
+ },
+ {
+  "cipher": "trigonal",
+  "text": "GEMATRIA",
+  "total": 562
+ },
+ {
+  "cipher": "trigonal",
+  "text": "WIKI TERRA",
+  "total": 1000
+ },
+ {
+  "cipher": "squares",
+  "text": "TRUTH",
+  "total": 1629
+ },
+ {
+  "cipher": "squares",
+  "text": "GEMATRIA",
+  "total": 1050
+ },
+ {
+  "cipher": "squares",
+  "text": "WIKI TERRA",
+  "total": 1886
+ },
+ {
+  "cipher": "fibonacci",
+  "text": "TRUTH",
+  "total": 27081
+ },
+ {
+  "cipher": "fibonacci",
+  "text": "GEMATRIA",
+  "total": 9636
+ },
+ {
+  "cipher": "fibonacci",
+  "text": "WIKI TERRA",
+  "total": 40753
+ }
+]

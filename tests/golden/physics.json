@@ -1,0 +1,793 @@
+{
+ "coeff": [
+  {
+   "P": 900,
+   "T": 250,
+   "d": -0.01,
+   "k": 0.17600975999999996
+  },
+  {
+   "P": 900,
+   "T": 250,
+   "d": -0.0065,
+   "k": 0.20136095999999998
+  },
+  {
+   "P": 900,
+   "T": 250,
+   "d": 0,
+   "k": 0.24844175999999998
+  },
+  {
+   "P": 900,
+   "T": 250,
+   "d": 0.005,
+   "k": 0.28465776
+  },
+  {
+   "P": 900,
+   "T": 288.15,
+   "d": -0.01,
+   "k": 0.1324889079060148
+  },
+  {
+   "P": 900,
+   "T": 288.15,
+   "d": -0.0065,
+   "k": 0.15157167241922684
+  },
+  {
+   "P": 900,
+   "T": 288.15,
+   "d": 0,
+   "k": 0.18701109222947773
+  },
+  {
+   "P": 900,
+   "T": 288.15,
+   "d": 0.005,
+   "k": 0.21427218439120915
+  },
+  {
+   "P": 900,
+   "T": 300,
+   "d": -0.01,
+   "k": 0.12222899999999998
+  },
+  {
+   "P": 900,
+   "T": 300,
+   "d": -0.0065,
+   "k": 0.13983399999999999
+  },
+  {
+   "P": 900,
+   "T": 300,
+   "d": 0,
+   "k": 0.172529
+  },
+  {
+   "P": 900,
+   "T": 300,
+   "d": 0.005,
+   "k": 0.197679
+  },
+  {
+   "P": 1013.25,
+   "T": 250,
+   "d": -0.01,
+   "k": 0.19815765479999997
+  },
+  {
+   "P": 1013.25,
+   "T": 250,
+   "d": -0.0065,
+   "k": 0.22669888079999997
+  },
+  {
+   "P": 1013.25,
+   "T": 250,
+   "d": 0,
+   "k": 0.27970401479999996
+  },
+  {
+   "P": 1013.25,
+   "T": 250,
+   "d": 0.005,
+   "k": 0.3204771948
+  },
+  {
+   "P": 1013.25,
+   "T": 288.15,
+   "d": -0.01,
+   "k": 0.14916042881752167
+  },
+  {
+   "P": 1013.25,
+   "T": 288.15,
+   "d": -0.0065,
+   "k": 0.17064444119864622
+  },
+  {
+   "P": 1013.25,
+   "T": 288.15,
+   "d": 0,
+   "k": 0.21054332133502032
+  },
+  {
+   "P": 1013.25,
+   "T": 288.15,
+   "d": 0.005,
+   "k": 0.24123476759376963
+  },
+  {
+   "P": 1013.25,
+   "T": 300,
+   "d": -0.01,
+   "k": 0.13760948249999996
+  },
+  {
+   "P": 1013.25,
+   "T": 300,
+   "d": -0.0065,
+   "k": 0.15742977833333333
+  },
+  {
+   "P": 1013.25,
+   "T": 300,
+   "d": 0,
+   "k": 0.19423889916666665
+  },
+  {
+   "P": 1013.25,
+   "T": 300,
+   "d": 0.005,
+   "k": 0.22255360749999997
+  },
+  {
+   "P": 1100,
+   "T": 250,
+   "d": -0.01,
+   "k": 0.21512303999999996
+  },
+  {
+   "P": 1100,
+   "T": 250,
+   "d": -0.0065,
+   "k": 0.24610784
+  },
+  {
+   "P": 1100,
+   "T": 250,
+   "d": 0,
+   "k": 0.30365104
+  },
+  {
+   "P": 1100,
+   "T": 250,
+   "d": 0.005,
+   "k": 0.34791503999999995
+  },
+  {
+   "P": 1100,
+   "T": 288.15,
+   "d": -0.01,
+   "k": 0.16193088744068476
+  },
+  {
+   "P": 1100,
+   "T": 288.15,
+   "d": -0.0065,
+   "k": 0.18525426629016614
+  },
+  {
+   "P": 1100,
+   "T": 288.15,
+   "d": 0,
+   "k": 0.2285691127249172
+  },
+  {
+   "P": 1100,
+   "T": 288.15,
+   "d": 0.005,
+   "k": 0.2618882253670334
+  },
+  {
+   "P": 1100,
+   "T": 300,
+   "d": -0.01,
+   "k": 0.14939099999999997
+  },
+  {
+   "P": 1100,
+   "T": 300,
+   "d": -0.0065,
+   "k": 0.1709082222222222
+  },
+  {
+   "P": 1100,
+   "T": 300,
+   "d": 0,
+   "k": 0.21086877777777777
+  },
+  {
+   "P": 1100,
+   "T": 300,
+   "d": 0.005,
+   "k": 0.24160766666666664
+  }
+ ],
+ "gradient": [
+  {
+   "k": 0.13,
+   "T": 288.15,
+   "P": 1013.25,
+   "g": -0.013121460724917704
+  },
+  {
+   "k": 0.1706,
+   "T": 288.15,
+   "P": 1013.25,
+   "g": -0.006507239997468928
+  },
+  {
+   "k": -0.05,
+   "T": 288.15,
+   "P": 1013.25,
+   "g": -0.0424455920288778
+  }
+ ],
+ "factor": [
+  {
+   "k": -0.13,
+   "a": 0.8849557522123894
+  },
+  {
+   "k": 0,
+   "a": 1
+  },
+  {
+   "k": 0.13,
+   "a": 1.1494252873563218
+  },
+  {
+   "k": 0.2,
+   "a": 1.25
+  }
+ ],
+ "radius": [
+  {
+   "a": 1,
+   "R": 6371000
+  },
+  {
+   "a": 1.15,
+   "R": 7326649.999999999
+  }
+ ],
+ "horizon": [
+  {
+   "Rr": 6371000,
+   "h": 0,
+   "g": {
+    "horizDropAnglFromEyeLvl": 0,
+    "horizDistOnEyeLvl": 0,
+    "horizSurfDist": 0,
+    "earthCentrToHorizDisc": 6371000,
+    "horizDropFromObsSurf": 0,
+    "horizDropFromEyeLvl": 0,
+    "horizDistLineOfSight": 0
+   }
+  },
+  {
+   "Rr": 6371000,
+   "h": 2,
+   "g": {
+    "horizDropAnglFromEyeLvl": 0.0007923665554335319,
+    "horizDistOnEyeLvl": 5048.166796422816,
+    "horizSurfDist": 5048.167324667032,
+    "earthCentrToHorizDisc": 6370998.000000628,
+    "horizDropFromObsSurf": 1.9999993722885847,
+    "horizDropFromEyeLvl": 3.9999993722885847,
+    "horizDistLineOfSight": 5048.168381155761
+   }
+  },
+  {
+   "Rr": 6371000,
+   "h": 100,
+   "g": {
+    "horizDropAnglFromEyeLvl": 0.005602841734942633,
+    "horizDistOnEyeLvl": 35695.51793466431,
+    "horizSurfDist": 35695.704693319516,
+    "earthCentrToHorizDisc": 6370900.001569588,
+    "horizDropFromObsSurf": 99.99843041226268,
+    "horizDropFromEyeLvl": 199.99843041226268,
+    "horizDistLineOfSight": 35696.07821590642
+   }
+  },
+  {
+   "Rr": 6371000,
+   "h": 400,
+   "g": {
+    "horizDropAnglFromEyeLvl": 0.011205463622356858,
+    "horizDistOnEyeLvl": 71388.51476376435,
+    "horizSurfDist": 71390.00873803554,
+    "earthCentrToHorizDisc": 6370600.02511222,
+    "horizDropFromObsSurf": 399.97488777991384,
+    "horizDropFromEyeLvl": 799.9748877799138,
+    "horizDistLineOfSight": 71392.99685541488
+   }
+  },
+  {
+   "Rr": 6371000,
+   "h": 100000000,
+   "g": {
+    "horizDropAnglFromEyeLvl": 1.5108663149878707,
+    "horizDistOnEyeLvl": 6359562.361988881,
+    "horizSurfDist": 9625729.292787725,
+    "earthCentrToHorizDisc": 381585.59193765256,
+    "horizDropFromObsSurf": 5989414.408062347,
+    "horizDropFromEyeLvl": 105989414.40806235,
+    "horizDistLineOfSight": 106180035.78827801
+   }
+  },
+  {
+   "Rr": 7322988.505747126,
+   "h": 0,
+   "g": {
+    "horizDropAnglFromEyeLvl": 0,
+    "horizDistOnEyeLvl": 0,
+    "horizSurfDist": 0,
+    "earthCentrToHorizDisc": 7322988.505747126,
+    "horizDropFromObsSurf": 0,
+    "horizDropFromEyeLvl": 0,
+    "horizDistLineOfSight": 0
+   }
+  },
+  {
+   "Rr": 7322988.505747126,
+   "h": 2,
+   "g": {
+    "horizDropAnglFromEyeLvl": 0.0007390703336948746,
+    "horizDistOnEyeLvl": 5412.203065872829,
+    "horizSurfDist": 5412.2035585862595,
+    "earthCentrToHorizDisc": 7322986.505747672,
+    "horizDropFromObsSurf": 1.9999994542449713,
+    "horizDropFromEyeLvl": 3.9999994542449713,
+    "horizDistLineOfSight": 5412.204544013362
+   }
+  },
+  {
+   "Rr": 7322988.505747126,
+   "h": 100,
+   "g": {
+    "horizDropAnglFromEyeLvl": 0.005225987306746123,
+    "horizDistOnEyeLvl": 38269.67078112554,
+    "horizSurfDist": 38269.84497848224,
+    "earthCentrToHorizDisc": 7322888.507112671,
+    "horizDropFromObsSurf": 99.99863445572555,
+    "horizDropFromEyeLvl": 199.99863445572555,
+    "horizDistLineOfSight": 38270.19337747744
+   }
+  },
+  {
+   "Rr": 7322988.505747126,
+   "h": 400,
+   "g": {
+    "horizDropAnglFromEyeLvl": 0.010451796209999843,
+    "horizDistOnEyeLvl": 76536.9900084543,
+    "horizSurfDist": 76538.38351024024,
+    "earthCentrToHorizDisc": 7322588.527594936,
+    "horizDropFromObsSurf": 399.9781521903351,
+    "horizDropFromEyeLvl": 799.9781521903351,
+    "horizDistLineOfSight": 76541.17065082175
+   }
+  },
+  {
+   "Rr": 7322988.505747126,
+   "h": 100000000,
+   "g": {
+    "horizDropAnglFromEyeLvl": 1.5025100919440804,
+    "horizDistOnEyeLvl": 7305921.555399681,
+    "horizSurfDist": 11002864.133075558,
+    "earthCentrToHorizDisc": 499670.7732605938,
+    "horizDropFromObsSurf": 6823317.732486533,
+    "horizDropFromEyeLvl": 106823317.73248653,
+    "horizDistLineOfSight": 107072861.64640145
+   }
+  },
+  {
+   "Rr": 5638053.097345133,
+   "h": 0,
+   "g": {
+    "horizDropAnglFromEyeLvl": 0,
+    "horizDistOnEyeLvl": 0,
+    "horizSurfDist": 0,
+    "earthCentrToHorizDisc": 5638053.097345133,
+    "horizDropFromObsSurf": 0,
+    "horizDropFromEyeLvl": 0,
+    "horizDistLineOfSight": 0
+   }
+  },
+  {
+   "Rr": 5638053.097345133,
+   "h": 2,
+   "g": {
+    "horizDropAnglFromEyeLvl": 0.0008422971877064904,
+    "horizDistOnEyeLvl": 4748.915706502401,
+    "horizSurfDist": 4748.916268033673,
+    "earthCentrToHorizDisc": 5638051.097345843,
+    "horizDropFromObsSurf": 1.9999992903321981,
+    "horizDropFromEyeLvl": 3.999999290332198,
+    "horizDistLineOfSight": 4748.9173910965765
+   }
+  },
+  {
+   "Rr": 5638053.097345133,
+   "h": 100,
+   "g": {
+    "horizDropAnglFromEyeLvl": 0.005955897397144586,
+    "horizDistOnEyeLvl": 33579.467240814054,
+    "horizSurfDist": 33579.66576744085,
+    "earthCentrToHorizDisc": 5637953.099118764,
+    "horizDropFromObsSurf": 99.99822636973113,
+    "horizDropFromEyeLvl": 199.99822636973113,
+    "horizDistLineOfSight": 33580.06282703258
+   }
+  },
+  {
+   "Rr": 5638053.097345133,
+   "h": 400,
+   "g": {
+    "horizDropAnglFromEyeLvl": 0.011911530713745335,
+    "horizDistOnEyeLvl": 67156.254535817,
+    "horizSurfDist": 67157.84263475357,
+    "earthCentrToHorizDisc": 5637653.125721711,
+    "horizDropFromObsSurf": 399.971623422578,
+    "horizDropFromEyeLvl": 799.971623422578,
+    "horizDistLineOfSight": 67161.01903543249
+   }
+  },
+  {
+   "Rr": 5638053.097345133,
+   "h": 100000000,
+   "g": {
+    "horizDropAnglFromEyeLvl": 1.5173995342312256,
+    "horizDistOnEyeLvl": 5630017.349218051,
+    "horizSurfDist": 8555179.143882424,
+    "earthCentrToHorizDisc": 300910.91038179956,
+    "horizDropFromObsSurf": 5337142.186963334,
+    "horizDropFromEyeLvl": 105337142.18696333,
+    "horizDistLineOfSight": 105487490.34586531
+   }
+  }
+ ],
+ "leftRight": [
+  {
+   "va": 30,
+   "ratio": 1.5,
+   "geo": {
+    "horizDropAnglFromEyeLvl": 0.007923562949779289,
+    "horizDistOnEyeLvl": 50480.49133099046,
+    "horizSurfDist": 50481.01955304385,
+    "earthCentrToHorizDisc": 6370800.006278252,
+    "horizDropFromObsSurf": 199.9937217477709,
+    "horizDropFromEyeLvl": 399.9937217477709,
+    "horizDistLineOfSight": 50482.07602699834
+   },
+   "lr": {
+    "horizLftRgtWidth": 21819.53101113661,
+    "horizLftRgtDist": 49287.49356207632,
+    "horizLftRgtDropAngl": 0.010988216310287431,
+    "horizLftRgtDrop": 9.681480424749914
+   }
+  },
+  {
+   "va": 30,
+   "ratio": 0.56,
+   "geo": {
+    "horizDropAnglFromEyeLvl": 0.007923562949779289,
+    "horizDistOnEyeLvl": 50480.49133099046,
+    "horizSurfDist": 50481.01955304385,
+    "earthCentrToHorizDisc": 6370800.006278252,
+    "horizDropFromObsSurf": 199.9937217477709,
+    "horizDropFromEyeLvl": 399.9937217477709,
+    "horizDistLineOfSight": 50482.07602699834
+   },
+   "lr": {
+    "horizLftRgtWidth": 12879.745474189425,
+    "horizLftRgtDist": 50068.03415501978,
+    "horizLftRgtDropAngl": 0.003739754266126288,
+    "horizLftRgtDrop": 3.295016852117724
+   }
+  },
+  {
+   "va": 60,
+   "ratio": 1.5,
+   "geo": {
+    "horizDropAnglFromEyeLvl": 0.007923562949779289,
+    "horizDistOnEyeLvl": 50480.49133099046,
+    "horizSurfDist": 50481.01955304385,
+    "earthCentrToHorizDisc": 6370800.006278252,
+    "horizDropFromObsSurf": 199.9937217477709,
+    "horizDropFromEyeLvl": 399.9937217477709,
+    "horizDistLineOfSight": 50482.07602699834
+   },
+   "lr": {
+    "horizLftRgtWidth": 42607.812242115586,
+    "horizLftRgtDist": 45764.87287214244,
+    "horizLftRgtDropAngl": 0.04677657938750878,
+    "horizLftRgtDrop": 41.213831012931735
+   }
+  },
+  {
+   "va": 60,
+   "ratio": 0.56,
+   "geo": {
+    "horizDropAnglFromEyeLvl": 0.007923562949779289,
+    "horizDistOnEyeLvl": 50480.49133099046,
+    "horizSurfDist": 50481.01955304385,
+    "earthCentrToHorizDisc": 6370800.006278252,
+    "horizDropFromObsSurf": 199.9937217477709,
+    "horizDropFromEyeLvl": 399.9937217477709,
+    "horizDistLineOfSight": 50482.07602699834
+   },
+   "lr": {
+    "horizLftRgtWidth": 25549.03306991108,
+    "horizLftRgtDist": 48837.400957835074,
+    "horizLftRgtDropAngl": 0.01527330228903588,
+    "horizLftRgtDrop": 13.456977193772937
+   }
+  }
+ ],
+ "refraction": [
+  {
+   "k": 0.13,
+   "h": 100,
+   "Rr": 7322988.505747126,
+   "ang": 0.021592168242056564
+  },
+  {
+   "k": 0.13,
+   "h": 2,
+   "Rr": 7322988.505747126,
+   "ang": 0.0030536487695479687
+  },
+  {
+   "k": -0.13,
+   "h": 100,
+   "Rr": 5638053.097345133,
+   "ang": -0.020228599388875487
+  },
+  {
+   "k": -0.13,
+   "h": 2,
+   "Rr": 5638053.097345133,
+   "ang": -0.0028608147155230923
+  },
+  {
+   "k": 0,
+   "h": 100,
+   "Rr": 6371000,
+   "ang": 0
+  },
+  {
+   "k": 0,
+   "h": 2,
+   "Rr": 6371000,
+   "ang": 0
+  }
+ ],
+ "objects": [
+  {
+   "dist": 1000,
+   "side": 0,
+   "size": 20,
+   "height": 2,
+   "ref": 0.1,
+   "k": 0.13,
+   "Rr": 7322988.505747126,
+   "Rg": 6371000,
+   "drop": 0.0007390703336948746,
+   "o": {
+    "objSurfDistAngl": 0.00013655627140016888,
+    "objRealSurfDist": 1000.0000058511218,
+    "bulge": 0.017069533795117765,
+    "objDropFromObsSurf": 0.0682781359934861,
+    "objDropAnglFromObsSurf": 0.003912049008636353,
+    "objNearTilt": 0.007824097970690377,
+    "objSizeAngl": 1.1458025099888443,
+    "objRefrAngl": 0.0005845563142883014,
+    "objLiftAbs": 0.010203439234811814,
+    "objLiftRelToHoriz": -1.735298060861808,
+    "horizonLift": 1.7455015000966199,
+    "objHidden": 0,
+    "objVisi": 20,
+    "objHiddenAngl": 0,
+    "objVisibleAngl": 1.1458025099888443,
+    "objTopAnglFromEyeLvl": 1.0272990639220978,
+    "objTopAnglFromEyeLvlFE": 1.0312126638555048
+   }
+  },
+  {
+   "dist": 6000,
+   "side": 0,
+   "size": 100,
+   "height": 2,
+   "ref": 0.1,
+   "k": 0.13,
+   "Rr": 7322988.505747126,
+   "Rg": 6371000,
+   "drop": 0.0007390703336948746,
+   "o": {
+    "objSurfDistAngl": 0.0008193376237174406,
+    "objRealSurfDist": 6000.000000808982,
+    "bulge": 0.6145032093071042,
+    "objDropFromObsSurf": 2.458012733975506,
+    "objDropAnglFromObsSurf": 0.02347229391764364,
+    "objNearTilt": 0.046944587827523566,
+    "objSizeAngl": 0.9548398798217783,
+    "objRefrAngl": 0.0035073535773793396,
+    "objLiftAbs": 0.36732374207432456,
+    "objLiftRelToHoriz": -10.105636396400945,
+    "horizonLift": 10.472960138475269,
+    "objHidden": 0.023590413721762845,
+    "objVisi": 99.97640958627824,
+    "objHiddenAngl": 0.00022525067803034067,
+    "objVisibleAngl": 0.954614629143748,
+    "objTopAnglFromEyeLvl": 0.9122689968877831,
+    "objTopAnglFromEyeLvlFE": 0.9357478589283538
+   }
+  },
+  {
+   "dist": 100000,
+   "side": 0,
+   "size": 100,
+   "height": 2,
+   "ref": 0.1,
+   "k": 0.13,
+   "Rr": 7322988.505747126,
+   "Rg": 6371000,
+   "drop": 0.0007390703336948746,
+   "o": {
+    "objSurfDistAngl": 0.013655627060119985,
+    "objRealSurfDist": 100000.00000002807,
+    "bulge": 170.6946751146459,
+    "objDropFromObsSurf": 682.7707428689527,
+    "objDropAnglFromObsSurf": 0.39120489857475765,
+    "objNearTilt": 0.7824097971448569,
+    "objSizeAngl": 0.05729447997392549,
+    "objRefrAngl": 0.05845589864079678,
+    "objLiftAbs": 102.02710395032794,
+    "objLiftRelToHoriz": -72.50977996154215,
+    "horizonLift": 174.5368839118701,
+    "objHidden": 610.9167873573571,
+    "objVisi": 0,
+    "objHiddenAngl": 0.3500215963898099,
+    "objVisibleAngl": 0,
+    "objTopAnglFromEyeLvl": -0.33505631621953524,
+    "objTopAnglFromEyeLvlFE": 0.05614984594737218
+   }
+  },
+  {
+   "dist": 50000,
+   "side": 0,
+   "size": 100,
+   "height": 2,
+   "ref": 0.1,
+   "k": 0.13,
+   "Rr": 7322988.505747126,
+   "Rg": 6371000,
+   "drop": 0.0007390703336948746,
+   "o": {
+    "objSurfDistAngl": 0.006827813530055333,
+    "objRealSurfDist": 49999.99999997992,
+    "bulge": 42.67379311671085,
+    "objDropFromObsSurf": 170.6946751146459,
+    "objDropAnglFromObsSurf": 0.19560244928724532,
+    "objNearTilt": 0.39120489856983237,
+    "objSizeAngl": 0.1145901876455675,
+    "objRefrAngl": 0.02922794929554043,
+    "objLiftAbs": 25.50650269108884,
+    "objLiftRelToHoriz": -61.76100428717392,
+    "horizonLift": 87.26750697826276,
+    "objHidden": 135.74391794694264,
+    "objVisi": 0,
+    "objHiddenAngl": 0.15554921029284674,
+    "objVisibleAngl": 0,
+    "objTopAnglFromEyeLvl": -0.0833040836043811,
+    "objTopAnglFromEyeLvlFE": 0.11229958404247307
+   }
+  },
+  {
+   "dist": 25000,
+   "side": 0,
+   "size": 50,
+   "height": 2,
+   "ref": 0.1,
+   "k": 0.13,
+   "Rr": 7322988.505747126,
+   "Rg": 6371000,
+   "drop": 0.0007390703336948746,
+   "o": {
+    "objSurfDistAngl": 0.003413906765026557,
+    "objRealSurfDist": 24999.999999981832,
+    "bulge": 10.668456050382018,
+    "objDropFromObsSurf": 42.67379311671085,
+    "objDropAnglFromObsSurf": 0.09780122464359087,
+    "objNearTilt": 0.19560244929090836,
+    "objSizeAngl": 0.11459092134284227,
+    "objRefrAngl": 0.014613974560102591,
+    "objLiftAbs": 6.376584806565669,
+    "objLiftRelToHoriz": -37.25688930645417,
+    "horizonLift": 43.63347411301984,
+    "objHidden": 26.19715386330689,
+    "objVisi": 23.80284613669311,
+    "objHiddenAngl": 0.060039119955130726,
+    "objVisibleAngl": 0.05455180138771154,
+    "objTopAnglFromEyeLvl": 0.012206039425273024,
+    "objTopAnglFromEyeLvlFE": 0.11000776148779357
+   }
+  },
+  {
+   "dist": 100000,
+   "side": 0,
+   "size": 100,
+   "height": 100,
+   "ref": 0.1,
+   "k": -0.13,
+   "Rr": 5638053.097345133,
+   "Rg": 5638053.097345133,
+   "drop": 0.005955897397144586,
+   "o": {
+    "objSurfDistAngl": 0.017736619055090302,
+    "objRealSurfDist": 99999.9999999826,
+    "bulge": 221.70628514017616,
+    "objDropFromObsSurf": 886.8077041589645,
+    "objDropAnglFromObsSurf": 0.5081167073439943,
+    "objNearTilt": 1.0162334146808152,
+    "objSizeAngl": 0.05729375026339026,
+    "objRefrAngl": 0,
+    "objLiftAbs": 0,
+    "objLiftRelToHoriz": -174.5391068664226,
+    "horizonLift": 174.5391068664226,
+    "objHidden": 391.26236060632283,
+    "objVisi": 0,
+    "objHiddenAngl": 0.22416887976043204,
+    "objVisibleAngl": 0,
+    "objTopAnglFromEyeLvl": -0.5081167073440029,
+    "objTopAnglFromEyeLvlFE": 0
+   }
+  },
+  {
+   "dist": 30000,
+   "side": 0.3,
+   "size": 80,
+   "height": 50,
+   "ref": 0.2,
+   "k": 0.13,
+   "Rr": 7322988.505747126,
+   "Rg": 6371000,
+   "drop": 0.003695341575834883,
+   "o": {
+    "objSurfDistAngl": 0.004096688118211972,
+    "objRealSurfDist": 30000.000001297092,
+    "bulge": 15.362575072471115,
+    "objDropFromObsSurf": 61.45023583323869,
+    "objDropAnglFromObsSurf": 0.11736146957746864,
+    "objNearTilt": 0.23472293915649,
+    "objSizeAngl": 0.15278758959964586,
+    "objRefrAngl": 0.017536679729020135,
+    "objLiftAbs": 9.182253493217374,
+    "objLiftRelToHoriz": -95.53829378372642,
+    "horizonLift": 104.72054727694379,
+    "objHidden": 0.5897900449954042,
+    "objVisi": 79.41020995500459,
+    "objHiddenAngl": 0.001126407491808931,
+    "objVisibleAngl": 0.1516611821078369,
+    "objTopAnglFromEyeLvl": -0.06006629785906816,
+    "objTopAnglFromEyeLvlFE": 0.057295760412023354
+   }
+  }
+ ]
+}

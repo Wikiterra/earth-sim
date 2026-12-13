@@ -1,0 +1,31 @@
+{
+  "name": "earth-sim-threejs",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "bench": "node bench/measure.mjs",
+    "sync:godot": "node tools/sync-from-godot.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.33.0",
+    "@playwright/test": "^1.61.0",
+    "@types/node": "^24.0.0",
+    "eslint": "^9.33.0",
+    "globals": "^16.5.0",
+    "prettier": "^3.8.4",
+    "typescript": "~5.8.3",
+    "typescript-eslint": "^8.39.1",
+    "vite": "^7.1.2",
+    "vitest": "^3.2.4"
+  }
+}
