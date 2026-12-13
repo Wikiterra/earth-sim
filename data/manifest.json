@@ -19,6 +19,7 @@
     "tests/golden/world-rect-chromium-linux.json": "ba9b290d9675c0333402b0f1fd2a1a05cbf74e23814fb79390cf2b1f675bf837",
     "tests/golden/world-sphere-chromium-linux.json": "3941d45f6e5ba8e9e4772c18f99558eaad6f49561e3787b67b4040a71de314e6",
     "i18n/demo.csv": "60d24735ab508167e5057a66aaa8dc9fc150c6d92e31417bbbd3932c4a7e4324",
-    "i18n/ui.csv": "78f4570c32641f403c1b531f005f6272299a4ea8f67993fa7fa556e6872f2fb1"
+    "i18n/ui.csv": "78f4570c32641f403c1b531f005f6272299a4ea8f67993fa7fa556e6872f2fb1",
+    "data/demos.json": "ebf8592f5795d4b71b2c3cde48efb540c7038fc6c39944560ecab5a93ff58bbd"
   }
 }

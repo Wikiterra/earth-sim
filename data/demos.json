@@ -1,0 +1,6529 @@
+{
+	"source": "jsgraph/app/fed-wabis/app/demos-data.js",
+	"demos": [
+		{
+			"name": "Intro",
+			"states": [
+				{
+					"Description": "",
+					"PointerFrom": [
+						0,
+						0
+					],
+					"PointerTo": [
+						0,
+						0
+					],
+					"PointerText": "",
+					"ObserverLat": 0,
+					"ObserverLong": 15,
+					"Zoom": 1.4,
+					"CameraDirection": 30,
+					"CameraHeight": 25,
+					"CameraDistance": 200150,
+					"DateTime": 82.5,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": true,
+					"ShowShadow": true,
+					"ShowDomeGrid": true,
+					"ShowSunTrack": false,
+					"ShowMoonTrack": false,
+					"ShowSphere": true,
+					"ShowStars": false,
+					"ShowDomeRays": true,
+					"ShowSphereRays": true,
+					"ShowManyRays": false
+				},
+				{
+					"Description": "demo.51be88e04f",
+					"PointerFrom": [
+						0,
+						0
+					],
+					"PointerTo": [
+						0,
+						0
+					],
+					"PointerText": "",
+					"ObserverLat": 0,
+					"ObserverLong": 15,
+					"Zoom": 1.4,
+					"CameraDirection": 30,
+					"CameraHeight": 25,
+					"CameraDistance": 200150,
+					"DateTime": 76.46,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": true,
+					"ShowShadow": true,
+					"ShowDomeGrid": true,
+					"ShowSunTrack": false,
+					"ShowMoonTrack": false,
+					"ShowSphere": false,
+					"ShowStars": false,
+					"ShowDomeRays": true,
+					"ShowSphereRays": false,
+					"ShowManyRays": false
+				},
+				{
+					"Description": "demo.51be88e04f",
+					"PointerFrom": [
+						0,
+						0
+					],
+					"PointerTo": [
+						0,
+						0
+					],
+					"PointerText": "",
+					"ObserverLat": 0,
+					"ObserverLong": 15,
+					"Zoom": 1.4,
+					"CameraDirection": 30,
+					"CameraHeight": 25,
+					"CameraDistance": 200150,
+					"DateTime": 76.46,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": false,
+					"ShowShadow": true,
+					"ShowDomeGrid": true,
+					"ShowSunTrack": false,
+					"ShowMoonTrack": false,
+					"ShowSphere": false,
+					"ShowStars": false,
+					"ShowDomeRays": true,
+					"ShowSphereRays": false,
+					"ShowManyRays": false
+				},
+				{
+					"Description": "demo.190e14e027",
+					"PointerFrom": [
+						0,
+						0
+					],
+					"PointerTo": [
+						0,
+						0
+					],
+					"PointerText": "",
+					"ObserverLat": 0,
+					"ObserverLong": 15,
+					"Zoom": 1.4,
+					"CameraDirection": 30,
+					"CameraHeight": 25,
+					"CameraDistance": 200150,
+					"DateTime": 78.2113,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": false,
+					"ShowShadow": true,
+					"ShowDomeGrid": true,
+					"ShowSunTrack": false,
+					"ShowMoonTrack": false,
+					"ShowSphere": false,
+					"ShowStars": false,
+					"ShowDomeRays": true,
+					"ShowSphereRays": false,
+					"ShowManyRays": false
+				},
+				{
+					"Description": "demo.11c2665dfe",
+					"PointerFrom": [
+						0,
+						0
+					],
+					"PointerTo": [
+						0,
+						0
+					],
+					"PointerText": "",
+					"ObserverLat": 0,
+					"ObserverLong": 15,
+					"Zoom": 2.5,
+					"CameraDirection": 76,
+					"CameraHeight": 13,
+					"CameraDistance": 200150,
+					"DateTime": 78.2113,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": false,
+					"ShowShadow": true,
+					"ShowDomeGrid": true,
+					"ShowSunTrack": false,
+					"ShowMoonTrack": false,
+					"ShowSphere": true,
+					"ShowStars": false,
+					"ShowDomeRays": true,
+					"ShowSphereRays": true,
+					"ShowManyRays": false
+				},
+				{
+					"Description": "demo.87f3d996d8",
+					"PointerFrom": [
+						0,
+						0
+					],
+					"PointerTo": [
+						0,
+						0
+					],
+					"PointerText": "",
+					"ObserverLat": 0,
+					"ObserverLong": 15,
+					"Zoom": 2.5,
+					"CameraDirection": 76,
+					"CameraHeight": 13,
+					"CameraDistance": 200150,
+					"DateTime": 78.2113,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": false,
+					"ShowShadow": true,
+					"ShowDomeGrid": true,
+					"ShowSunTrack": false,
+					"ShowMoonTrack": false,
+					"ShowSphere": true,
+					"ShowStars": false,
+					"ShowDomeRays": true,
+					"ShowSphereRays": true,
+					"ShowManyRays": false
+				},
+				{
+					"Description": "demo.6f575bc5bb",
+					"PointerFrom": [
+						0,
+						0
+					],
+					"PointerTo": [
+						0,
+						0
+					],
+					"PointerText": "",
+					"ObserverLat": 45,
+					"ObserverLong": 15,
+					"Zoom": 2.5,
+					"CameraDirection": 76,
+					"CameraHeight": 13,
+					"CameraDistance": 200150,
+					"DateTime": 78.2113,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": true,
+					"ShowShadow": true,
+					"ShowDomeGrid": true,
+					"ShowSunTrack": false,
+					"ShowMoonTrack": false,
+					"ShowSphere": true,
+					"ShowStars": false,
+					"ShowDomeRays": true,
+					"ShowSphereRays": true,
+					"ShowManyRays": false
+				},
+				{
+					"Description": "demo.cc75945540",
+					"PointerFrom": [
+						0,
+						0
+					],
+					"PointerTo": [
+						0,
+						0
+					],
+					"PointerText": "",
+					"ObserverLat": 0,
+					"ObserverLong": 15,
+					"Zoom": 1.4,
+					"CameraDirection": 30,
+					"CameraHeight": 25,
+					"CameraDistance": 200150,
+					"DateTime": 82.5,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": true,
+					"ShowShadow": true,
+					"ShowDomeGrid": true,
+					"ShowSunTrack": false,
+					"ShowMoonTrack": false,
+					"ShowSphere": true,
+					"ShowStars": false,
+					"ShowDomeRays": true,
+					"ShowSphereRays": true,
+					"ShowManyRays": false
+				}
+			],
+			"anims": [
+				{
+					"Mode": "serial",
+					"TaskList": [
+						{
+							"ValueRef": "ShowSphere",
+							"EndValue": false,
+							"Sweep": "cosine"
+						},
+						{
+							"ValueRef": "ShowSphereRays",
+							"EndValue": false,
+							"Sweep": "cosine"
+						},
+						{
+							"ValueRef": "ShowDomeRays",
+							"EndValue": false,
+							"Sweep": "cosine"
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.51be88e04f"
+								}
+							]
+						},
+						{
+							"ValueRef": "DateTime",
+							"EndValue": 76.46,
+							"Sweep": "cosine",
+							"TimeSpan": 10000
+						},
+						{
+							"ValueRef": "ShowDomeRays",
+							"EndValue": true,
+							"Sweep": "cosine"
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "pause",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "pause",
+									"EndValue": 2000,
+									"TimeSpan": 2000
+								}
+							]
+						}
+					]
+				},
+				{
+					"Mode": "serial",
+					"TaskList": [
+						{
+							"Delay": 1,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.24980b4095"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 785
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 75
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 846
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 22
+								}
+							]
+						},
+						{
+							"ValueRef": "DayOfYear",
+							"EndValue": 63,
+							"Sweep": "linear",
+							"TimeSpan": 2000,
+							"Delay": 1000
+						},
+						{
+							"ValueRef": "DayOfYear",
+							"EndValue": 76,
+							"Sweep": "linear",
+							"TimeSpan": 2000
+						},
+						{
+							"Delay": 1000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.cfb4835e04"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 735
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 135
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 806
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 70
+								}
+							]
+						},
+						{
+							"Delay": 4000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.69bbb56d0a"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 348
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 309
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 399
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 256
+								}
+							]
+						},
+						{
+							"Delay": 4000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.c86168beb3"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 204
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 113
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 243
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 149
+								}
+							]
+						},
+						{
+							"ValueRef": "ShowDomeGrid",
+							"EndValue": false,
+							"Sweep": "cosine",
+							"Delay": 3000
+						},
+						{
+							"Delay": 1,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.23779f0359"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 204
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 204
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 301
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 272
+								}
+							]
+						},
+						{
+							"Delay": 3000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.c9e33ca789"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 253
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 353
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 329
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 397
+								}
+							]
+						},
+						{
+							"ValueRef": "ShowDomeGrid",
+							"EndValue": true,
+							"Sweep": "cosine",
+							"Delay": 3000
+						},
+						{
+							"ValueRef": "ShowFeGrid",
+							"EndValue": false,
+							"Sweep": "cosine"
+						},
+						{
+							"Delay": 1,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.e9c2c45971"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 243
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 251
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 290
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 205
+								}
+							]
+						},
+						{
+							"Delay": 3000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.efed9a724d"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 286
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 378
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 373
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 415
+								}
+							]
+						},
+						{
+							"Delay": 3000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": ""
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 0
+								}
+							]
+						},
+						{
+							"ValueRef": "ShowFeGrid",
+							"EndValue": true,
+							"Sweep": "cosine"
+						},
+						{
+							"ValueRef": "Zoom",
+							"EndValue": 3.4,
+							"Sweep": "cosine",
+							"TimeSpan": 3000
+						},
+						{
+							"Delay": 1000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.acb35f7742"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 372
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 433
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 397
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 394
+								}
+							]
+						},
+						{
+							"ValueRef": "ObserverLat",
+							"EndValue": -15,
+							"Sweep": "cosine",
+							"TimeSpan": 2000
+						},
+						{
+							"ValueRef": "ObserverLat",
+							"EndValue": 15,
+							"Sweep": "cosine",
+							"TimeSpan": 3000
+						},
+						{
+							"ValueRef": "ObserverLat",
+							"EndValue": 0,
+							"Sweep": "cosine",
+							"TimeSpan": 2000
+						},
+						{
+							"Delay": 1000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.8ab7f5d77b"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 599
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 149
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 557
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 177
+								}
+							]
+						},
+						{
+							"Delay": 3000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.59a10df8f9"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 304
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 229
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 412
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 181
+								}
+							]
+						},
+						{
+							"Delay": 3000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": ""
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 0
+								}
+							]
+						},
+						{
+							"ValueRef": "Zoom",
+							"EndValue": 1.4,
+							"Sweep": "cosine",
+							"TimeSpan": 3000
+						},
+						{
+							"ValueRef": "ShowFeGrid",
+							"EndValue": false,
+							"Sweep": "cosine"
+						},
+						{
+							"ValueRef": "ShowDomeGrid",
+							"EndValue": false,
+							"Sweep": "cosine"
+						},
+						{
+							"Delay": 1000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.b593a925d5"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 625
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 143
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 498
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 238
+								}
+							]
+						},
+						{
+							"ValueRef": "Time",
+							"EndValue": 13.2,
+							"Sweep": "cosine",
+							"TimeSpan": 3000
+						},
+						{
+							"ValueRef": "Time",
+							"EndValue": 11.04,
+							"Sweep": "cosine",
+							"TimeSpan": 3000
+						},
+						{
+							"Delay": 1,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": ""
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 0
+								}
+							]
+						},
+						{
+							"ValueRef": "ShowDomeGrid",
+							"EndValue": true,
+							"Sweep": "cosine",
+							"Delay": 1000
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "pause",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "pause",
+									"EndValue": 2000,
+									"TimeSpan": 2000
+								}
+							]
+						}
+					]
+				},
+				{
+					"Mode": "serial",
+					"TaskList": [
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.e86a594dc4"
+								}
+							]
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": "",
+									"Delay": 4000
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.190e14e027"
+								}
+							]
+						},
+						{
+							"ValueRef": "DateTime",
+							"EndValue": 78.2113,
+							"Sweep": "cosine",
+							"TimeSpan": 20000
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "pause",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "pause",
+									"EndValue": 2000,
+									"TimeSpan": 2000
+								}
+							]
+						}
+					]
+				},
+				{
+					"Mode": "serial",
+					"TaskList": [
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.1abc9b3957"
+								}
+							]
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": "",
+									"Delay": 3000
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.11c2665dfe"
+								}
+							]
+						},
+						{
+							"ValueRef": "ShowSphere",
+							"EndValue": true,
+							"Sweep": "cosine",
+							"Delay": 3000
+						},
+						{
+							"Delay": 1,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.327de53443"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 294
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 273
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 344
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 316
+								}
+							]
+						},
+						{
+							"Delay": 2000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": ""
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 0
+								}
+							]
+						},
+						{
+							"ValueRef": "ShowSphereRays",
+							"EndValue": true,
+							"Sweep": "cosine"
+						},
+						{
+							"Mode": "parallel",
+							"TaskList": [
+								{
+									"ValueRef": "CameraDirection",
+									"EndValue": 76,
+									"Sweep": "cosine",
+									"TimeSpan": 3000
+								},
+								{
+									"ValueRef": "CameraHeight",
+									"EndValue": 13,
+									"Sweep": "cosine",
+									"TimeSpan": 3000
+								},
+								{
+									"ValueRef": "Zoom",
+									"EndValue": 2.5,
+									"Sweep": "cosine",
+									"TimeSpan": 3000
+								}
+							]
+						},
+						{
+							"Delay": 1000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.49300681d0"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 755
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 193
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 756
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 130
+								}
+							]
+						},
+						{
+							"Delay": 3000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.e9441ffe6f"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 477
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 414
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 396
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 373
+								}
+							]
+						},
+						{
+							"Delay": 3000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.1297a9e9eb"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 328
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 103
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 302
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 149
+								}
+							]
+						},
+						{
+							"Delay": 3000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.a2b00d4a0d"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 213
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 136
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 270
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 220
+								}
+							]
+						},
+						{
+							"Delay": 3000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.e54de21826"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 160
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 143
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 64
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 74
+								}
+							]
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "pause",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "pause",
+									"EndValue": 4000,
+									"TimeSpan": 4000
+								}
+							]
+						}
+					]
+				},
+				{
+					"Mode": "serial",
+					"TaskList": [
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.b2e3bbd34b"
+								}
+							]
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": "",
+									"Delay": 4000
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.87f3d996d8"
+								}
+							]
+						},
+						{
+							"Delay": 4000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.1debd2f561"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 425
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 210
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 365
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 237
+								}
+							]
+						},
+						{
+							"Delay": 2000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": ""
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 0
+								}
+							]
+						},
+						{
+							"ValueRef": "Time",
+							"EndValue": 16.99,
+							"Sweep": "cosine",
+							"TimeSpan": 5000,
+							"Delay": 1000
+						},
+						{
+							"ValueRef": "Time",
+							"EndValue": 5.07,
+							"Sweep": "cosine",
+							"TimeSpan": 5000,
+							"Delay": 1000
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "pause",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "pause",
+									"EndValue": 2000,
+									"TimeSpan": 2000
+								}
+							]
+						}
+					]
+				},
+				{
+					"Mode": "serial",
+					"TaskList": [
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.6f575bc5bb"
+								}
+							]
+						},
+						{
+							"ValueRef": "ShowFeGrid",
+							"EndValue": true,
+							"Sweep": "cosine",
+							"TimeSpan": 1,
+							"Delay": 3000
+						},
+						{
+							"ValueRef": "ObserverLat",
+							"EndValue": 90,
+							"Sweep": "cosine",
+							"TimeSpan": 5000
+						},
+						{
+							"ValueRef": "ObserverLat",
+							"EndValue": 45,
+							"Sweep": "cosine",
+							"TimeSpan": 3000
+						},
+						{
+							"Delay": 1,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.0028f4331a"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 386
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 398
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 243
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 348
+								}
+							]
+						},
+						{
+							"Mode": "parallel",
+							"TaskList": [
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 386,
+									"Sweep": "cosine",
+									"TimeSpan": 2000
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 333,
+									"Sweep": "cosine",
+									"TimeSpan": 2000
+								}
+							]
+						},
+						{
+							"Delay": 2000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.10db96c152"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 537
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 146
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 529
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 307
+								}
+							]
+						},
+						{
+							"Mode": "parallel",
+							"TaskList": [
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 485,
+									"Sweep": "cosine",
+									"TimeSpan": 2000
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 206,
+									"Sweep": "cosine",
+									"TimeSpan": 2000
+								}
+							]
+						},
+						{
+							"Delay": 2000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": ""
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 0
+								}
+							]
+						},
+						{
+							"ValueRef": "Time",
+							"EndValue": 16.99,
+							"Sweep": "cosine",
+							"TimeSpan": 5000
+						},
+						{
+							"ValueRef": "Time",
+							"EndValue": 5.07,
+							"Sweep": "cosine",
+							"TimeSpan": 5000,
+							"Delay": 2000
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "pause",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "pause",
+									"EndValue": 2000,
+									"TimeSpan": 2000
+								}
+							]
+						}
+					]
+				},
+				{
+					"Mode": "serial",
+					"TaskList": [
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.49035955a0"
+								}
+							]
+						},
+						{
+							"Delay": 3000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.80c7ffb91f"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 517
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 168
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 486
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 206
+								}
+							]
+						},
+						{
+							"Delay": 2000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": ""
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 0
+								}
+							]
+						},
+						{
+							"ValueRef": "ObserverLat",
+							"EndValue": 90,
+							"Sweep": "cosine",
+							"TimeSpan": 3000
+						},
+						{
+							"ValueRef": "ObserverLat",
+							"EndValue": 15,
+							"Sweep": "cosine",
+							"TimeSpan": 3000
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.ac3e548e53"
+								}
+							]
+						},
+						{
+							"ValueRef": "ObserverLat",
+							"EndValue": -45,
+							"Sweep": "cosine",
+							"TimeSpan": 3000
+						},
+						{
+							"Delay": 1,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.1607b2037e"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 96
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 205
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 147
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 247
+								}
+							]
+						},
+						{
+							"Delay": 2000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": ""
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 0
+								}
+							]
+						},
+						{
+							"ValueRef": "ObserverLat",
+							"EndValue": -90,
+							"Sweep": "cosine",
+							"TimeSpan": 3000
+						},
+						{
+							"ValueRef": "ObserverLat",
+							"EndValue": -15,
+							"Sweep": "cosine",
+							"TimeSpan": 3000
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.b158f1f7dc"
+								}
+							]
+						},
+						{
+							"ValueRef": "ObserverLat",
+							"EndValue": 0,
+							"Sweep": "cosine",
+							"TimeSpan": 2000,
+							"Delay": 3000
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.cc75945540"
+								}
+							]
+						},
+						{
+							"Delay": 3000,
+							"Mode": "parallel",
+							"TaskList": [
+								{
+									"ValueRef": "DateTime",
+									"EndValue": 82.5,
+									"Sweep": "linear",
+									"TimeSpan": 50000
+								},
+								{
+									"ValueRef": "ObserverLat",
+									"EndValue": -80,
+									"Sweep": "cosine",
+									"TimeSpan": 10000
+								},
+								{
+									"ValueRef": "ObserverLat",
+									"EndValue": 80,
+									"Sweep": "cosine",
+									"TimeSpan": 20000,
+									"Delay": 10000
+								},
+								{
+									"ValueRef": "ObserverLat",
+									"EndValue": 0.001,
+									"Sweep": "cosine",
+									"TimeSpan": 10000,
+									"Delay": 30000
+								}
+							]
+						},
+						{
+							"Delay": 1000,
+							"Mode": "parallel",
+							"TaskList": [
+								{
+									"ValueRef": "CameraDirection",
+									"EndValue": 30,
+									"Sweep": "cosine",
+									"TimeSpan": 3000
+								},
+								{
+									"ValueRef": "CameraHeight",
+									"EndValue": 25,
+									"Sweep": "cosine",
+									"TimeSpan": 3000
+								},
+								{
+									"ValueRef": "Zoom",
+									"EndValue": 1.4,
+									"Sweep": "cosine",
+									"TimeSpan": 3000
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Eclipses",
+			"states": [
+				{
+					"Description": "",
+					"PointerFrom": [
+						0,
+						0
+					],
+					"PointerTo": [
+						0,
+						0
+					],
+					"PointerText": "",
+					"ObserverLat": 0,
+					"ObserverLong": 15,
+					"Zoom": 1.4,
+					"CameraDirection": 30,
+					"CameraHeight": 25,
+					"CameraDistance": 200150,
+					"DateTime": 82.5,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": true,
+					"ShowShadow": true,
+					"ShowDomeGrid": true,
+					"ShowSunTrack": false,
+					"ShowMoonTrack": false,
+					"ShowSphere": true,
+					"ShowStars": false,
+					"ShowDomeRays": true,
+					"ShowSphereRays": true,
+					"ShowManyRays": false
+				},
+				{
+					"Description": "demo.2345b9f1c5",
+					"PointerFrom": [
+						0,
+						0
+					],
+					"PointerTo": [
+						0,
+						0
+					],
+					"PointerText": "",
+					"ObserverLat": 90,
+					"ObserverLong": 0,
+					"Zoom": 1.25,
+					"CameraDirection": 0,
+					"CameraHeight": 89.9,
+					"CameraDistance": 200150,
+					"DateTime": 117.3933,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": false,
+					"ShowShadow": false,
+					"ShowDomeGrid": false,
+					"ShowSunTrack": true,
+					"ShowMoonTrack": false,
+					"ShowSphere": false,
+					"ShowStars": false,
+					"ShowDomeRays": false,
+					"ShowSphereRays": false,
+					"ShowManyRays": false
+				},
+				{
+					"Description": "demo.5a3bca2d23",
+					"PointerFrom": [
+						400,
+						351
+					],
+					"PointerTo": [
+						372,
+						414
+					],
+					"PointerText": "demo.ed1dde35de",
+					"ObserverLat": 90,
+					"ObserverLong": 0,
+					"Zoom": 1.25,
+					"CameraDirection": 0,
+					"CameraHeight": 89.9,
+					"CameraDistance": 200150,
+					"DateTime": 117.3933,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": false,
+					"ShowShadow": false,
+					"ShowDomeGrid": false,
+					"ShowSunTrack": true,
+					"ShowMoonTrack": false,
+					"ShowSphere": false,
+					"ShowStars": false,
+					"ShowDomeRays": false,
+					"ShowSphereRays": false,
+					"ShowManyRays": false
+				},
+				{
+					"Description": "demo.9b0754ba18",
+					"PointerFrom": [
+						0,
+						0
+					],
+					"PointerTo": [
+						0,
+						0
+					],
+					"PointerText": "",
+					"ObserverLat": 90,
+					"ObserverLong": 0,
+					"Zoom": 1.25,
+					"CameraDirection": 0,
+					"CameraHeight": 89.9,
+					"CameraDistance": 200150,
+					"DateTime": 117.3933,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": false,
+					"ShowShadow": false,
+					"ShowDomeGrid": false,
+					"ShowSunTrack": true,
+					"ShowMoonTrack": false,
+					"ShowSphere": false,
+					"ShowStars": false,
+					"ShowDomeRays": false,
+					"ShowSphereRays": false,
+					"ShowManyRays": false
+				},
+				{
+					"Description": "demo.bd1c3ff79e",
+					"PointerFrom": [
+						633,
+						120
+					],
+					"PointerTo": [
+						549,
+						172
+					],
+					"PointerText": "demo.48f9185241",
+					"ObserverLat": 90,
+					"ObserverLong": 0,
+					"Zoom": 1.25,
+					"CameraDirection": 0,
+					"CameraHeight": 89.9,
+					"CameraDistance": 200150,
+					"DateTime": 117.3933,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": false,
+					"ShowShadow": false,
+					"ShowDomeGrid": false,
+					"ShowSunTrack": false,
+					"ShowMoonTrack": true,
+					"ShowSphere": false,
+					"ShowStars": false,
+					"ShowDomeRays": false,
+					"ShowSphereRays": false,
+					"ShowManyRays": false
+				},
+				{
+					"Description": "demo.d3835517ed",
+					"PointerFrom": [
+						0,
+						0
+					],
+					"PointerTo": [
+						0,
+						0
+					],
+					"PointerText": "",
+					"ObserverLat": 90,
+					"ObserverLong": 0,
+					"Zoom": 1.25,
+					"CameraDirection": 0,
+					"CameraHeight": 89.9,
+					"CameraDistance": 200150,
+					"DateTime": 117.3933,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": false,
+					"ShowShadow": false,
+					"ShowDomeGrid": false,
+					"ShowSunTrack": true,
+					"ShowMoonTrack": true,
+					"ShowSphere": false,
+					"ShowStars": false,
+					"ShowDomeRays": false,
+					"ShowSphereRays": false,
+					"ShowManyRays": false
+				},
+				{
+					"Description": "demo.52d3470df6",
+					"PointerFrom": [
+						264,
+						212
+					],
+					"PointerTo": [
+						304,
+						250
+					],
+					"PointerText": "demo.43251bb915",
+					"ObserverLat": 90,
+					"ObserverLong": 0,
+					"Zoom": 1.25,
+					"CameraDirection": 0,
+					"CameraHeight": 89.9,
+					"CameraDistance": 200150,
+					"DateTime": 232.75,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": false,
+					"ShowShadow": false,
+					"ShowDomeGrid": false,
+					"ShowSunTrack": true,
+					"ShowMoonTrack": true,
+					"ShowSphere": false,
+					"ShowStars": false,
+					"ShowDomeRays": false,
+					"ShowSphereRays": false,
+					"ShowManyRays": false
+				},
+				{
+					"Description": "demo.f9026a5eed",
+					"PointerFrom": [
+						0,
+						0
+					],
+					"PointerTo": [
+						0,
+						0
+					],
+					"PointerText": "",
+					"ObserverLat": 36.9667,
+					"ObserverLong": -87.6667,
+					"Zoom": 3.1,
+					"CameraDirection": -66,
+					"CameraHeight": 19,
+					"CameraDistance": 200150,
+					"DateTime": 232.75,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": false,
+					"ShowShadow": false,
+					"ShowDomeGrid": true,
+					"ShowSunTrack": true,
+					"ShowMoonTrack": true,
+					"ShowSphere": true,
+					"ShowStars": false,
+					"ShowDomeRays": true,
+					"ShowSphereRays": true,
+					"ShowManyRays": false
+				},
+				{
+					"Description": "",
+					"PointerFrom": [
+						0,
+						0
+					],
+					"PointerTo": [
+						0,
+						0
+					],
+					"PointerText": "",
+					"ObserverLat": 0,
+					"ObserverLong": 15,
+					"Zoom": 1.4,
+					"CameraDirection": 30,
+					"CameraHeight": 25,
+					"CameraDistance": 200150,
+					"DateTime": 82.5,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": true,
+					"ShowShadow": true,
+					"ShowDomeGrid": true,
+					"ShowSunTrack": false,
+					"ShowMoonTrack": false,
+					"ShowSphere": true,
+					"ShowStars": false,
+					"ShowDomeRays": true,
+					"ShowSphereRays": true,
+					"ShowManyRays": false
+				}
+			],
+			"anims": [
+				{
+					"Mode": "serial",
+					"TaskList": [
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.2345b9f1c5"
+								}
+							]
+						},
+						{
+							"ValueRef": "ShowFeGrid",
+							"EndValue": false,
+							"Sweep": "cosine"
+						},
+						{
+							"ValueRef": "ShowShadow",
+							"EndValue": false,
+							"Sweep": "cosine"
+						},
+						{
+							"ValueRef": "ShowDomeGrid",
+							"EndValue": false,
+							"Sweep": "cosine"
+						},
+						{
+							"ValueRef": "ShowSphere",
+							"EndValue": false,
+							"Sweep": "cosine"
+						},
+						{
+							"ValueRef": "ShowSphereRays",
+							"EndValue": false,
+							"Sweep": "cosine"
+						},
+						{
+							"ValueRef": "ShowDomeRays",
+							"EndValue": false,
+							"Sweep": "cosine"
+						},
+						{
+							"ValueRef": "ShowSunTrack",
+							"EndValue": true,
+							"Sweep": "cosine"
+						},
+						{
+							"ValueRef": "ObserverLat",
+							"EndValue": 90,
+							"Sweep": "cosine"
+						},
+						{
+							"ValueRef": "ObserverLong",
+							"EndValue": 0,
+							"Sweep": "cosine"
+						},
+						{
+							"Mode": "parallel",
+							"TaskList": [
+								{
+									"ValueRef": "CameraDirection",
+									"EndValue": 0,
+									"Sweep": "cosine",
+									"TimeSpan": 4000
+								},
+								{
+									"ValueRef": "CameraHeight",
+									"EndValue": 89.9,
+									"Sweep": "cosine",
+									"TimeSpan": 4000
+								},
+								{
+									"ValueRef": "Zoom",
+									"EndValue": 1.25,
+									"Sweep": "cosine",
+									"TimeSpan": 4000
+								},
+								{
+									"ValueRef": "DayOfYear",
+									"EndValue": 117,
+									"Sweep": "linear",
+									"TimeSpan": 4000
+								},
+								{
+									"ValueRef": "Time",
+									"EndValue": 9.44,
+									"Sweep": "cosine",
+									"TimeSpan": 4000
+								}
+							]
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "pause",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "pause",
+									"EndValue": 3000,
+									"TimeSpan": 3000
+								}
+							]
+						}
+					]
+				},
+				{
+					"Mode": "serial",
+					"TaskList": [
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.e3378b85c8"
+								}
+							]
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": "",
+									"Delay": 5000
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.5a3bca2d23"
+								}
+							]
+						},
+						{
+							"Delay": 5000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.ed1dde35de"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 400
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 351
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 372
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 411
+								}
+							]
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "pause",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "pause",
+									"EndValue": 5000,
+									"TimeSpan": 5000
+								}
+							]
+						}
+					]
+				},
+				{
+					"Mode": "serial",
+					"TaskList": [
+						{
+							"Delay": 1,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": ""
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 0
+								}
+							]
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.9b0754ba18"
+								}
+							]
+						},
+						{
+							"Delay": 5000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.ff04e008d2"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 648
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 342
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 613
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 287
+								}
+							]
+						},
+						{
+							"Delay": 3000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.0eb91c9722"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 469
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 312
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 479
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 366
+								}
+							]
+						},
+						{
+							"Delay": 3000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.ba903fa320"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 717
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 334
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 656
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 279
+								}
+							]
+						},
+						{
+							"Delay": 3000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": ""
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 0
+								}
+							]
+						},
+						{
+							"Delay": 1000,
+							"Mode": "parallel",
+							"TaskList": [
+								{
+									"ValueRef": "DayOfYear",
+									"EndValue": 170,
+									"Sweep": "cosine",
+									"TimeSpan": 2000
+								},
+								{
+									"ValueRef": "Time",
+									"EndValue": 5.98,
+									"Sweep": "cosine",
+									"TimeSpan": 2000
+								}
+							]
+						},
+						{
+							"Delay": 1000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.dc36015611"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 663
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 182
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 585
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 252
+								}
+							]
+						},
+						{
+							"Delay": 3000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": ""
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 0
+								}
+							]
+						},
+						{
+							"Mode": "parallel",
+							"TaskList": [
+								{
+									"ValueRef": "DayOfYear",
+									"EndValue": 261,
+									"Sweep": "cosine",
+									"TimeSpan": 3000
+								},
+								{
+									"ValueRef": "Time",
+									"EndValue": 0.01,
+									"Sweep": "cosine",
+									"TimeSpan": 3000
+								}
+							]
+						},
+						{
+							"Delay": 1000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.61b07f9226"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 500
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 54
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 461
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 86
+								}
+							]
+						},
+						{
+							"Delay": 3000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": ""
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 0
+								}
+							]
+						},
+						{
+							"Mode": "parallel",
+							"TaskList": [
+								{
+									"ValueRef": "DayOfYear",
+									"EndValue": 353,
+									"Sweep": "cosine",
+									"TimeSpan": 3000
+								},
+								{
+									"ValueRef": "Time",
+									"EndValue": -6.01,
+									"Sweep": "cosine",
+									"TimeSpan": 3000
+								}
+							]
+						},
+						{
+							"ValueRef": "DayOfYear",
+							"EndValue": 352,
+							"Sweep": "cosine"
+						},
+						{
+							"ValueRef": "Time",
+							"EndValue": 17.99,
+							"Sweep": "cosine"
+						},
+						{
+							"Delay": 1000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.6e272108b7"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 179
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 212
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 241
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 247
+								}
+							]
+						},
+						{
+							"Delay": 3000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": ""
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 0
+								}
+							]
+						},
+						{
+							"Mode": "parallel",
+							"TaskList": [
+								{
+									"ValueRef": "DayOfYear",
+									"EndValue": 443,
+									"Sweep": "cosine",
+									"TimeSpan": 3000
+								},
+								{
+									"ValueRef": "Time",
+									"EndValue": 12,
+									"Sweep": "cosine",
+									"TimeSpan": 3000
+								}
+							]
+						},
+						{
+							"Delay": 1000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.a0f1a5a4c6"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 454
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 358
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 454
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 399
+								}
+							]
+						},
+						{
+							"Delay": 3000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": ""
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 0
+								}
+							]
+						},
+						{
+							"Mode": "parallel",
+							"TaskList": [
+								{
+									"ValueRef": "DayOfYear",
+									"EndValue": 482,
+									"Sweep": "cosine",
+									"TimeSpan": 2000
+								},
+								{
+									"ValueRef": "Time",
+									"EndValue": 9.47,
+									"Sweep": "cosine",
+									"TimeSpan": 2000
+								}
+							]
+						},
+						{
+							"ValueRef": "DayOfYear",
+							"EndValue": 117,
+							"Sweep": "cosine"
+						},
+						{
+							"ValueRef": "Time",
+							"EndValue": 9.44,
+							"Sweep": "cosine"
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "pause",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "pause",
+									"EndValue": 2000,
+									"TimeSpan": 2000
+								}
+							]
+						}
+					]
+				},
+				{
+					"Mode": "serial",
+					"TaskList": [
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.a83d17f23b"
+								}
+							]
+						},
+						{
+							"ValueRef": "ShowSunTrack",
+							"EndValue": false,
+							"Sweep": "cosine",
+							"TimeSpan": 1000
+						},
+						{
+							"ValueRef": "ShowMoonTrack",
+							"EndValue": true,
+							"Sweep": "cosine",
+							"TimeSpan": 1000
+						},
+						{
+							"Delay": 5000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.48f9185241"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 633
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 120
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 549
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 172
+								}
+							]
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": "",
+									"Delay": 5000
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.8aeb81efe2"
+								}
+							]
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": "",
+									"Delay": 7000
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.bd1c3ff79e"
+								}
+							]
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "pause",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "pause",
+									"EndValue": 5000,
+									"TimeSpan": 5000
+								}
+							]
+						}
+					]
+				},
+				{
+					"Mode": "serial",
+					"TaskList": [
+						{
+							"Delay": 1,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": ""
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 0
+								}
+							]
+						},
+						{
+							"ValueRef": "ShowSunTrack",
+							"EndValue": true,
+							"Sweep": "cosine",
+							"TimeSpan": 1000
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.e7322a1d3d"
+								}
+							]
+						},
+						{
+							"Delay": 1000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.7ec3788793"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 420
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 342
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 392
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 415
+								}
+							]
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": "",
+									"Delay": 5000
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.390f7313ba"
+								}
+							]
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": "",
+									"Delay": 5000
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.d3835517ed"
+								}
+							]
+						},
+						{
+							"Delay": 1,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.489d080937"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 420
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 342
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 392
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 415
+								}
+							]
+						},
+						{
+							"Delay": 3000,
+							"Mode": "parallel",
+							"TaskList": [
+								{
+									"ValueRef": "DayOfYear",
+									"EndValue": 482,
+									"Sweep": "linear",
+									"TimeSpan": 20000
+								},
+								{
+									"ValueRef": "Time",
+									"EndValue": -14.48,
+									"Sweep": "linear",
+									"TimeSpan": 20000
+								}
+							]
+						},
+						{
+							"ValueRef": "Time",
+							"EndValue": 9.47,
+							"Sweep": "cosine"
+						},
+						{
+							"ValueRef": "DayOfYear",
+							"EndValue": 117,
+							"Sweep": "cosine",
+							"Delay": 3000
+						},
+						{
+							"ValueRef": "Time",
+							"EndValue": 9.44,
+							"Sweep": "cosine"
+						},
+						{
+							"Delay": 3000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": ""
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 0
+								}
+							]
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "pause",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "pause",
+									"EndValue": 2000,
+									"TimeSpan": 2000
+								}
+							]
+						}
+					]
+				},
+				{
+					"Mode": "serial",
+					"TaskList": [
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.7e68a35594"
+								}
+							]
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": "",
+									"Delay": 5000
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.52d3470df6"
+								}
+							]
+						},
+						{
+							"ValueRef": "DateTime",
+							"EndValue": 117.0671,
+							"Sweep": "cosine",
+							"TimeSpan": 3000,
+							"Delay": 5000
+						},
+						{
+							"Delay": 1000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.61ad50a9b9"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 264
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 212
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 304
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 250
+								}
+							]
+						},
+						{
+							"ValueRef": "Time",
+							"EndValue": 25.6104,
+							"Sweep": "cosine"
+						},
+						{
+							"Mode": "parallel",
+							"TaskList": [
+								{
+									"ValueRef": "DayOfYear",
+									"EndValue": 232,
+									"Sweep": "cosine",
+									"TimeSpan": 10000
+								},
+								{
+									"ValueRef": "Time",
+									"EndValue": 18,
+									"Sweep": "cosine",
+									"TimeSpan": 10000
+								}
+							]
+						},
+						{
+							"Delay": 1000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.43251bb915"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 264
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 212
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 304
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 250
+								}
+							]
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "pause",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "pause",
+									"EndValue": 2000,
+									"TimeSpan": 2000
+								}
+							]
+						}
+					]
+				},
+				{
+					"Mode": "serial",
+					"TaskList": [
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.f9026a5eed"
+								}
+							]
+						},
+						{
+							"Delay": 1,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": ""
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 0
+								}
+							]
+						},
+						{
+							"ValueRef": "ShowDomeGrid",
+							"EndValue": true,
+							"Sweep": "cosine"
+						},
+						{
+							"ValueRef": "ObserverLong",
+							"EndValue": -87.6667,
+							"Sweep": "cosine"
+						},
+						{
+							"Mode": "parallel",
+							"TaskList": [
+								{
+									"ValueRef": "ObserverLat",
+									"EndValue": 36.9667,
+									"Sweep": "cosine",
+									"TimeSpan": 5000
+								},
+								{
+									"ValueRef": "CameraDirection",
+									"EndValue": -66,
+									"Sweep": "cosine",
+									"TimeSpan": 5000
+								},
+								{
+									"ValueRef": "CameraHeight",
+									"EndValue": 19,
+									"Sweep": "cosine",
+									"TimeSpan": 5000
+								},
+								{
+									"ValueRef": "Zoom",
+									"EndValue": 3.1,
+									"Sweep": "cosine",
+									"TimeSpan": 5000
+								}
+							]
+						},
+						{
+							"ValueRef": "ShowSphere",
+							"EndValue": true,
+							"Sweep": "cosine"
+						},
+						{
+							"ValueRef": "ShowSphereRays",
+							"EndValue": true,
+							"Sweep": "cosine"
+						},
+						{
+							"Delay": 1000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.485aadd909"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 220
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 152
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 385
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 202
+								}
+							]
+						},
+						{
+							"ValueRef": "ShowDomeRays",
+							"EndValue": true,
+							"Sweep": "cosine",
+							"Delay": 3000
+						},
+						{
+							"Delay": 1000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.c74c2c4a8f"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 220
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 152
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 368
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 71
+								}
+							]
+						},
+						{
+							"Delay": 3000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": ""
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 0
+								}
+							]
+						}
+					]
+				},
+				{
+					"Mode": "serial",
+					"TaskList": [
+						{
+							"ValueRef": "Zoom",
+							"EndValue": 2.2,
+							"Sweep": "cosine",
+							"TimeSpan": 3000
+						},
+						{
+							"ValueRef": "ShowShadow",
+							"EndValue": true,
+							"Sweep": "cosine"
+						},
+						{
+							"ValueRef": "DateTime",
+							"EndValue": 232.4767,
+							"Sweep": "cosine",
+							"TimeSpan": 5000
+						},
+						{
+							"Delay": 1000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.c4807cddb7"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 742
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 262
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 565
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 351
+								}
+							]
+						},
+						{
+							"Delay": 3000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.c4807cddb7"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 742
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 262
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 719
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 118
+								}
+							]
+						},
+						{
+							"Delay": 3000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": ""
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 0
+								}
+							]
+						},
+						{
+							"ValueRef": "DateTime",
+							"EndValue": 233.0208,
+							"Sweep": "cosine",
+							"TimeSpan": 5000
+						},
+						{
+							"Delay": 1000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.51e1831be6"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 166
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 225
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 290
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 318
+								}
+							]
+						},
+						{
+							"Delay": 3000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.51e1831be6"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 166
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 225
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 253
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 64
+								}
+							]
+						},
+						{
+							"Delay": 3000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": ""
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 0
+								}
+							]
+						},
+						{
+							"ValueRef": "ShowSunTrack",
+							"EndValue": false,
+							"Sweep": "cosine"
+						},
+						{
+							"ValueRef": "ShowMoonTrack",
+							"EndValue": false,
+							"Sweep": "cosine"
+						},
+						{
+							"ValueRef": "Description",
+							"EndValue": ""
+						},
+						{
+							"ValueRef": "DayOfYear",
+							"EndValue": 82,
+							"Sweep": "cosine",
+							"TimeSpan": 4000
+						},
+						{
+							"Mode": "parallel",
+							"TaskList": [
+								{
+									"ValueRef": "ObserverLat",
+									"EndValue": 0,
+									"Sweep": "cosine",
+									"TimeSpan": 4000
+								},
+								{
+									"ValueRef": "ObserverLong",
+									"EndValue": 15,
+									"Sweep": "cosine",
+									"TimeSpan": 4000
+								},
+								{
+									"ValueRef": "CameraDirection",
+									"EndValue": 30,
+									"Sweep": "cosine",
+									"TimeSpan": 4000
+								},
+								{
+									"ValueRef": "CameraHeight",
+									"EndValue": 25,
+									"Sweep": "cosine",
+									"TimeSpan": 4000
+								},
+								{
+									"ValueRef": "Zoom",
+									"EndValue": 1.4,
+									"Sweep": "cosine",
+									"TimeSpan": 4000
+								},
+								{
+									"ValueRef": "DateTime",
+									"EndValue": 82.5,
+									"Sweep": "cosine",
+									"TimeSpan": 4000
+								}
+							]
+						},
+						{
+							"ValueRef": "ShowFeGrid",
+							"EndValue": true,
+							"Sweep": "cosine"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Equinox",
+			"states": [
+				{
+					"Description": "",
+					"PointerFrom": [
+						0,
+						0
+					],
+					"PointerTo": [
+						0,
+						0
+					],
+					"PointerText": "",
+					"ObserverLat": 0,
+					"ObserverLong": 15,
+					"Zoom": 1.4,
+					"CameraDirection": 30,
+					"CameraHeight": 25,
+					"CameraDistance": 200150,
+					"DateTime": 82.5,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": true,
+					"ShowShadow": true,
+					"ShowDomeGrid": true,
+					"ShowSunTrack": false,
+					"ShowMoonTrack": false,
+					"ShowSphere": true,
+					"ShowStars": false,
+					"ShowDomeRays": true,
+					"ShowSphereRays": true,
+					"ShowManyRays": false,
+					"RayParameter": 1,
+					"RayTarget": 0,
+					"RaySource": 0
+				},
+				{
+					"Description": "demo.92f3515198",
+					"PointerFrom": [
+						0,
+						0
+					],
+					"PointerTo": [
+						0,
+						0
+					],
+					"PointerText": "",
+					"ObserverLat": 0,
+					"ObserverLong": 0,
+					"Zoom": 1.9,
+					"CameraDirection": 45,
+					"CameraHeight": 15,
+					"CameraDistance": 200150,
+					"DateTime": 78.254167,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": false,
+					"ShowShadow": true,
+					"ShowDomeGrid": true,
+					"ShowSunTrack": false,
+					"ShowMoonTrack": false,
+					"ShowSphere": true,
+					"ShowStars": false,
+					"ShowDomeRays": true,
+					"ShowSphereRays": true,
+					"ShowManyRays": false
+				},
+				{
+					"Description": "demo.0982fbfa86",
+					"PointerFrom": [
+						0,
+						0
+					],
+					"PointerTo": [
+						0,
+						0
+					],
+					"PointerText": "",
+					"ObserverLat": 0,
+					"ObserverLong": 0,
+					"Zoom": 1.9,
+					"CameraDirection": 45,
+					"CameraHeight": 15,
+					"CameraDistance": 200150,
+					"DateTime": 78.7458,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": false,
+					"ShowShadow": true,
+					"ShowDomeGrid": true,
+					"ShowSunTrack": false,
+					"ShowMoonTrack": false,
+					"ShowSphere": true,
+					"ShowStars": false,
+					"ShowDomeRays": true,
+					"ShowSphereRays": true,
+					"ShowManyRays": false
+				},
+				{
+					"Description": "demo.633e8a91af",
+					"PointerFrom": [
+						0,
+						0
+					],
+					"PointerTo": [
+						0,
+						0
+					],
+					"PointerText": "",
+					"ObserverLat": 0,
+					"ObserverLong": 0,
+					"Zoom": 1.9,
+					"CameraDirection": 45,
+					"CameraHeight": 15,
+					"CameraDistance": 200150,
+					"DateTime": 78.7458,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": false,
+					"ShowShadow": true,
+					"ShowDomeGrid": true,
+					"ShowSunTrack": false,
+					"ShowMoonTrack": false,
+					"ShowSphere": false,
+					"ShowStars": false,
+					"ShowDomeRays": true,
+					"ShowSphereRays": false,
+					"ShowManyRays": true,
+					"RayParameter": 1,
+					"RayTarget": 1,
+					"RaySource": 0
+				},
+				{
+					"Description": "demo.ee4bab7ada",
+					"PointerFrom": [
+						0,
+						0
+					],
+					"PointerTo": [
+						0,
+						0
+					],
+					"PointerText": "",
+					"ObserverLat": -90,
+					"ObserverLong": 0,
+					"Zoom": 1.6,
+					"CameraDirection": 184,
+					"CameraHeight": 89.9,
+					"CameraDistance": 200150,
+					"DateTime": 78.4875,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": false,
+					"ShowShadow": true,
+					"ShowDomeGrid": true,
+					"ShowSunTrack": false,
+					"ShowMoonTrack": false,
+					"ShowSphere": false,
+					"ShowStars": false,
+					"ShowDomeRays": true,
+					"ShowSphereRays": false,
+					"ShowManyRays": true,
+					"RayParameter": 1,
+					"RayTarget": 1,
+					"RaySource": 0
+				},
+				{
+					"Description": "demo.ee4bab7ada",
+					"PointerFrom": [
+						0,
+						0
+					],
+					"PointerTo": [
+						0,
+						0
+					],
+					"PointerText": "",
+					"ObserverLat": -90,
+					"ObserverLong": 0,
+					"Zoom": 1.3,
+					"CameraDirection": 184,
+					"CameraHeight": 20,
+					"CameraDistance": 200150,
+					"DateTime": 78.489933,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": false,
+					"ShowShadow": true,
+					"ShowDomeGrid": true,
+					"ShowSunTrack": false,
+					"ShowMoonTrack": false,
+					"ShowSphere": false,
+					"ShowStars": false,
+					"ShowDomeRays": true,
+					"ShowSphereRays": false,
+					"ShowManyRays": true,
+					"RayParameter": 1,
+					"RayTarget": 1,
+					"RaySource": 0
+				}
+			],
+			"anims": [
+				{
+					"Mode": "serial",
+					"TaskList": [
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.92f3515198"
+								}
+							]
+						},
+						{
+							"ValueRef": "ShowFeGrid",
+							"EndValue": false,
+							"Sweep": "cosine"
+						},
+						{
+							"Mode": "parallel",
+							"TaskList": [
+								{
+									"ValueRef": "CameraDirection",
+									"EndValue": 45,
+									"Sweep": "cosine",
+									"TimeSpan": 3000
+								},
+								{
+									"ValueRef": "CameraHeight",
+									"EndValue": 15,
+									"Sweep": "cosine",
+									"TimeSpan": 3000
+								},
+								{
+									"ValueRef": "Zoom",
+									"EndValue": 1.9,
+									"Sweep": "cosine",
+									"TimeSpan": 3000
+								},
+								{
+									"ValueRef": "DateTime",
+									"EndValue": 78.254167,
+									"Sweep": "cosine",
+									"TimeSpan": 3000
+								},
+								{
+									"ValueRef": "ObserverLong",
+									"EndValue": 0,
+									"Sweep": "cosine",
+									"TimeSpan": 3000
+								}
+							]
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "pause",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "pause",
+									"EndValue": 2000,
+									"TimeSpan": 2000
+								}
+							]
+						}
+					]
+				},
+				{
+					"Mode": "serial",
+					"TaskList": [
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.84235b932e"
+								}
+							]
+						},
+						{
+							"Delay": 1000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.c1740a54ef"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 506
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 394
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 435
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 376
+								}
+							]
+						},
+						{
+							"Delay": 3000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": ""
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 0
+								}
+							]
+						},
+						{
+							"Mode": "parallel",
+							"TaskList": [
+								{
+									"ValueRef": "ObserverLong",
+									"EndValue": -360,
+									"Sweep": "cosine",
+									"TimeSpan": 10000
+								},
+								{
+									"ValueRef": "Time",
+									"EndValue": 30.1,
+									"Sweep": "cosine",
+									"TimeSpan": 10000
+								},
+								{
+									"ValueRef": "CameraDirection",
+									"EndValue": -315,
+									"Sweep": "cosine",
+									"TimeSpan": 10000
+								},
+								{
+									"ValueRef": "ObserverLat",
+									"EndValue": 85,
+									"Sweep": "cosine",
+									"TimeSpan": 3000
+								},
+								{
+									"ValueRef": "ObserverLat",
+									"EndValue": -75,
+									"Sweep": "cosine",
+									"TimeSpan": 4000,
+									"Delay": 3000
+								},
+								{
+									"ValueRef": "ObserverLat",
+									"EndValue": 0.01,
+									"Sweep": "cosine",
+									"TimeSpan": 3000,
+									"Delay": 7000
+								}
+							]
+						},
+						{
+							"ValueRef": "DateTime",
+							"EndValue": 79.2542,
+							"Sweep": "cosine"
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.0982fbfa86"
+								}
+							]
+						},
+						{
+							"ValueRef": "DateTime",
+							"EndValue": 79.7458,
+							"Sweep": "cosine",
+							"TimeSpan": 3000
+						},
+						{
+							"Delay": 1000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.5dfb871f4d"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 168
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 299
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 247
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 324
+								}
+							]
+						},
+						{
+							"Delay": 3000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": ""
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 0
+								}
+							]
+						},
+						{
+							"ValueRef": "DayOfYear",
+							"EndValue": 78,
+							"Sweep": "cosine"
+						},
+						{
+							"ValueRef": "Time",
+							"EndValue": 41.9,
+							"Sweep": "cosine"
+						},
+						{
+							"Mode": "parallel",
+							"TaskList": [
+								{
+									"ValueRef": "ObserverLong",
+									"EndValue": 0,
+									"Sweep": "cosine",
+									"TimeSpan": 10000
+								},
+								{
+									"ValueRef": "Time",
+									"EndValue": 17.9,
+									"Sweep": "cosine",
+									"TimeSpan": 10000
+								},
+								{
+									"ValueRef": "CameraDirection",
+									"EndValue": 45,
+									"Sweep": "cosine",
+									"TimeSpan": 10000
+								},
+								{
+									"ValueRef": "ObserverLat",
+									"EndValue": 85,
+									"Sweep": "cosine",
+									"TimeSpan": 2700
+								},
+								{
+									"ValueRef": "ObserverLat",
+									"EndValue": -60,
+									"Sweep": "cosine",
+									"TimeSpan": 3600,
+									"Delay": 3000
+								},
+								{
+									"ValueRef": "ObserverLat",
+									"EndValue": 0.001,
+									"Sweep": "cosine",
+									"TimeSpan": 3000,
+									"Delay": 7000
+								}
+							]
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "pause",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "pause",
+									"EndValue": 2000,
+									"TimeSpan": 2000
+								}
+							]
+						}
+					]
+				},
+				{
+					"Mode": "serial",
+					"TaskList": [
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.633e8a91af"
+								}
+							]
+						},
+						{
+							"ValueRef": "ShowSphere",
+							"EndValue": false,
+							"Sweep": "cosine"
+						},
+						{
+							"ValueRef": "ShowSphereRays",
+							"EndValue": false,
+							"Sweep": "cosine"
+						},
+						{
+							"ValueRef": "ShowManyRays",
+							"EndValue": true,
+							"Sweep": "cosine"
+						},
+						{
+							"ValueRef": "RayTarget",
+							"EndValue": 1,
+							"Sweep": "cosine",
+							"Delay": 2000
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "pause",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "pause",
+									"EndValue": 2000,
+									"TimeSpan": 2000
+								}
+							]
+						}
+					]
+				},
+				{
+					"Mode": "serial",
+					"TaskList": [
+						{
+							"ValueRef": "DateTime",
+							"EndValue": 78.4875,
+							"Sweep": "cosine",
+							"TimeSpan": 3000,
+							"Delay": 1000
+						},
+						{
+							"Delay": 1000,
+							"Mode": "parallel",
+							"TaskList": [
+								{
+									"ValueRef": "ObserverLat",
+									"EndValue": -90,
+									"Sweep": "cosine",
+									"TimeSpan": 5000
+								},
+								{
+									"ValueRef": "Zoom",
+									"EndValue": 1.6,
+									"Sweep": "cosine",
+									"TimeSpan": 5000
+								},
+								{
+									"ValueRef": "CameraDirection",
+									"EndValue": 184,
+									"Sweep": "cosine",
+									"TimeSpan": 5000
+								},
+								{
+									"ValueRef": "CameraHeight",
+									"EndValue": 89.9,
+									"Sweep": "cosine",
+									"TimeSpan": 5000
+								}
+							]
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.ee4bab7ada"
+								}
+							]
+						},
+						{
+							"Delay": 1000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.c1740a54ef"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 646
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 405
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 482
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 353
+								}
+							]
+						},
+						{
+							"ValueRef": "PointerTo[0]",
+							"EndValue": 833,
+							"Sweep": "cosine",
+							"TimeSpan": 3000
+						},
+						{
+							"Delay": 1000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.5dfb871f4d"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 247
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 409
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 412
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 354
+								}
+							]
+						},
+						{
+							"ValueRef": "PointerTo[0]",
+							"EndValue": 64,
+							"Sweep": "cosine",
+							"TimeSpan": 3000
+						},
+						{
+							"Delay": 1000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": ""
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 0
+								}
+							]
+						}
+					]
+				},
+				{
+					"Mode": "serial",
+					"TaskList": [
+						{
+							"Delay": 1000,
+							"Mode": "parallel",
+							"TaskList": [
+								{
+									"ValueRef": "Zoom",
+									"EndValue": 1.3,
+									"Sweep": "cosine",
+									"TimeSpan": 5000
+								},
+								{
+									"ValueRef": "CameraHeight",
+									"EndValue": 20,
+									"Sweep": "cosine",
+									"TimeSpan": 5000
+								}
+							]
+						},
+						{
+							"ValueRef": "DateTime",
+							"EndValue": 79.489933,
+							"Sweep": "cosine",
+							"TimeSpan": 20000
+						},
+						{
+							"ValueRef": "DateTime",
+							"EndValue": 78.489933,
+							"Sweep": "cosine"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "DayNight",
+			"states": [
+				{
+					"Description": "",
+					"PointerFrom": [
+						0,
+						0
+					],
+					"PointerTo": [
+						0,
+						0
+					],
+					"PointerText": "",
+					"ObserverLat": 0,
+					"ObserverLong": 15,
+					"Zoom": 1.4,
+					"CameraDirection": 30,
+					"CameraHeight": 25,
+					"CameraDistance": 200150,
+					"DateTime": 82.5,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": true,
+					"ShowShadow": true,
+					"ShowDomeGrid": true,
+					"ShowSunTrack": false,
+					"ShowMoonTrack": false,
+					"ShowSphere": true,
+					"ShowStars": false,
+					"ShowDomeRays": true,
+					"ShowSphereRays": true,
+					"ShowManyRays": false
+				},
+				{
+					"Description": "demo.16de84f67f",
+					"PointerFrom": [
+						0,
+						0
+					],
+					"PointerTo": [
+						0,
+						0
+					],
+					"PointerText": "",
+					"ObserverLat": 0,
+					"ObserverLong": 0,
+					"Zoom": 1.25,
+					"CameraDirection": 0,
+					"CameraHeight": 30,
+					"CameraDistance": 200150,
+					"DateTime": 78.5,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": false,
+					"ShowShadow": true,
+					"ShowDomeGrid": true,
+					"ShowSunTrack": false,
+					"ShowMoonTrack": false,
+					"ShowSphere": false,
+					"ShowStars": false,
+					"ShowDomeRays": false,
+					"ShowSphereRays": false,
+					"ShowManyRays": false
+				},
+				{
+					"Description": "demo.6e2b08b3e1",
+					"PointerFrom": [
+						0,
+						0
+					],
+					"PointerTo": [
+						0,
+						0
+					],
+					"PointerText": "",
+					"ObserverLat": 0,
+					"ObserverLong": 0,
+					"Zoom": 1.25,
+					"CameraDirection": 0,
+					"CameraHeight": 30,
+					"CameraDistance": 200150,
+					"DateTime": 78.5,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": false,
+					"ShowShadow": true,
+					"ShowDomeGrid": true,
+					"ShowSunTrack": false,
+					"ShowMoonTrack": false,
+					"ShowSphere": false,
+					"ShowStars": false,
+					"ShowDomeRays": false,
+					"ShowSphereRays": false,
+					"ShowManyRays": false
+				},
+				{
+					"Description": "demo.508819cd38",
+					"PointerFrom": [
+						0,
+						0
+					],
+					"PointerTo": [
+						0,
+						0
+					],
+					"PointerText": "",
+					"ObserverLat": 0,
+					"ObserverLong": 0,
+					"Zoom": 1.25,
+					"CameraDirection": 0,
+					"CameraHeight": 30,
+					"CameraDistance": 200150,
+					"DateTime": 78.5,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": false,
+					"ShowShadow": true,
+					"ShowDomeGrid": true,
+					"ShowSunTrack": true,
+					"ShowMoonTrack": false,
+					"ShowSphere": false,
+					"ShowStars": false,
+					"ShowDomeRays": false,
+					"ShowSphereRays": false,
+					"ShowManyRays": false
+				},
+				{
+					"Description": "demo.2c66e7ba62",
+					"PointerFrom": [
+						0,
+						0
+					],
+					"PointerTo": [
+						0,
+						0
+					],
+					"PointerText": "",
+					"ObserverLat": 0,
+					"ObserverLong": 0,
+					"Zoom": 1.5,
+					"CameraDirection": 0,
+					"CameraHeight": 25,
+					"CameraDistance": 200150,
+					"DateTime": 78.5,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": false,
+					"ShowShadow": true,
+					"ShowDomeGrid": false,
+					"ShowSunTrack": false,
+					"ShowMoonTrack": false,
+					"ShowSphere": false,
+					"ShowStars": false,
+					"ShowDomeRays": false,
+					"ShowSphereRays": false,
+					"ShowManyRays": true,
+					"RayParameter": 1,
+					"RayTarget": 1,
+					"RaySource": 0
+				},
+				{
+					"Description": "demo.2c66e7ba62",
+					"PointerFrom": [
+						0,
+						0
+					],
+					"PointerTo": [
+						0,
+						0
+					],
+					"PointerText": "",
+					"ObserverLat": 0,
+					"ObserverLong": 0,
+					"Zoom": 1.5,
+					"CameraDirection": 90,
+					"CameraHeight": 10,
+					"CameraDistance": 200150,
+					"DateTime": 352.5,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": false,
+					"ShowShadow": true,
+					"ShowDomeGrid": false,
+					"ShowSunTrack": false,
+					"ShowMoonTrack": false,
+					"ShowSphere": false,
+					"ShowStars": false,
+					"ShowDomeRays": false,
+					"ShowSphereRays": false,
+					"ShowManyRays": true,
+					"RayParameter": 1,
+					"RayTarget": 1,
+					"RaySource": 0
+				}
+			],
+			"anims": [
+				{
+					"Mode": "serial",
+					"TaskList": [
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.16de84f67f"
+								}
+							]
+						},
+						{
+							"ValueRef": "ShowFeGrid",
+							"EndValue": false,
+							"Sweep": "cosine"
+						},
+						{
+							"ValueRef": "ShowSphere",
+							"EndValue": false,
+							"Sweep": "cosine"
+						},
+						{
+							"ValueRef": "ShowSphereRays",
+							"EndValue": false,
+							"Sweep": "cosine"
+						},
+						{
+							"ValueRef": "ShowDomeRays",
+							"EndValue": false,
+							"Sweep": "cosine"
+						},
+						{
+							"Mode": "parallel",
+							"TaskList": [
+								{
+									"ValueRef": "ObserverLong",
+									"EndValue": 0,
+									"Sweep": "cosine",
+									"TimeSpan": 2000
+								},
+								{
+									"ValueRef": "CameraDirection",
+									"EndValue": 0,
+									"Sweep": "cosine",
+									"TimeSpan": 2000
+								},
+								{
+									"ValueRef": "CameraHeight",
+									"EndValue": 30,
+									"Sweep": "cosine",
+									"TimeSpan": 2000
+								},
+								{
+									"ValueRef": "Zoom",
+									"EndValue": 1.25,
+									"Sweep": "cosine",
+									"TimeSpan": 2000
+								},
+								{
+									"ValueRef": "DayOfYear",
+									"EndValue": 78,
+									"Sweep": "linear",
+									"TimeSpan": 2000
+								},
+								{
+									"ValueRef": "Time",
+									"EndValue": 12,
+									"Sweep": "cosine",
+									"TimeSpan": 2000
+								}
+							]
+						}
+					]
+				},
+				{
+					"Mode": "serial",
+					"TaskList": [
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.ed3c228ed6"
+								}
+							]
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "DayOfYear",
+									"EndValue": 443,
+									"Sweep": "linear",
+									"TimeSpan": 10000,
+									"Delay": 1000
+								},
+								{
+									"ValueRef": "DayOfYear",
+									"EndValue": 78,
+									"Sweep": "cosine"
+								}
+							]
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.6e2b08b3e1"
+								}
+							]
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "DayOfYear",
+									"EndValue": 443,
+									"Sweep": "linear",
+									"TimeSpan": 10000,
+									"Delay": 1000
+								},
+								{
+									"ValueRef": "DayOfYear",
+									"EndValue": 78,
+									"Sweep": "cosine"
+								}
+							]
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "pause",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "pause",
+									"EndValue": 2000,
+									"TimeSpan": 2000
+								}
+							]
+						}
+					]
+				},
+				{
+					"Mode": "serial",
+					"TaskList": [
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.508819cd38"
+								}
+							]
+						},
+						{
+							"ValueRef": "ShowSunTrack",
+							"EndValue": true,
+							"Sweep": "cosine"
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "DayOfYear",
+									"EndValue": 443,
+									"Sweep": "linear",
+									"TimeSpan": 10000,
+									"Delay": 1000
+								},
+								{
+									"ValueRef": "DayOfYear",
+									"EndValue": 78,
+									"Sweep": "cosine"
+								}
+							]
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "pause",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "pause",
+									"EndValue": 2000,
+									"TimeSpan": 2000
+								}
+							]
+						}
+					]
+				},
+				{
+					"Mode": "serial",
+					"TaskList": [
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.2c66e7ba62"
+								}
+							]
+						},
+						{
+							"ValueRef": "ShowDomeGrid",
+							"EndValue": false,
+							"Sweep": "cosine"
+						},
+						{
+							"ValueRef": "ShowSunTrack",
+							"EndValue": false,
+							"Sweep": "cosine"
+						},
+						{
+							"ValueRef": "ShowManyRays",
+							"EndValue": true,
+							"Sweep": "cosine"
+						},
+						{
+							"ValueRef": "RayTarget",
+							"EndValue": 1,
+							"Sweep": "cosine"
+						},
+						{
+							"Mode": "parallel",
+							"TaskList": [
+								{
+									"ValueRef": "Zoom",
+									"EndValue": 1.5,
+									"Sweep": "cosine",
+									"TimeSpan": 2000
+								},
+								{
+									"ValueRef": "CameraHeight",
+									"EndValue": 25,
+									"Sweep": "cosine",
+									"TimeSpan": 2000
+								}
+							]
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "DayOfYear",
+									"EndValue": 443,
+									"Sweep": "linear",
+									"TimeSpan": 10000,
+									"Delay": 1000
+								},
+								{
+									"ValueRef": "DayOfYear",
+									"EndValue": 78,
+									"Sweep": "cosine"
+								}
+							]
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "pause",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "pause",
+									"EndValue": 2000,
+									"TimeSpan": 2000
+								}
+							]
+						}
+					]
+				},
+				{
+					"Mode": "serial",
+					"TaskList": [
+						{
+							"ValueRef": "CameraDirection",
+							"EndValue": 90,
+							"Sweep": "cosine",
+							"TimeSpan": 3000
+						},
+						{
+							"Mode": "parallel",
+							"TaskList": [
+								{
+									"Mode": "serial",
+									"TaskList": [
+										{
+											"ValueRef": "DayOfYear",
+											"EndValue": 717,
+											"Sweep": "linear",
+											"TimeSpan": 15000,
+											"Delay": 1000
+										},
+										{
+											"ValueRef": "DayOfYear",
+											"EndValue": 352,
+											"Sweep": "cosine"
+										}
+									]
+								},
+								{
+									"ValueRef": "CameraHeight",
+									"EndValue": 10,
+									"Sweep": "cosine",
+									"TimeSpan": 15000
+								}
+							]
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "pause",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "pause",
+									"EndValue": 2000,
+									"TimeSpan": 2000
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Poles",
+			"states": [
+				{
+					"Description": "",
+					"PointerFrom": [
+						0,
+						0
+					],
+					"PointerTo": [
+						0,
+						0
+					],
+					"PointerText": "",
+					"ObserverLat": 0,
+					"ObserverLong": 15,
+					"Zoom": 1.4,
+					"CameraDirection": 30,
+					"CameraHeight": 25,
+					"CameraDistance": 200150,
+					"DateTime": 82.5,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": true,
+					"ShowShadow": true,
+					"ShowDomeGrid": true,
+					"ShowSunTrack": false,
+					"ShowMoonTrack": false,
+					"ShowSphere": true,
+					"ShowStars": false,
+					"ShowDomeRays": true,
+					"ShowSphereRays": true,
+					"ShowManyRays": false
+				},
+				{
+					"Description": "demo.3681ed5672",
+					"PointerFrom": [
+						0,
+						0
+					],
+					"PointerTo": [
+						0,
+						0
+					],
+					"PointerText": "",
+					"ObserverLat": 90,
+					"ObserverLong": 15,
+					"Zoom": 1.9,
+					"CameraDirection": 45,
+					"CameraHeight": 15,
+					"CameraDistance": 200150,
+					"DateTime": 169.5,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": false,
+					"ShowShadow": true,
+					"ShowDomeGrid": true,
+					"ShowSunTrack": true,
+					"ShowMoonTrack": false,
+					"ShowSphere": true,
+					"ShowStars": false,
+					"ShowDomeRays": true,
+					"ShowSphereRays": true,
+					"ShowManyRays": false
+				},
+				{
+					"Description": "demo.53dda40a39",
+					"PointerFrom": [
+						0,
+						0
+					],
+					"PointerTo": [
+						0,
+						0
+					],
+					"PointerText": "",
+					"ObserverLat": -90,
+					"ObserverLong": 15,
+					"Zoom": 1.9,
+					"CameraDirection": 45,
+					"CameraHeight": 15,
+					"CameraDistance": 200150,
+					"DateTime": 169.5,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": false,
+					"ShowShadow": true,
+					"ShowDomeGrid": true,
+					"ShowSunTrack": true,
+					"ShowMoonTrack": false,
+					"ShowSphere": true,
+					"ShowStars": false,
+					"ShowDomeRays": true,
+					"ShowSphereRays": true,
+					"ShowManyRays": false
+				},
+				{
+					"Description": "demo.0f589a4d73",
+					"PointerFrom": [
+						0,
+						0
+					],
+					"PointerTo": [
+						0,
+						0
+					],
+					"PointerText": "",
+					"ObserverLat": 90,
+					"ObserverLong": 15,
+					"Zoom": 1.9,
+					"CameraDirection": 45,
+					"CameraHeight": 15,
+					"CameraDistance": 200150,
+					"DateTime": 352.5,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": false,
+					"ShowShadow": true,
+					"ShowDomeGrid": true,
+					"ShowSunTrack": true,
+					"ShowMoonTrack": false,
+					"ShowSphere": true,
+					"ShowStars": false,
+					"ShowDomeRays": true,
+					"ShowSphereRays": true,
+					"ShowManyRays": false
+				},
+				{
+					"Description": "demo.f0deb1915f",
+					"PointerFrom": [
+						0,
+						0
+					],
+					"PointerTo": [
+						0,
+						0
+					],
+					"PointerText": "",
+					"ObserverLat": -90,
+					"ObserverLong": 15,
+					"Zoom": 1.9,
+					"CameraDirection": 45,
+					"CameraHeight": 15,
+					"CameraDistance": 200150,
+					"DateTime": 355.9583,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": false,
+					"ShowShadow": true,
+					"ShowDomeGrid": true,
+					"ShowSunTrack": true,
+					"ShowMoonTrack": false,
+					"ShowSphere": true,
+					"ShowStars": false,
+					"ShowDomeRays": true,
+					"ShowSphereRays": true,
+					"ShowManyRays": false
+				},
+				{
+					"Description": "demo.4713a52862",
+					"PointerFrom": [
+						0,
+						0
+					],
+					"PointerTo": [
+						0,
+						0
+					],
+					"PointerText": "",
+					"ObserverLat": 35,
+					"ObserverLong": 15,
+					"Zoom": 1.6,
+					"CameraDirection": 105,
+					"CameraHeight": 15,
+					"CameraDistance": 200150,
+					"DateTime": 355.9583,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": false,
+					"ShowShadow": true,
+					"ShowDomeGrid": true,
+					"ShowSunTrack": false,
+					"ShowMoonTrack": false,
+					"ShowSphere": true,
+					"ShowStars": false,
+					"ShowDomeRays": true,
+					"ShowSphereRays": true,
+					"ShowManyRays": true,
+					"RayParameter": 1,
+					"RayTarget": 1,
+					"RaySource": 0
+				}
+			],
+			"anims": [
+				{
+					"Mode": "serial",
+					"TaskList": [
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.69c4974472"
+								}
+							]
+						},
+						{
+							"ValueRef": "ShowFeGrid",
+							"EndValue": false,
+							"Sweep": "cosine"
+						},
+						{
+							"ValueRef": "ShowSunTrack",
+							"EndValue": true,
+							"Sweep": "cosine"
+						},
+						{
+							"Mode": "parallel",
+							"TaskList": [
+								{
+									"ValueRef": "CameraDirection",
+									"EndValue": 45,
+									"Sweep": "cosine",
+									"TimeSpan": 3000
+								},
+								{
+									"ValueRef": "CameraHeight",
+									"EndValue": 15,
+									"Sweep": "cosine",
+									"TimeSpan": 3000
+								},
+								{
+									"ValueRef": "Zoom",
+									"EndValue": 1.9,
+									"Sweep": "cosine",
+									"TimeSpan": 3000
+								}
+							]
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.7636bf83f6"
+								}
+							]
+						},
+						{
+							"ValueRef": "DayOfYear",
+							"EndValue": 169,
+							"Sweep": "cosine",
+							"TimeSpan": 3000
+						},
+						{
+							"ValueRef": "DateTime",
+							"EndValue": 169.5,
+							"Sweep": "cosine"
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.4ace0c003c"
+								}
+							]
+						},
+						{
+							"ValueRef": "ObserverLat",
+							"EndValue": 90,
+							"Sweep": "cosine",
+							"TimeSpan": 3000
+						},
+						{
+							"ValueRef": "DateTime",
+							"EndValue": 170.5,
+							"Sweep": "cosine",
+							"TimeSpan": 3000
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.3681ed5672"
+								}
+							]
+						},
+						{
+							"ValueRef": "DateTime",
+							"EndValue": 172.5,
+							"Sweep": "cosine",
+							"TimeSpan": 6000
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "pause",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "pause",
+									"EndValue": 2000,
+									"TimeSpan": 2000
+								}
+							]
+						}
+					]
+				},
+				{
+					"Mode": "serial",
+					"TaskList": [
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.94eadc2c4f"
+								}
+							]
+						},
+						{
+							"ValueRef": "ObserverLat",
+							"EndValue": -90,
+							"Sweep": "cosine",
+							"TimeSpan": 3000
+						},
+						{
+							"ValueRef": "DateTime",
+							"EndValue": 170.5,
+							"Sweep": "cosine",
+							"TimeSpan": 3000
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.53dda40a39"
+								}
+							]
+						},
+						{
+							"ValueRef": "DateTime",
+							"EndValue": 172.5,
+							"Sweep": "cosine",
+							"TimeSpan": 6000
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "pause",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "pause",
+									"EndValue": 2000,
+									"TimeSpan": 2000
+								}
+							]
+						}
+					]
+				},
+				{
+					"Mode": "serial",
+					"TaskList": [
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.d53ca908dd"
+								}
+							]
+						},
+						{
+							"ValueRef": "ObserverLat",
+							"EndValue": 0,
+							"Sweep": "cosine",
+							"TimeSpan": 2000
+						},
+						{
+							"ValueRef": "DayOfYear",
+							"EndValue": 352,
+							"Sweep": "cosine",
+							"TimeSpan": 3000
+						},
+						{
+							"ValueRef": "DateTime",
+							"EndValue": 352.5,
+							"Sweep": "cosine"
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.9d138de304"
+								}
+							]
+						},
+						{
+							"ValueRef": "ObserverLat",
+							"EndValue": 90,
+							"Sweep": "cosine",
+							"TimeSpan": 3000
+						},
+						{
+							"ValueRef": "DateTime",
+							"EndValue": 353.5,
+							"Sweep": "cosine",
+							"TimeSpan": 3000
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.0f589a4d73"
+								}
+							]
+						},
+						{
+							"ValueRef": "DateTime",
+							"EndValue": 355.5,
+							"Sweep": "cosine",
+							"TimeSpan": 6000
+						},
+						{
+							"ValueRef": "DateTime",
+							"EndValue": 352.5,
+							"Sweep": "cosine",
+							"Delay": 1000
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "pause",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "pause",
+									"EndValue": 2000,
+									"TimeSpan": 2000
+								}
+							]
+						}
+					]
+				},
+				{
+					"Mode": "serial",
+					"TaskList": [
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.a26cccdb13"
+								}
+							]
+						},
+						{
+							"ValueRef": "ObserverLat",
+							"EndValue": -90,
+							"Sweep": "cosine",
+							"TimeSpan": 3000
+						},
+						{
+							"ValueRef": "DateTime",
+							"EndValue": 353.5,
+							"Sweep": "cosine",
+							"TimeSpan": 5000
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.f0deb1915f"
+								}
+							]
+						},
+						{
+							"ValueRef": "DateTime",
+							"EndValue": 355.9583,
+							"Sweep": "cosine",
+							"TimeSpan": 20000
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "pause",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "pause",
+									"EndValue": 2000,
+									"TimeSpan": 2000
+								}
+							]
+						}
+					]
+				},
+				{
+					"Mode": "serial",
+					"TaskList": [
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.4713a52862"
+								}
+							]
+						},
+						{
+							"ValueRef": "CameraDirection",
+							"EndValue": 15,
+							"Sweep": "cosine",
+							"TimeSpan": 3000
+						},
+						{
+							"ValueRef": "CameraDirection",
+							"EndValue": -15,
+							"Sweep": "cosine",
+							"TimeSpan": 3000,
+							"Delay": 1000
+						},
+						{
+							"ValueRef": "CameraDirection",
+							"EndValue": 45,
+							"Sweep": "cosine",
+							"TimeSpan": 5000,
+							"Delay": 1000
+						},
+						{
+							"ValueRef": "Zoom",
+							"EndValue": 1.6,
+							"Sweep": "cosine",
+							"TimeSpan": 2000,
+							"Delay": 1000
+						},
+						{
+							"ValueRef": "ShowManyRays",
+							"EndValue": true,
+							"Sweep": "cosine"
+						},
+						{
+							"ValueRef": "RayTarget",
+							"EndValue": 1,
+							"Sweep": "cosine"
+						},
+						{
+							"ValueRef": "ShowSunTrack",
+							"EndValue": false,
+							"Sweep": "cosine"
+						},
+						{
+							"ValueRef": "CameraDirection",
+							"EndValue": 15,
+							"Sweep": "cosine",
+							"TimeSpan": 3000,
+							"Delay": 1000
+						},
+						{
+							"ValueRef": "CameraDirection",
+							"EndValue": -15,
+							"Sweep": "cosine",
+							"TimeSpan": 3000,
+							"Delay": 1000
+						},
+						{
+							"Delay": 1000,
+							"Mode": "parallel",
+							"TaskList": [
+								{
+									"ValueRef": "CameraDirection",
+									"EndValue": 105,
+									"Sweep": "cosine",
+									"TimeSpan": 10000
+								},
+								{
+									"ValueRef": "ObserverLat",
+									"EndValue": 35,
+									"Sweep": "cosine",
+									"TimeSpan": 5000
+								}
+							]
+						},
+						{
+							"ValueRef": "CameraHeight",
+							"EndValue": 89.9,
+							"Sweep": "cosine",
+							"TimeSpan": 5000,
+							"Delay": 1000
+						},
+						{
+							"ValueRef": "CameraHeight",
+							"EndValue": 15,
+							"Sweep": "cosine",
+							"TimeSpan": 5000,
+							"Delay": 1000
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Stars",
+			"states": [
+				{
+					"Description": "",
+					"PointerFrom": [
+						0,
+						0
+					],
+					"PointerTo": [
+						0,
+						0
+					],
+					"PointerText": "",
+					"ObserverLat": 45,
+					"ObserverLong": -100,
+					"Zoom": 1.25,
+					"CameraDirection": -35,
+					"CameraHeight": 25,
+					"CameraDistance": 200150,
+					"DateTime": 78,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": false,
+					"ShowShadow": false,
+					"ShowDomeGrid": true,
+					"ShowSunTrack": false,
+					"ShowMoonTrack": false,
+					"ShowSphere": true,
+					"ShowStars": false,
+					"ShowDomeRays": false,
+					"ShowSphereRays": false,
+					"ShowManyRays": false
+				},
+				{
+					"Description": "demo.f3a0d3fa07",
+					"PointerFrom": [
+						0,
+						0
+					],
+					"PointerTo": [
+						0,
+						0
+					],
+					"PointerText": "",
+					"ObserverLat": 45,
+					"ObserverLong": -100,
+					"Zoom": 3,
+					"CameraDirection": -85,
+					"CameraHeight": 4,
+					"CameraDistance": 200150,
+					"DateTime": 78,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": false,
+					"ShowShadow": false,
+					"ShowDomeGrid": true,
+					"ShowSunTrack": false,
+					"ShowMoonTrack": false,
+					"ShowSphere": true,
+					"ShowStars": true,
+					"ShowDomeRays": false,
+					"ShowSphereRays": false,
+					"ShowManyRays": false
+				},
+				{
+					"Description": "demo.78841324a1",
+					"PointerFrom": [
+						0,
+						0
+					],
+					"PointerTo": [
+						0,
+						0
+					],
+					"PointerText": "",
+					"ObserverLat": -45,
+					"ObserverLong": -100,
+					"Zoom": 3,
+					"CameraDirection": 80,
+					"CameraHeight": 4,
+					"CameraDistance": 200150,
+					"DateTime": 82,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": false,
+					"ShowShadow": false,
+					"ShowDomeGrid": true,
+					"ShowSunTrack": false,
+					"ShowMoonTrack": false,
+					"ShowSphere": true,
+					"ShowStars": true,
+					"ShowDomeRays": false,
+					"ShowSphereRays": false,
+					"ShowManyRays": false
+				},
+				{
+					"Description": "demo.60c18ffa2e",
+					"PointerFrom": [
+						0,
+						0
+					],
+					"PointerTo": [
+						0,
+						0
+					],
+					"PointerText": "",
+					"ObserverLat": -45,
+					"ObserverLong": 260,
+					"Zoom": 1.4,
+					"CameraDirection": 300,
+					"CameraHeight": 25,
+					"CameraDistance": 200150,
+					"DateTime": 92,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": false,
+					"ShowShadow": false,
+					"ShowDomeGrid": true,
+					"ShowSunTrack": false,
+					"ShowMoonTrack": false,
+					"ShowSphere": true,
+					"ShowStars": true,
+					"ShowDomeRays": true,
+					"ShowSphereRays": true,
+					"ShowManyRays": false
+				},
+				{
+					"Description": "demo.60c18ffa2e",
+					"PointerFrom": [
+						0,
+						0
+					],
+					"PointerTo": [
+						0,
+						0
+					],
+					"PointerText": "",
+					"ObserverLat": -61,
+					"ObserverLong": 260,
+					"Zoom": 1.4,
+					"CameraDirection": 300,
+					"CameraHeight": 25,
+					"CameraDistance": 200150,
+					"DateTime": 96,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": false,
+					"ShowShadow": false,
+					"ShowDomeGrid": true,
+					"ShowSunTrack": false,
+					"ShowMoonTrack": false,
+					"ShowSphere": true,
+					"ShowStars": true,
+					"ShowDomeRays": true,
+					"ShowSphereRays": true,
+					"ShowManyRays": false
+				},
+				{
+					"Description": "demo.d20f7129dd",
+					"PointerFrom": [
+						0,
+						0
+					],
+					"PointerTo": [
+						0,
+						0
+					],
+					"PointerText": "",
+					"ObserverLat": 90,
+					"ObserverLong": -95,
+					"Zoom": 1,
+					"CameraDirection": 30,
+					"CameraHeight": 30,
+					"CameraDistance": 200150,
+					"DateTime": 172.9,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": false,
+					"ShowShadow": true,
+					"ShowDomeGrid": true,
+					"ShowSunTrack": false,
+					"ShowMoonTrack": false,
+					"ShowSphere": false,
+					"ShowStars": true,
+					"ShowDomeRays": false,
+					"ShowSphereRays": false,
+					"ShowManyRays": false,
+					"RayParameter": 1,
+					"RayTarget": 0,
+					"RaySource": 2
+				},
+				{
+					"Description": "demo.b230272080",
+					"PointerFrom": [
+						0,
+						0
+					],
+					"PointerTo": [
+						0,
+						0
+					],
+					"PointerText": "",
+					"ObserverLat": -70,
+					"ObserverLong": -95,
+					"Zoom": 1.2,
+					"CameraDirection": -60,
+					"CameraHeight": 36,
+					"CameraDistance": 200150,
+					"DateTime": 172.9,
+					"DomeSize": 1,
+					"DomeHeight": 9000,
+					"ShowFeGrid": true,
+					"ShowShadow": true,
+					"ShowDomeGrid": false,
+					"ShowSunTrack": false,
+					"ShowMoonTrack": false,
+					"ShowSphere": false,
+					"ShowStars": true,
+					"ShowDomeRays": false,
+					"ShowSphereRays": false,
+					"ShowManyRays": false,
+					"RayParameter": 1,
+					"RayTarget": 1,
+					"RaySource": 2
+				}
+			],
+			"anims": [
+				{
+					"Mode": "serial",
+					"TaskList": [
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.f3a0d3fa07"
+								}
+							]
+						},
+						{
+							"ValueRef": "ShowStars",
+							"EndValue": true,
+							"Sweep": "cosine",
+							"Delay": 2000
+						},
+						{
+							"Mode": "parallel",
+							"TaskList": [
+								{
+									"ValueRef": "CameraDirection",
+									"EndValue": -85,
+									"Sweep": "cosine",
+									"TimeSpan": 2000
+								},
+								{
+									"ValueRef": "CameraHeight",
+									"EndValue": 4,
+									"Sweep": "cosine",
+									"TimeSpan": 2000
+								},
+								{
+									"ValueRef": "Zoom",
+									"EndValue": 3,
+									"Sweep": "cosine",
+									"TimeSpan": 2000
+								}
+							]
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "pause",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "pause",
+									"EndValue": 2000,
+									"TimeSpan": 2000
+								}
+							]
+						}
+					]
+				},
+				{
+					"Mode": "serial",
+					"TaskList": [
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.b1427e4a21"
+								}
+							]
+						},
+						{
+							"Mode": "parallel",
+							"TaskList": [
+								{
+									"ValueRef": "DateTime",
+									"EndValue": 82,
+									"Sweep": "linear",
+									"TimeSpan": 32000
+								},
+								{
+									"ValueRef": "Description",
+									"EndValue": "demo.dbd08ee3bd",
+									"Sweep": "cosine",
+									"Delay": 8000
+								},
+								{
+									"Delay": 8000,
+									"Mode": "serial",
+									"TaskList": [
+										{
+											"ValueRef": "PointerText",
+											"EndValue": "demo.a60f496241"
+										},
+										{
+											"ValueRef": "PointerFrom[0]",
+											"EndValue": 530
+										},
+										{
+											"ValueRef": "PointerFrom[1]",
+											"EndValue": 124
+										},
+										{
+											"ValueRef": "PointerTo[0]",
+											"EndValue": 473
+										},
+										{
+											"ValueRef": "PointerTo[1]",
+											"EndValue": 185
+										}
+									]
+								},
+								{
+									"Delay": 16000,
+									"Mode": "serial",
+									"TaskList": [
+										{
+											"ValueRef": "PointerText",
+											"EndValue": ""
+										},
+										{
+											"ValueRef": "PointerFrom[0]",
+											"EndValue": 0
+										},
+										{
+											"ValueRef": "PointerFrom[1]",
+											"EndValue": 0
+										},
+										{
+											"ValueRef": "PointerTo[0]",
+											"EndValue": 0
+										},
+										{
+											"ValueRef": "PointerTo[1]",
+											"EndValue": 0
+										}
+									]
+								},
+								{
+									"ValueRef": "Description",
+									"EndValue": "demo.cecc75f105",
+									"Sweep": "cosine",
+									"Delay": 16000
+								},
+								{
+									"ValueRef": "ObserverLat",
+									"EndValue": 0,
+									"Sweep": "cosine",
+									"TimeSpan": 3000,
+									"Delay": 16000
+								},
+								{
+									"ValueRef": "CameraDirection",
+									"EndValue": -50,
+									"Sweep": "cosine",
+									"TimeSpan": 3000,
+									"Delay": 16000
+								},
+								{
+									"ValueRef": "Description",
+									"EndValue": "demo.78841324a1",
+									"Sweep": "cosine",
+									"Delay": 24000
+								},
+								{
+									"ValueRef": "ObserverLat",
+									"EndValue": -45,
+									"Sweep": "cosine",
+									"TimeSpan": 3000,
+									"Delay": 24000
+								},
+								{
+									"ValueRef": "CameraDirection",
+									"EndValue": 80,
+									"Sweep": "cosine",
+									"TimeSpan": 3000,
+									"Delay": 24000
+								}
+							]
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "pause",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "pause",
+									"EndValue": 2000,
+									"TimeSpan": 2000
+								}
+							]
+						}
+					]
+				},
+				{
+					"Mode": "serial",
+					"TaskList": [
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.90ef5caa0d"
+								}
+							]
+						},
+						{
+							"ValueRef": "ShowSphereRays",
+							"EndValue": true,
+							"Sweep": "cosine"
+						},
+						{
+							"ValueRef": "ShowManyRays",
+							"EndValue": true,
+							"Sweep": "cosine"
+						},
+						{
+							"Mode": "parallel",
+							"TaskList": [
+								{
+									"ValueRef": "DateTime",
+									"EndValue": 90,
+									"Sweep": "linear",
+									"TimeSpan": 64000
+								},
+								{
+									"ValueRef": "Description",
+									"EndValue": "demo.60c18ffa2e",
+									"Sweep": "cosine",
+									"Delay": 8000
+								},
+								{
+									"ValueRef": "ShowDomeRays",
+									"EndValue": true,
+									"Sweep": "cosine",
+									"Delay": 8000
+								},
+								{
+									"ValueRef": "Zoom",
+									"EndValue": 1,
+									"Sweep": "cosine",
+									"TimeSpan": 5000,
+									"Delay": 16000
+								},
+								{
+									"ValueRef": "CameraHeight",
+									"EndValue": 89.9,
+									"Sweep": "cosine",
+									"TimeSpan": 5000,
+									"Delay": 16000
+								},
+								{
+									"ValueRef": "ShowSphereRays",
+									"EndValue": false,
+									"Sweep": "cosine",
+									"Delay": 16000
+								},
+								{
+									"ValueRef": "Zoom",
+									"EndValue": 1.4,
+									"Sweep": "cosine",
+									"TimeSpan": 5000,
+									"Delay": 24000
+								},
+								{
+									"ValueRef": "CameraHeight",
+									"EndValue": 25,
+									"Sweep": "cosine",
+									"TimeSpan": 5000,
+									"Delay": 24000
+								},
+								{
+									"ValueRef": "CameraDirection",
+									"EndValue": -35,
+									"Sweep": "cosine",
+									"TimeSpan": 5000,
+									"Delay": 24000
+								},
+								{
+									"ValueRef": "CameraDirection",
+									"EndValue": -100,
+									"Sweep": "cosine",
+									"TimeSpan": 5000,
+									"Delay": 32000
+								},
+								{
+									"ValueRef": "CameraDirection",
+									"EndValue": 300,
+									"Sweep": "cosine",
+									"TimeSpan": 20000,
+									"Delay": 40000
+								}
+							]
+						}
+					]
+				},
+				{
+					"Mode": "serial",
+					"TaskList": [
+						{
+							"Mode": "parallel",
+							"TaskList": [
+								{
+									"ValueRef": "DateTime",
+									"EndValue": 96,
+									"Sweep": "linear",
+									"TimeSpan": 64000
+								},
+								{
+									"ValueRef": "ObserverLat",
+									"EndValue": -90,
+									"Sweep": "cosine",
+									"TimeSpan": 4000,
+									"Delay": 8000
+								},
+								{
+									"ValueRef": "ObserverLat",
+									"EndValue": 90,
+									"Sweep": "cosine",
+									"TimeSpan": 8000,
+									"Delay": 16000
+								},
+								{
+									"ValueRef": "ObserverLat",
+									"EndValue": 0,
+									"Sweep": "cosine",
+									"TimeSpan": 4000,
+									"Delay": 32000
+								},
+								{
+									"ValueRef": "ObserverLat",
+									"EndValue": -61.001,
+									"Sweep": "cosine",
+									"TimeSpan": 4000,
+									"Delay": 40000
+								},
+								{
+									"ValueRef": "ObserverLat",
+									"EndValue": -61,
+									"Sweep": "cosine",
+									"Delay": 48000
+								}
+							]
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "pause",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "pause",
+									"EndValue": 2000,
+									"TimeSpan": 2000
+								}
+							]
+						}
+					]
+				},
+				{
+					"Mode": "serial",
+					"TaskList": [
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.d20f7129dd"
+								}
+							]
+						},
+						{
+							"ValueRef": "ShowShadow",
+							"EndValue": true,
+							"Sweep": "cosine"
+						},
+						{
+							"ValueRef": "ShowSphere",
+							"EndValue": false,
+							"Sweep": "cosine"
+						},
+						{
+							"ValueRef": "ShowDomeRays",
+							"EndValue": false,
+							"Sweep": "cosine"
+						},
+						{
+							"ValueRef": "ShowSphereRays",
+							"EndValue": false,
+							"Sweep": "cosine"
+						},
+						{
+							"Mode": "parallel",
+							"TaskList": [
+								{
+									"ValueRef": "DayOfYear",
+									"EndValue": 172,
+									"Sweep": "cosine",
+									"TimeSpan": 2000
+								},
+								{
+									"ValueRef": "ObserverLat",
+									"EndValue": 90,
+									"Sweep": "cosine",
+									"TimeSpan": 2000
+								},
+								{
+									"ValueRef": "Zoom",
+									"EndValue": 1,
+									"Sweep": "cosine",
+									"TimeSpan": 2000
+								}
+							]
+						},
+						{
+							"ValueRef": "ObserverLong",
+							"EndValue": -95,
+							"Sweep": "cosine"
+						},
+						{
+							"Delay": 0,
+							"Mode": "parallel",
+							"TaskList": [
+								{
+									"ValueRef": "DateTime",
+									"EndValue": 172.9,
+									"Sweep": "cosine",
+									"TimeSpan": 3000
+								},
+								{
+									"ValueRef": "CameraDirection",
+									"EndValue": 30,
+									"Sweep": "cosine",
+									"TimeSpan": 3000
+								},
+								{
+									"ValueRef": "CameraHeight",
+									"EndValue": 30,
+									"Sweep": "cosine",
+									"TimeSpan": 3000
+								}
+							]
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "pause",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "pause",
+									"EndValue": 2000,
+									"TimeSpan": 2000
+								}
+							]
+						}
+					]
+				},
+				{
+					"Mode": "serial",
+					"TaskList": [
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.687d73f568"
+								}
+							]
+						},
+						{
+							"Delay": 3000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.b1ffb4c079"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 300
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 244
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 300
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 310
+								}
+							]
+						},
+						{
+							"Delay": 2000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.1d35114b8f"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 439
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 293
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 439
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 361
+								}
+							]
+						},
+						{
+							"Delay": 2000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.ceafb51e2b"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 604
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 226
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 604
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 280
+								}
+							]
+						},
+						{
+							"Delay": 2000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": ""
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 0
+								}
+							]
+						},
+						{
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "Description",
+									"EndValue": ""
+								},
+								{
+									"Delay": 500,
+									"ValueRef": "Description",
+									"EndValue": "demo.df34c5deb2"
+								}
+							]
+						},
+						{
+							"ValueRef": "RayTarget",
+							"EndValue": 1,
+							"Sweep": "cosine",
+							"Delay": 1000
+						},
+						{
+							"Delay": 0,
+							"Mode": "parallel",
+							"TaskList": [
+								{
+									"ValueRef": "ObserverLat",
+									"EndValue": -70,
+									"Sweep": "cosine",
+									"TimeSpan": 3000
+								},
+								{
+									"ValueRef": "Zoom",
+									"EndValue": 1.4,
+									"Sweep": "cosine",
+									"TimeSpan": 3000
+								}
+							]
+						},
+						{
+							"ValueRef": "ShowFeGrid",
+							"EndValue": true,
+							"Sweep": "cosine"
+						},
+						{
+							"ValueRef": "ShowDomeGrid",
+							"EndValue": false,
+							"Sweep": "cosine"
+						},
+						{
+							"Delay": 2000,
+							"Mode": "parallel",
+							"TaskList": [
+								{
+									"ValueRef": "CameraDirection",
+									"EndValue": -60,
+									"Sweep": "cosine",
+									"TimeSpan": 3000
+								},
+								{
+									"ValueRef": "CameraHeight",
+									"EndValue": 89.9,
+									"Sweep": "cosine",
+									"TimeSpan": 3000
+								},
+								{
+									"ValueRef": "Zoom",
+									"EndValue": 1.2,
+									"Sweep": "cosine",
+									"TimeSpan": 3000
+								}
+							]
+						},
+						{
+							"Delay": 1000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.1955a0d248"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 415
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 409
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 431
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 447
+								}
+							]
+						},
+						{
+							"Delay": 2000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.6ace449732"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 565
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 252
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 625
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 252
+								}
+							]
+						},
+						{
+							"Delay": 2000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": "demo.2d781b1145"
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 415
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 93
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 429
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 59
+								}
+							]
+						},
+						{
+							"Delay": 2000,
+							"Mode": "serial",
+							"TaskList": [
+								{
+									"ValueRef": "PointerText",
+									"EndValue": ""
+								},
+								{
+									"ValueRef": "PointerFrom[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerFrom[1]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[0]",
+									"EndValue": 0
+								},
+								{
+									"ValueRef": "PointerTo[1]",
+									"EndValue": 0
+								}
+							]
+						},
+						{
+							"ValueRef": "CameraHeight",
+							"EndValue": 36,
+							"Sweep": "cosine",
+							"TimeSpan": 4000
+						},
+						{
+							"ValueRef": "CameraDirection",
+							"EndValue": -150,
+							"Sweep": "cosine",
+							"TimeSpan": 3000,
+							"Delay": 2000
+						},
+						{
+							"ValueRef": "CameraDirection",
+							"EndValue": -60,
+							"Sweep": "cosine",
+							"TimeSpan": 3000,
+							"Delay": 2000
+						}
+					]
+				}
+			]
+		}
+	]
+}

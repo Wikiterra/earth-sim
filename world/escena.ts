@@ -76,7 +76,11 @@ export class Escena {
   private readonly quitarOyente: () => void;
   private readonly observador: ResizeObserver;
 
-  constructor(private readonly contenedor: HTMLElement, estado: Estado) {
+  constructor(
+    private readonly contenedor: HTMLElement,
+    estado: Estado,
+    private readonly opciones: { porFotograma?: (dt: number) => void } = {},
+  ) {
     this.estado = estado;
 
     this.renderer = new WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
@@ -137,7 +141,7 @@ export class Escena {
     this.rejilla = crearRejilla(forma, RADIUS_FE);
     this.grupoCielo.add(this.rejilla);
 
-    this.domo = crearDomo(this.estado.DomeSize * RADIUS_FE, this.estado.DomeHeight);
+    this.domo = crearDomo();
     this.grupoCielo.add(this.domo);
 
     // El halo atmosférico solo tiene sentido en el globo: es la penumbra real
@@ -195,7 +199,7 @@ export class Escena {
 
     if (e.ShowSphere) {
       if (!this.domoPersonal) {
-        this.domoPersonal = crearDomo(e.RadiusSphere, e.RadiusSphere, "#c8d8ff", 0.3);
+        this.domoPersonal = crearDomo("#c8d8ff", 0.28);
         this.grupoCielo.add(this.domoPersonal);
       }
       this.domoPersonal.visible = true;
@@ -330,6 +334,7 @@ export class Escena {
     const ahora = performance.now();
     const dt = this.reloj ? Math.min((ahora - this.reloj) / 1000, 0.1) : 0;
     this.reloj = ahora;
+    this.opciones.porFotograma?.(dt);
 
     if (this.estado.WalkMode && this.paseo) {
       this.moverCaminante(dt);

@@ -23,7 +23,6 @@ import {
   SphereGeometry,
   SRGBColorSpace,
   Vector3,
-  WireframeGeometry,
 } from "three";
 import { latLngToScene, type Forma } from "../core/geometria-mundo";
 import { aThree, UNIDADES_POR_KM } from "./espacio";
@@ -92,15 +91,40 @@ export function crearRejilla(forma: Forma, radio: number, paso = 15): LineSegmen
   return new LineSegments(geometria, material);
 }
 
-/** Cúpula (semiesfera achatada) de alambre sobre el disco o el globo. */
-export function crearDomo(radioKm: number, alturaKm: number, color = "#7c93b8", opacidad = 0.18): LineSegments {
-  const esfera = new SphereGeometry(1, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2);
-  const geometria = new WireframeGeometry(esfera);
+/**
+ * Cúpula de alambre: meridianos cada 30° y anillos de altura. Se dibuja con
+ * líneas y no con `WireframeGeometry` porque en el polo convergen cientos de
+ * triángulos y se ve una mancha blanca.
+ */
+export function crearDomo(color = "#7c93b8", opacidad = 0.18): LineSegments {
+  const puntos: number[] = [];
+  const punto = (lngGrados: number, elevacionGrados: number) => {
+    const lng = (lngGrados * Math.PI) / 180;
+    const ele = (elevacionGrados * Math.PI) / 180;
+    return new Vector3(Math.cos(ele) * Math.cos(lng), Math.sin(ele), Math.cos(ele) * Math.sin(lng));
+  };
+
+  for (let lng = 0; lng < 360; lng += 30) {
+    // Hasta 84° y no hasta el polo: cientos de meridianos convergiendo en un
+    // punto, vistos desde arriba, se leen como una mancha blanca.
+    for (let ele = 0; ele < 72; ele += 4) {
+      const a = punto(lng, ele);
+      const b = punto(lng, ele + 4);
+      puntos.push(a.x, a.y, a.z, b.x, b.y, b.z);
+    }
+  }
+  for (let ele = 15; ele <= 75; ele += 15) {
+    for (let lng = 0; lng < 360; lng += 10) {
+      const a = punto(lng, ele);
+      const b = punto(lng + 10, ele);
+      puntos.push(a.x, a.y, a.z, b.x, b.y, b.z);
+    }
+  }
+
+  const geometria = new BufferGeometry();
+  geometria.setAttribute("position", new Float32BufferAttribute(puntos, 3));
   const material = new LineBasicMaterial({ color: new Color(color), transparent: true, opacity: opacidad });
-  const domo = new LineSegments(geometria, material);
-  domo.scale.set(radioKm * UNIDADES_POR_KM, Math.max(alturaKm, 1) * UNIDADES_POR_KM, radioKm * UNIDADES_POR_KM);
-  esfera.dispose();
-  return domo;
+  return new LineSegments(geometria, material);
 }
 
 /**

@@ -29,6 +29,7 @@ const SOURCES = [
   { from: "data", to: "data", glob: /\.(json|bin)$/ },
   { from: "tests/golden", to: "tests/golden", glob: /\.json$/ },
   { from: "i18n", to: "i18n", glob: /\.csv$/ },
+  { from: "demos", to: "data", glob: /^demos\.json$/ },
 ];
 
 const sha256 = (buffer) => createHash("sha256").update(buffer).digest("hex");

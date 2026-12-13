@@ -6,6 +6,8 @@
 import { partes, desdePartes } from "../core/fechas";
 import { FORMAS, type Forma } from "../core/geometria-mundo";
 import type { Estado } from "../sim/estado";
+import type { Reproductor } from "../sim/reproductor";
+import type { Textos } from "./textos";
 import { ponerTema } from "./tokens";
 
 const NOMBRE_FORMA: Record<Forma, string> = { disc: "Disco", rect: "Rectángulo", sphere: "Esfera" };
@@ -37,7 +39,13 @@ export interface Hud {
   actualizar(): void;
 }
 
-export function crearHud(raiz: HTMLElement, estado: Estado): Hud {
+export interface OpcionesHud {
+  reproductor?: Reproductor;
+  textos?: Textos;
+  textoDemo?: (clave: string) => string;
+}
+
+export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHud = {}): Hud {
   raiz.innerHTML = "";
 
   const barra = document.createElement("header");
@@ -84,6 +92,30 @@ export function crearHud(raiz: HTMLElement, estado: Estado): Hud {
 
   const pie = document.createElement("footer");
   pie.className = "pie";
+
+  // Demos: una fila de chips; la activa se apaga al volver a pulsarla.
+  const filaDemos = document.createElement("div");
+  filaDemos.className = "demos";
+  const botonesDemo: HTMLButtonElement[] = [];
+  if (opciones.reproductor) {
+    const reproductor = opciones.reproductor;
+    reproductor.nombres.forEach((nombre, indice) => {
+      const b = boton(nombre, `Demo ${nombre}`);
+      b.addEventListener("click", () => {
+        if (reproductor.reproduciendo && reproductor.indice === indice) reproductor.stop();
+        else reproductor.start(indice);
+      });
+      botonesDemo.push(b);
+      filaDemos.append(b);
+    });
+  } else {
+    filaDemos.hidden = true;
+  }
+
+  const descripcion = document.createElement("p");
+  descripcion.className = "descripcion";
+  descripcion.hidden = true;
+
   const capas = document.createElement("div");
   capas.className = "capas";
   const botonesCapa = new Map<keyof Estado, HTMLButtonElement>();
@@ -97,7 +129,7 @@ export function crearHud(raiz: HTMLElement, estado: Estado): Hud {
     botonesCapa.set(capa.clave, b);
     capas.append(b);
   }
-  pie.append(capas);
+  pie.append(filaDemos, descripcion, capas);
 
   raiz.append(barra, lectura, pie);
 
@@ -196,6 +228,16 @@ export function crearHud(raiz: HTMLElement, estado: Estado): Hud {
 
     botonPaseo.textContent = estado.WalkMode ? "Salir" : "Explorar";
     botonPaseo.setAttribute("aria-pressed", String(estado.WalkMode));
+
+    // Demo activa y su descripción (la clave `demo.xxxx` sale del CSV).
+    const reproductor = opciones.reproductor;
+    for (let i = 0; i < botonesDemo.length; i += 1) {
+      botonesDemo[i]?.setAttribute("aria-pressed", String(reproductor?.reproduciendo === true && reproductor.indice === i));
+    }
+    const texto = String((estado as unknown as Record<string, unknown>).Description ?? "");
+    const traducido = texto ? (opciones.textoDemo?.(texto) ?? texto) : "";
+    descripcion.textContent = traducido;
+    descripcion.hidden = traducido === "";
 
     for (const [clave, b] of botonesCapa) b.setAttribute("aria-pressed", String(Boolean(estado[clave])));
   };

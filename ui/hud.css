@@ -171,6 +171,40 @@ button.tema {
   background: linear-gradient(to top, color-mix(in srgb, var(--fondo) 92%, transparent), transparent);
 }
 
+.demos {
+  display: flex;
+  gap: var(--espacio-2);
+  overflow-x: auto;
+  padding-bottom: var(--espacio-2);
+  scrollbar-width: thin;
+}
+
+.demos button {
+  flex: 0 0 auto;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  min-height: 32px;
+  padding: 0 var(--espacio-3);
+  color: var(--texto-suave);
+}
+
+.demos button[aria-pressed="true"] {
+  background: var(--marca);
+  border-color: var(--marca);
+  color: var(--marca-texto);
+  font-weight: 600;
+}
+
+.descripcion {
+  margin: 0 0 var(--espacio-2);
+  padding: var(--espacio-2) var(--espacio-3);
+  border-left: 3px solid var(--marca);
+  background: color-mix(in srgb, var(--superficie) 82%, transparent);
+  border-radius: 0 var(--radio) var(--radio) 0;
+  font-size: 0.875rem;
+  max-width: 60ch;
+}
+
 .capas {
   display: flex;
   gap: var(--espacio-2);
