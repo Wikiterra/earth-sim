@@ -1,0 +1,64 @@
+# Línea base y presupuesto
+
+Medido el 13 dic 2026 con `bench/measure.mjs`. Estas son las únicas cifras que
+valen: si algo no está aquí, no está medido.
+
+## Entorno
+
+- Windows, NVIDIA GeForce RTX 2060 SUPER (ANGLE/D3D11, sin SwiftShader).
+- Chromium 160 (Playwright), **con ventana**, 1280×760, escala 1, locale `es-ES`,
+  zona `UTC`.
+- Caché de red frío por corrida (contexto nuevo), calentamiento de 5 s tras
+  `load`, FPS sobre 10-12 s de `requestAnimationFrame`.
+- Mediana de 5 corridas (web) y 3 (Godot; cada corrida descarga 24 MB).
+- La web publicada se sirve desde GitHub Pages, así que su tiempo lleva la red
+  encima (varía entre 0,7 s y 3,3 s en las corridas). La exportación de Godot se
+  sirvió en local con gzip y COOP/COEP: **su tiempo no lleva red**, su peso sí es
+  el real.
+
+## Medidas
+
+| Métrica | Web publicada (`/jsgraph/app/fed-wabis/`) | Godot 4.7.2 export web | Presupuesto de la app nueva |
+|---|---|---|---|
+| Peso descargado | **110 KB** (384 KB decodificados, 7 peticiones) | **24,2 MB** (54,2 MB decodificados, 15 peticiones) | techo: 24,2 MB; primera vista: lo que marque el corte 2 |
+| Primera pintura (FCP) | 1.472 ms (mediana; red de por medio) | 1.295 ms en local (sin red) | ≤ 1.500 ms en local |
+| Primer fotograma de canvas | 1.567 ms | no medible (ver nota) | ≤ 1.500 ms en local |
+| FPS | 59,9 (16,7 ms; p95 16,8 ms) | 60,0 (16,7 ms; p95 16,8 ms) | 60 fps a 1280×760 |
+| Heap JS | 5,1 MB | 10,4 MB | ≤ 10 MB |
+| Peticiones | 7 | 15 | sin límite; el peso manda |
+
+Presupuesto = **no empeorar la mejor referencia en ninguna métrica**. Donde la
+web no sirve de referencia (texturas), el techo es Godot. Los topes absolutos de
+peso de texturas se fijan al medir el corte 2 con la esfera real, y se anotan en
+esta tabla; hoy no hay referencia para eso y no se inventa.
+
+## Hallazgos del corte 0
+
+1. **El export de `earth-sim-godot` sale sin las efemérides.** Ningún preset
+   (`export_presets.cfg`) incluye `data/*.bin`, y Godot no exporta ficheros que
+   no sean recursos si no están en `include_filter`. El `.pck` pasa de 3,1 MB a
+   13,8 MB al añadirlas. En el editor no se nota porque lee `res://`. Para medir
+   se exportó una copia temporal con `include_filter="data/*.bin,data/*.json"`;
+   el repo de Godot no se tocó. Como ese repo se archiva, no se arregla allí: la
+   app nueva carga los shards por red y esto queda como lección.
+2. **El wasm es el 80 % del peso de Godot**: 38,8 MB crudos, 24,2 MB con gzip
+   (el `.pck` con efemérides son 13,8 MB y el JS 0,3 MB). Es la razón por la que
+   la app nueva no puede ser un port literal: el núcleo en TS pesa kilobytes.
+3. **El sondeo de primer canvas no vale para Godot**: tras presentar el búfer,
+   `readPixels` devuelve negro, así que la sonda no ve el primer fotograma. Para
+   esa referencia se usa FCP. La app nueva emitirá `performance.mark` en su
+   primer fotograma real y la sonda preferirá esa marca.
+4. **El heap JS no cuenta la GPU ni la memoria del wasm**: 10,4 MB de heap con
+   54 MB de payload no es contradictorio. La memoria gráfica se anota aparte
+   cuando el corte 2 tenga texturas (no hay API fiable en Chromium sin flags).
+
+## Repetir
+
+```sh
+node bench/measure.mjs https://wikiterra.github.io/jsgraph/app/fed-wabis/ --label=web-publicada --runs=5
+node bench/serve.mjs <carpeta-export-godot> --port=8800 --coop --gzip
+node bench/measure.mjs http://127.0.0.1:8800/ --label=godot-web --runs=3
+```
+
+Los JSON con el detalle quedan en `bench/out/` (ignorado por git); la mediana es
+la de este documento.
