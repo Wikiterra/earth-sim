@@ -28,6 +28,9 @@ import {
 import { latLngToScene, type Forma } from "../core/geometria-mundo";
 import { aThree, UNIDADES_POR_KM } from "./espacio";
 
+/** Lienzo del mapa ya rasterizado, para consultar mar o tierra (y el color). */
+let lienzoMapa: HTMLCanvasElement | null = null;
+
 /** Textura equirectangular a partir del SVG del mapa (sin PNG versionado). */
 export async function cargarMapa(url = "earth_map.svg", ancho = 2048): Promise<Texture> {
   const imagen = new Image();
@@ -38,14 +41,29 @@ export async function cargarMapa(url = "earth_map.svg", ancho = 2048): Promise<T
   const lienzo = document.createElement("canvas");
   lienzo.width = ancho;
   lienzo.height = alto;
-  const ctx = lienzo.getContext("2d");
+  const ctx = lienzo.getContext("2d", { willReadFrequently: true });
   if (!ctx) throw new Error("sin contexto 2D para el mapa");
   ctx.drawImage(imagen, 0, 0, ancho, alto);
+  lienzoMapa = lienzo;
 
   const textura = new CanvasTexture(lienzo);
   textura.colorSpace = SRGBColorSpace;
   textura.anisotropy = 4;
   return textura;
+}
+
+/** ¿Es agua el punto geográfico? (el océano del mapa es más azul que verde). */
+export function esAguaEn(lat: number, lng: number): boolean {
+  const lienzo = lienzoMapa;
+  if (!lienzo) return false;
+  const ctx = lienzo.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return false;
+  const u = Math.min(Math.max((lng + 180) / 360, 0), 0.999999);
+  const v = Math.min(Math.max((90 - lat) / 180, 0), 0.999999);
+  const x = Math.floor(u * lienzo.width);
+  const y = Math.floor(v * lienzo.height);
+  const pixel = ctx.getImageData(x, y, 1, 1).data;
+  return (pixel[2] ?? 0) > (pixel[1] ?? 0) + 8;
 }
 
 /** Rejilla de meridianos y paralelos cada `paso` grados. */

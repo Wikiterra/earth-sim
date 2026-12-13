@@ -28,6 +28,8 @@ import {
   crearLuminaria,
   crearRejilla,
 } from "./cielo";
+import { Paseo } from "./paseo";
+import { ASCENT_MPS, MAX_ALTITUDE_M, RUN_MPS, WALK_MPS, paso } from "../core/caminante";
 import { aRadianes, aThree, UNIDADES_POR_KM, vistaOrbital, zoomEfectivo } from "./espacio";
 import { construirGeometria, crearMaterial } from "./superficie";
 
@@ -68,6 +70,9 @@ export class Escena {
   private animacion = 0;
   private primerFotograma = false;
   private arrastrando = false;
+  private paseo: Paseo | null = null;
+  private reloj = 0;
+  private readonly teclas = new Set<string>();
   private readonly quitarOyente: () => void;
   private readonly observador: ResizeObserver;
 
@@ -212,6 +217,19 @@ export class Escena {
     colocarLuminaria(this.luna, e.derived.MoonScenePos as number[]);
     this.luna.visible = e.ShowMoon;
 
+    // Modo Explorar: escena aparte, en metros y con luz real.
+    if (e.WalkMode && !this.paseo) {
+      this.paseo = new Paseo(e, this.renderer);
+      this.paseo.redimensionar(this.renderer.domElement.clientWidth || 1, this.renderer.domElement.clientHeight || 1);
+    }
+    if (this.paseo) {
+      if (!e.WalkMode) {
+        this.paseo = null;
+      } else {
+        this.paseo.actualizar();
+      }
+    }
+
     this.colocarCamara();
   }
 
@@ -247,6 +265,7 @@ export class Escena {
     this.renderer.setSize(ancho, alto, false);
     this.camara.aspect = ancho / alto;
     this.camara.updateProjectionMatrix();
+    this.paseo?.redimensionar(ancho, alto);
     this.colocarCamara();
   }
 
@@ -272,8 +291,14 @@ export class Escena {
       if (!this.arrastrando) return;
       const ancho = lienzo.clientWidth || 1;
       const alto = lienzo.clientHeight || 1;
-      this.estado.CameraDirection -= ((ev.clientX - ultimoX) / ancho) * ROTATE_DEG;
-      this.estado.CameraHeight += ((ev.clientY - ultimoY) / alto) * ROTATE_DEG;
+      if (this.estado.WalkMode) {
+        // Mirar: el rumbo gira con el arrastre horizontal y el cabeceo con el vertical.
+        this.estado.WalkHeading -= ((ev.clientX - ultimoX) / ancho) * ROTATE_DEG;
+        this.estado.WalkPitch -= ((ev.clientY - ultimoY) / alto) * ROTATE_DEG * 0.6;
+      } else {
+        this.estado.CameraDirection -= ((ev.clientX - ultimoX) / ancho) * ROTATE_DEG;
+        this.estado.CameraHeight += ((ev.clientY - ultimoY) / alto) * ROTATE_DEG;
+      }
       ultimoX = ev.clientX;
       ultimoY = ev.clientY;
       this.estado.update();
@@ -282,21 +307,71 @@ export class Escena {
       "wheel",
       (ev) => {
         ev.preventDefault();
+        if (this.estado.WalkMode) return;
         this.estado.Zoom *= ev.deltaY < 0 ? WHEEL_ZOOM : 1 / WHEEL_ZOOM;
         this.estado.update();
       },
       { passive: false },
     );
+
+    const alPulsar = (ev: KeyboardEvent) => {
+      if (ev.target instanceof HTMLInputElement) return;
+      this.teclas.add(ev.code);
+      if (ev.code === "KeyE" || ev.code === "KeyQ") ev.preventDefault();
+    };
+    const alSoltar = (ev: KeyboardEvent) => this.teclas.delete(ev.code);
+    window.addEventListener("keydown", alPulsar);
+    window.addEventListener("keyup", alSoltar);
   }
 
   private animar = (): void => {
     this.animacion = requestAnimationFrame(this.animar);
-    this.renderer.render(this.escena, this.camara);
+    const ahora = performance.now();
+    const dt = this.reloj ? Math.min((ahora - this.reloj) / 1000, 0.1) : 0;
+    this.reloj = ahora;
+
+    if (this.estado.WalkMode && this.paseo) {
+      this.moverCaminante(dt);
+      this.renderer.render(this.paseo.escena, this.paseo.camara);
+    } else {
+      this.renderer.render(this.escena, this.camara);
+    }
+
     if (!this.primerFotograma) {
       this.primerFotograma = true;
       performance.mark("earthsim:primer-fotograma");
     }
   };
+
+  /** Teclado del caminante: WASD/flechas andan, Q/E suben y bajan, Mayús corre. */
+  private moverCaminante(dt: number): void {
+    if (dt <= 0) return;
+    const t = this.teclas;
+    const adelante = (t.has("KeyW") || t.has("ArrowUp") ? 1 : 0) - (t.has("KeyS") || t.has("ArrowDown") ? 1 : 0);
+    const lateral = (t.has("KeyD") || t.has("ArrowRight") ? 1 : 0) - (t.has("KeyA") || t.has("ArrowLeft") ? 1 : 0);
+    const subir = (t.has("KeyE") ? 1 : 0) - (t.has("KeyQ") ? 1 : 0);
+    const rapido = t.has("ShiftLeft") || t.has("ShiftRight");
+
+    if (subir !== 0) {
+      this.estado.WalkAltitude = Math.min(Math.max(this.estado.WalkAltitude + subir * ASCENT_MPS * dt, 1.7), MAX_ALTITUDE_M);
+    }
+    if (adelante === 0 && lateral === 0 && subir === 0) {
+      if (this.estado.WalkAltitude !== this.estado.WalkAltitude) return;
+      this.estado.update();
+      return;
+    }
+
+    const actual = {
+      lat: this.estado.ObserverLat,
+      lng: this.estado.ObserverLong,
+      heading: this.estado.WalkHeading,
+      pitch: this.estado.WalkPitch,
+    };
+    const siguiente = paso(actual, adelante, lateral, 0, 0, dt, rapido ? RUN_MPS : WALK_MPS);
+    this.estado.ObserverLat = siguiente.lat;
+    this.estado.ObserverLong = siguiente.lng;
+    this.estado.update();
+  }
 
   dispose(): void {
     cancelAnimationFrame(this.animacion);

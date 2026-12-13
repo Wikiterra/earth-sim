@@ -70,7 +70,10 @@ export function crearHud(raiz: HTMLElement, estado: Estado): Hud {
   const botonTema = boton("◐", "Cambiar entre tema claro y oscuro");
   botonTema.className = "tema";
 
-  barra.append(marca, reproduccion, fecha, botonForma, botonTema);
+  const botonPaseo = boton("Explorar", "Primera persona: andar por la superficie");
+  botonPaseo.className = "paseo";
+
+  barra.append(marca, reproduccion, fecha, botonForma, botonPaseo, botonTema);
 
   const lectura = document.createElement("div");
   lectura.className = "lectura";
@@ -108,6 +111,10 @@ export function crearHud(raiz: HTMLElement, estado: Estado): Hud {
   botonTema.addEventListener("click", () => {
     const claro = document.documentElement.style.colorScheme === "light";
     ponerTema(claro ? "oscuro" : "claro");
+  });
+  botonPaseo.addEventListener("click", () => {
+    estado.WalkMode = !estado.WalkMode;
+    estado.update();
   });
   fechaBoton.addEventListener("click", () => {
     fechaEntrada.hidden = false;
@@ -183,7 +190,12 @@ export function crearHud(raiz: HTMLElement, estado: Estado): Hud {
     lecturaLuna.innerHTML =
       `<b>Luna</b> ${luna.elevation < 0 ? "bajo el horizonte" : `${luna.azimuth.toFixed(0)}° az · ${luna.elevation.toFixed(0)}° alt`}` +
       ` · ${(iluminada * 100).toFixed(0)} % iluminada`;
-    lecturaLugar.textContent = `Observador ${grados(estado.ObserverLat, "N", "S")}, ${grados(estado.ObserverLong, "E", "O")} · zoom ${estado.Zoom.toFixed(1)}×`;
+    lecturaLugar.textContent = estado.WalkMode
+      ? "WASD andar · Q/E volar · arrastrar mirar · Mayús correr"
+      : `Observador ${grados(estado.ObserverLat, "N", "S")}, ${grados(estado.ObserverLong, "E", "O")} · zoom ${estado.Zoom.toFixed(1)}×`;
+
+    botonPaseo.textContent = estado.WalkMode ? "Salir" : "Explorar";
+    botonPaseo.setAttribute("aria-pressed", String(estado.WalkMode));
 
     for (const [clave, b] of botonesCapa) b.setAttribute("aria-pressed", String(Boolean(estado[clave])));
   };
