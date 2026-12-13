@@ -1,0 +1,218 @@
+/* Estilos base de la app. Los colores son variables que publica tokens.ts, así
+   que el contraste se comprueba en una prueba y aquí solo se usa var(). */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--fondo);
+  color: var(--texto);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+#lienzo {
+  position: fixed;
+  inset: 0;
+}
+
+#hud {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+#hud > * {
+  pointer-events: auto;
+}
+
+/* --- barra superior --- */
+
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-3);
+  padding: var(--espacio-2) var(--espacio-4);
+  background: color-mix(in srgb, var(--superficie) 88%, transparent);
+  border-bottom: 1px solid var(--borde);
+  backdrop-filter: blur(10px);
+}
+
+.marca {
+  display: flex;
+  align-items: baseline;
+  gap: var(--espacio-2);
+  margin-right: auto;
+}
+
+.marca strong {
+  font-size: 1.0625rem;
+  letter-spacing: -0.01em;
+}
+
+.marca span {
+  font-size: 0.6875rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+}
+
+.grupo {
+  display: flex;
+  gap: var(--espacio-1);
+}
+
+button {
+  min-height: 38px;
+  padding: 0 var(--espacio-3);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+button:hover {
+  background: var(--superficie-alta);
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--marca);
+  outline-offset: 2px;
+}
+
+button.principal {
+  background: var(--marca);
+  border-color: var(--marca);
+  color: var(--marca-texto);
+  font-weight: 600;
+}
+
+button.principal:hover {
+  filter: brightness(1.06);
+}
+
+button.forma {
+  min-width: 108px;
+  font-weight: 600;
+}
+
+.fecha {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-2);
+}
+
+.fecha-texto {
+  min-height: 38px;
+  padding: 0 var(--espacio-3);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.875rem;
+}
+
+.fecha input {
+  height: 38px;
+  padding: 0 var(--espacio-2);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+button.tema {
+  width: 38px;
+  padding: 0;
+  font-size: 1rem;
+}
+
+/* --- lectura de sol y luna --- */
+
+.lectura {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--espacio-2) var(--espacio-4);
+  align-self: center;
+  margin-top: calc(var(--espacio-4) * -1);
+  padding: var(--espacio-2) var(--espacio-4);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--superficie) 82%, transparent);
+  border: 1px solid var(--borde);
+  font-size: 0.875rem;
+  color: var(--texto-suave);
+  backdrop-filter: blur(8px);
+}
+
+.lectura b {
+  color: var(--texto);
+  font-weight: 600;
+}
+
+/* --- pie de capas --- */
+
+.pie {
+  padding: var(--espacio-2) var(--espacio-4) var(--espacio-4);
+  background: linear-gradient(to top, color-mix(in srgb, var(--fondo) 92%, transparent), transparent);
+}
+
+.capas {
+  display: flex;
+  gap: var(--espacio-2);
+  overflow-x: auto;
+  padding-bottom: var(--espacio-1);
+  scrollbar-width: thin;
+}
+
+.capas button {
+  flex: 0 0 auto;
+  border-radius: 999px;
+  color: var(--texto-suave);
+}
+
+.capas button[aria-pressed="true"] {
+  background: var(--marca-suave);
+  border-color: var(--marca);
+  color: var(--texto);
+  font-weight: 600;
+}
+
+@media (max-width: 720px) {
+  .barra {
+    gap: var(--espacio-2);
+    padding: var(--espacio-2) var(--espacio-3);
+  }
+
+  .marca span {
+    display: none;
+  }
+
+  .fecha {
+    order: 5;
+  }
+
+  .fecha-texto {
+    width: 100%;
+  }
+
+  .lectura {
+    margin-top: 0;
+    border-radius: var(--radio);
+    font-size: 0.8125rem;
+  }
+}

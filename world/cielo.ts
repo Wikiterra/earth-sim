@@ -1,0 +1,206 @@
+/**
+ * cielo.ts — lo que rodea a la superficie: mapa, rejilla, domo, estrellas y los
+ * discos de sol y luna.
+ *
+ * El mapa es el SVG equirectangular de Godot (4096×2048, océano y tierra con los
+ * colores que asume el shader): se rasteriza en un canvas y se usa como textura,
+ * así no hay que versionar un PNG de varios MB.
+ */
+
+import type { Texture } from "three";
+import {
+  AdditiveBlending,
+  BufferGeometry,
+  CanvasTexture,
+  Color,
+  Float32BufferAttribute,
+  LineBasicMaterial,
+  LineSegments,
+  Mesh,
+  Points,
+  PointsMaterial,
+  ShaderMaterial,
+  SphereGeometry,
+  SRGBColorSpace,
+  Vector3,
+  WireframeGeometry,
+} from "three";
+import { latLngToScene, type Forma } from "../core/geometria-mundo";
+import { aThree, UNIDADES_POR_KM } from "./espacio";
+
+/** Textura equirectangular a partir del SVG del mapa (sin PNG versionado). */
+export async function cargarMapa(url = "earth_map.svg", ancho = 2048): Promise<Texture> {
+  const imagen = new Image();
+  imagen.src = url;
+  await imagen.decode();
+
+  const alto = Math.max(1, Math.round((ancho * imagen.naturalHeight) / imagen.naturalWidth));
+  const lienzo = document.createElement("canvas");
+  lienzo.width = ancho;
+  lienzo.height = alto;
+  const ctx = lienzo.getContext("2d");
+  if (!ctx) throw new Error("sin contexto 2D para el mapa");
+  ctx.drawImage(imagen, 0, 0, ancho, alto);
+
+  const textura = new CanvasTexture(lienzo);
+  textura.colorSpace = SRGBColorSpace;
+  textura.anisotropy = 4;
+  return textura;
+}
+
+/** Rejilla de meridianos y paralelos cada `paso` grados. */
+export function crearRejilla(forma: Forma, radio: number, paso = 15): LineSegments {
+  const puntos: number[] = [];
+  const punto = (la: number, lo: number) => aThree(latLngToScene(forma, radio, la, lo));
+
+  for (let lo = -180; lo < 180; lo += paso) {
+    for (let la = -90; la < 90; la += paso) {
+      const a = punto(la, lo);
+      const b = punto(la + paso, lo);
+      puntos.push(a.x, a.y, a.z, b.x, b.y, b.z);
+    }
+  }
+  for (let la = -75; la <= 75; la += paso) {
+    for (let lo = -180; lo < 180; lo += paso) {
+      const a = punto(la, lo);
+      const b = punto(la, lo + paso);
+      puntos.push(a.x, a.y, a.z, b.x, b.y, b.z);
+    }
+  }
+
+  const geometria = new BufferGeometry();
+  geometria.setAttribute("position", new Float32BufferAttribute(puntos, 3));
+  const material = new LineBasicMaterial({ color: new Color("#3b6ea5"), transparent: true, opacity: 0.35 });
+  return new LineSegments(geometria, material);
+}
+
+/** Cúpula (semiesfera achatada) de alambre sobre el disco o el globo. */
+export function crearDomo(radioKm: number, alturaKm: number, color = "#7c93b8", opacidad = 0.18): LineSegments {
+  const esfera = new SphereGeometry(1, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2);
+  const geometria = new WireframeGeometry(esfera);
+  const material = new LineBasicMaterial({ color: new Color(color), transparent: true, opacity: opacidad });
+  const domo = new LineSegments(geometria, material);
+  domo.scale.set(radioKm * UNIDADES_POR_KM, Math.max(alturaKm, 1) * UNIDADES_POR_KM, radioKm * UNIDADES_POR_KM);
+  esfera.dispose();
+  return domo;
+}
+
+/**
+ * Halo atmosférico: la penumbra que se ve de verdad en el terminador. El Sol
+ * mide 0,53°, así que su sombra geométrica es casi dura; este halo, sumado a una
+ * banda de terminador de unos grados, es lo que da el crepúsculo.
+ */
+export function crearAtmosfera(radioKm: number): Mesh {
+  const geometria = new SphereGeometry(radioKm * UNIDADES_POR_KM * 1.012, 48, 32);
+  const material = new ShaderMaterial({
+    uniforms: {
+      sunDir: { value: new Vector3(1, 0, 0) },
+      colorDia: { value: new Color("#7fb4ff") },
+      colorNoche: { value: new Color("#1b2b4a") },
+    },
+    vertexShader: /* glsl */ `
+      varying vec3 vNormal;
+      varying vec3 vVista;
+      void main() {
+        vNormal = normalize(normalMatrix * normal);
+        vec4 vista = modelViewMatrix * vec4(position, 1.0);
+        vVista = normalize(-vista.xyz);
+        gl_Position = projectionMatrix * vista;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 sunDir;
+      uniform vec3 colorDia;
+      uniform vec3 colorNoche;
+      varying vec3 vNormal;
+      varying vec3 vVista;
+      void main() {
+        float borde = pow(1.0 - max(dot(vNormal, vVista), 0.0), 2.6);
+        float luz = max(dot(normalize(vNormal), normalize(sunDir)), 0.0);
+        vec3 color = mix(colorNoche, colorDia, smoothstep(0.0, 0.55, luz));
+        gl_FragColor = vec4(color * borde, borde * 0.55);
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    side: 1, // FrontSide: el halo
+    blending: AdditiveBlending,
+  });
+  return new Mesh(geometria, material);
+}
+
+/** Estrellas: nubes de puntos sobre una esfera lejana, con tamaño en pantalla. */
+export function crearEstrellas(radioUnidades = 60, cuantas = 1800): Points {
+  const posiciones = new Float32Array(cuantas * 3);
+  for (let i = 0; i < cuantas; i += 1) {
+    // Distribución uniforme sobre la esfera.
+    const z = Math.random() * 2 - 1;
+    const phi = Math.random() * Math.PI * 2;
+    const r = Math.sqrt(Math.max(0, 1 - z * z));
+    posiciones[i * 3] = radioUnidades * r * Math.cos(phi);
+    posiciones[i * 3 + 1] = radioUnidades * r * Math.sin(phi);
+    posiciones[i * 3 + 2] = radioUnidades * z;
+  }
+  const geometria = new BufferGeometry();
+  geometria.setAttribute("position", new Float32BufferAttribute(posiciones, 3));
+  const material = new PointsMaterial({
+    color: 0xdfe8ff,
+    size: 0.35,
+    sizeAttenuation: true,
+    transparent: true,
+    opacity: 0.85,
+    depthWrite: false,
+  });
+  return new Points(geometria, material);
+}
+
+/**
+ * Disco del sol o de la luna: un punto de tamaño fijo en píxeles (el Sol mide
+ * 0,53°, unos 6-8 px; una esfera se vería como un cuadrado). Se dibuja en el
+ * fragment, como en la web y en Godot.
+ */
+export function crearLuminaria(tipo: "sun" | "moon", pixeles = 11): Points {
+  const geometria = new BufferGeometry();
+  geometria.setAttribute("position", new Float32BufferAttribute([0, 0, 0], 3));
+  const material = new ShaderMaterial({
+    uniforms: {
+      color: { value: new Color(tipo === "sun" ? "#fff6dc" : "#e6ecf7") },
+      halo: { value: new Color(tipo === "sun" ? "#ffd27a" : "#c9d6ee") },
+      px: { value: pixeles * Math.min(window.devicePixelRatio, 2) },
+    },
+    vertexShader: /* glsl */ `
+      uniform float px;
+      void main() {
+        gl_PointSize = px;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 color;
+      uniform vec3 halo;
+      void main() {
+        float d = length(gl_PointCoord - vec2(0.5));
+        float nucleo = smoothstep(0.5, 0.36, d);
+        float brillo = smoothstep(0.5, 0.0, d) * 0.45;
+        vec3 c = mix(halo, color, nucleo);
+        gl_FragColor = vec4(c, max(nucleo, brillo));
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    depthTest: false,
+    blending: AdditiveBlending,
+  });
+  const punto = new Points(geometria, material);
+  punto.renderOrder = 20;
+  punto.frustumCulled = false;
+  return punto;
+}
+
+/** Coloca una luminaria en la escena a partir de su posición de modelo (km). */
+export function colocarLuminaria(objeto: { position: Vector3 } | undefined, posicionKm: readonly number[], alturaMinima = 1): void {
+  if (!objeto) return;
+  const v: Vector3 = aThree(posicionKm);
+  if (v.length() < alturaMinima) v.setLength(alturaMinima);
+  objeto.position.copy(v);
+}
