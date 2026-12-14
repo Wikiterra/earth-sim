@@ -295,9 +295,10 @@ export class Escena {
     const objetivo = aThree(e.derived.ObserverFeCoord as number[]);
     // Al acercar, el centro de la vista pasa del observador al centro del
     // mundo, y a media altura del domo (como en la web).
-    const t = Math.pow(Math.min(Math.max((this.zoomSuave - 1) / 9, 0), 1) - 1, 4);
-    const centro = objetivo.clone().multiplyScalar(1 - t);
-    centro.y = centro.y * (1 - t) + (e.DomeHeight * UNIDADES_POR_KM) * 0.5 * t;
+    // Zoom al centro de la escena: el origen es el centro de cada forma
+    // (polo norte del disco, centro del mapa, centro del globo).
+    const centro = new Vector3(0, 0, 0);
+    void objetivo;
 
     const h = aRadianes(e.CameraDirection);
     const v = aRadianes(e.CameraHeight);

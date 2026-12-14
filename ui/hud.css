@@ -58,8 +58,12 @@ body {
 }
 
 .barra-lado {
-  flex: 1 1 0;
+  flex: 0 1 auto;
   min-width: 0;
+}
+
+.barra-lado:first-child {
+  display: none;
 }
 
 .barra-lado.derecha {
@@ -68,13 +72,14 @@ body {
   justify-content: flex-end;
   gap: var(--espacio-3);
   flex: 0 0 auto;
+  margin-left: auto;
 }
 
 .barra-centro {
   display: flex;
   align-items: center;
   gap: var(--espacio-3);
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
 }
@@ -506,4 +511,27 @@ button.tema {
   .grupo-pie {
     flex: 0 0 auto;
   }
+}
+
+/* Zoom dentro del lienzo, abajo a la derecha. */
+.zoom-flotante {
+  position: fixed;
+  right: var(--espacio-4);
+  bottom: 120px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--superficie) 88%, transparent);
+  border: 1px solid var(--borde);
+  backdrop-filter: blur(10px);
+  z-index: 12;
+}
+
+.zoom-flotante button {
+  width: 34px;
+  min-height: 34px;
+  padding: 0;
+  border-radius: 50%;
 }

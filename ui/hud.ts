@@ -122,6 +122,8 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
   }
   centro.append(demos);
 
+  const botonTema = boton("◐", "Cambiar entre tema claro y oscuro");
+  botonTema.className = "tema";
   const derecha = document.createElement("div");
   derecha.className = "barra-lado derecha";
   const botonCarta = boton("Carta", "Carta natal: viaja al día del nacimiento");
@@ -143,7 +145,7 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
   relojEntrada.type = "datetime-local";
   relojEntrada.hidden = true;
   reloj.append(relojBoton, relojEntrada);
-  derecha.append(botonCarta, reproduccion, reloj);
+  derecha.append(botonCarta, reproduccion, reloj, botonTema);
 
   barra.append(izquierda, centro, derecha);
 
@@ -232,13 +234,15 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
     estado.update();
   });
   cuerpoVista.append(botonAlejar, zoomValor, botonAcercar);
+  const zoomFlotante = document.createElement("div");
+  zoomFlotante.className = "zoom-flotante";
+  zoomFlotante.append(botonAlejar, zoomValor, botonAcercar);
+  raiz.append(zoomFlotante);
 
   const cuerpoApp = document.createElement("div");
   const botonForma = boton(ICONO.disco + " Disco", "Cambia entre disco, rectángulo y esfera");
   botonForma.className = "forma";
   const botonPaseo = boton(ICONO.explorar + " Explorar", "Primera persona: andar por la superficie");
-  const botonTema = boton("◐", "Cambiar entre tema claro y oscuro");
-  botonTema.className = "tema";
   // En móvil el botón Carta vive en el pie: en la barra no cabe con el reloj.
   const botonCartaPie = boton("Carta", "Carta natal: viaja al día del nacimiento");
   botonCartaPie.classList.add("solo-movil");
@@ -250,7 +254,6 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
   grupos.append(
     grupo("Capas", cuerpoCapas),
     grupo("Astros", cuerpoAstros),
-    grupo("Vista", cuerpoVista),
     grupo("Aplicación", cuerpoApp),
   );
 
