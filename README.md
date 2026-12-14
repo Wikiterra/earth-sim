@@ -5,11 +5,15 @@ calendario UTC, capas, demos, primera persona con óptica, carta natal y
 gematría. Es el relevo de `../earth-sim-godot`, que a su vez porta la web
 `../earth-sim-jsgraph` (legacy, publicada y sin desarrollo nuevo).
 
-Estado: **cortes 0-1 hechos y mundo del corte 2 en marcha**. Ya hay app jugable
-en el navegador con las tres formas, día/noche, sol y luna, capas y primera
-persona con luz y sombras; faltan demos, óptica, carta natal y paridad.
+Estado: **cortes 0-2 hechos y publicada**. La app está en
+<https://wikiterra.github.io/earth-sim-threejs/>; cada push a `main` la
+despliega con GitHub Actions. Faltan parámetros, óptica, relieve del terreno,
+i18n y las capas que aún no están.
 
 ## Abrir
+
+- **Publicada**: <https://wikiterra.github.io/earth-sim-threejs/>
+- En local:
 
 ```sh
 pnpm install
