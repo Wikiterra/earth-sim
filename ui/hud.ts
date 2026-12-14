@@ -61,6 +61,7 @@ export interface OpcionesHud {
   textos?: Textos;
   textoDemo?: (clave: string) => string;
   alAbrirCarta?: () => void;
+  alAbrirParametros?: () => void;
 }
 
 export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHud = {}): Hud {
@@ -204,7 +205,9 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
   const botonCartaPie = boton("Carta", "Carta natal: viaja al día del nacimiento");
   botonCartaPie.classList.add("solo-movil");
   botonCartaPie.addEventListener("click", () => opciones.alAbrirCarta?.());
-  cuerpoApp.append(botonForma, botonPaseo, botonCartaPie, botonTema);
+  const botonParametros = boton("Parámetros", "Tamaño y altura del domo, atmósfera y estado");
+  botonParametros.addEventListener("click", () => opciones.alAbrirParametros?.());
+  cuerpoApp.append(botonForma, botonPaseo, botonCartaPie, botonParametros, botonTema);
 
   grupos.append(
     grupo("Capas", cuerpoCapas),
