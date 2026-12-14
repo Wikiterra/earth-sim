@@ -14,6 +14,8 @@
  * suaves PCF: el gnomon proyecta su sombra y el suelo recibe la penumbra.
  */
 
+import type {
+  BufferAttribute} from "three";
 import {
   AmbientLight,
   BackSide,
@@ -113,6 +115,20 @@ void main() {
 }
 `;
 
+/**
+ * Altura del terreno en metros para un punto del mundo (x = este, z = sur).
+ * Suma de ondas: colinas de ~400 m de longitud y 30 m de alto, con detalle.
+ * La usan el suelo, los props y la altura de la cámara, así no se desincronizan.
+ */
+export function alturaTerreno(x: number, z: number): number {
+  return (
+    26 * Math.sin(x / 380 + 1.3) * Math.cos(z / 520 - 0.4) +
+    11 * Math.sin((x + z) / 170 + 2.1) +
+    5 * Math.cos((x - 2 * z) / 90) +
+    1.5 * Math.sin(x / 23) * Math.cos(z / 29)
+  );
+}
+
 /** Hash determinista [0,1) para colocar props iguales en cada carga. */
 function hash2(x: number, y: number): number {
   const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
@@ -175,6 +191,7 @@ export class Paseo {
   private ultimoLng: number | null = null;
   private celdaX = Number.NaN;
   private celdaZ = Number.NaN;
+  private celdaTerreno = Number.NaN;
 
   constructor(
     private readonly estado: Estado,
@@ -200,10 +217,11 @@ export class Paseo {
     this.textura = texturaSuelo();
     this.textura.repeat.set(9000 / AZULEJO_M, 9000 / AZULEJO_M);
     this.materialSuelo = new MeshStandardMaterial({ map: this.textura, roughness: 0.96, metalness: 0 });
-    this.suelo = new Mesh(new PlaneGeometry(9000, 9000, 1, 1), this.materialSuelo);
+    this.suelo = new Mesh(new PlaneGeometry(9000, 9000, 120, 120), this.materialSuelo);
     this.suelo.rotation.x = -Math.PI / 2;
     this.suelo.receiveShadow = true;
     this.escena.add(this.suelo);
+    this.desplazarTerreno();
 
     // Props anclados al mundo: piedras y matas en una rejilla que se recoloca
     // alrededor de la cámara (el equivalente a los edificios de un mapa).
@@ -284,7 +302,29 @@ export class Paseo {
 
     // El suelo se queda quieto y la textura se desplaza: es lo que se ve al andar.
     this.textura.offset.set(this.desplazamiento.x / AZULEJO_M, this.desplazamiento.z / AZULEJO_M);
+    this.desplazarTerreno();
     this.recolocarProps();
+  }
+
+  /** Aplica el relieve al plano: los vértices suben y bajan con el mundo. */
+  private desplazarTerreno(): void {
+    const celda = Math.floor(this.desplazamiento.x / 40) * 10000 + Math.floor(this.desplazamiento.z / 40);
+    if (celda === this.celdaTerreno) return;
+    this.celdaTerreno = celda;
+    const posiciones = this.suelo.geometry.getAttribute("position") as BufferAttribute;
+    const malla = this.suelo;
+    malla.updateMatrixWorld();
+    for (let i = 0; i < posiciones.count; i += 1) {
+      // Coordenadas locales del plano (x, y) antes de girarlo; el giro lo lleva a (x, z).
+      const x = posiciones.getX(i);
+      const y = posiciones.getY(i);
+      // Tras rotar -90° en X: mundo x = x, mundo z = -y.
+      const altura = alturaTerreno(x + this.desplazamiento.x, -y + this.desplazamiento.z);
+      posiciones.setZ(i, altura);
+    }
+    posiciones.needsUpdate = true;
+    malla.geometry.computeVertexNormals();
+    malla.geometry.computeBoundingSphere();
   }
 
   /** Coloca los props en una rejilla anclada al mundo alrededor de la cámara. */
@@ -316,7 +356,7 @@ export class Paseo {
         const escala = 0.4 + r3 * 0.9;
         this.matriz.makeRotationY(r1 * Math.PI * 2);
         this.matriz.scale(new Vector3(escala, escala * (0.6 + r2 * 0.8), escala));
-        this.matriz.setPosition(x, 0.1, z);
+        this.matriz.setPosition(x, alturaTerreno(cx * CELDA_M, cz * CELDA_M) + 0.1, z);
         this.props.setMatrixAt(i, this.matriz);
         i += 1;
       }
@@ -331,6 +371,7 @@ export class Paseo {
     const base = baseTangente(e.WorldShape, e.ObserverLat, e.ObserverLong);
     const solAng = e.derived.SunAnglesGlobe as { azimuth: number; elevation: number };
     const lunaAng = e.derived.MoonAnglesGlobe as { azimuth: number; elevation: number };
+    const alturaAqui = alturaTerreno(this.desplazamiento.x, this.desplazamiento.z);
     const haciaSol = direccionLocal(solAng.azimuth, solAng.elevation, base);
     const haciaLuna = direccionLocal(lunaAng.azimuth, lunaAng.elevation, base);
 
@@ -341,12 +382,14 @@ export class Paseo {
     );
 
     this.sol.visible = e.ShowSun;
-    this.sol.position.copy(haciaSol.clone().multiplyScalar(250));
+    this.sol.position.copy(haciaSol.clone().multiplyScalar(250)).setY(alturaAqui + haciaSol.y * 250);
+    this.sol.target.position.set(0, alturaAqui, 0);
     this.sol.intensity = e.ShowSun ? 0.5 + solArriba * 3.2 : 0;
     this.sol.color.setRGB(1, 0.95 - solArriba * 0.05, 0.86 - solArriba * 0.1);
 
     this.luna.visible = e.ShowSun && e.ShowMoon;
-    this.luna.position.copy(haciaLuna.clone().multiplyScalar(250));
+    this.luna.position.copy(haciaLuna.clone().multiplyScalar(250)).setY(alturaAqui + haciaLuna.y * 250);
+    this.luna.target.position.set(0, alturaAqui, 0);
     this.luna.intensity = e.ShowSun && e.ShowMoon ? 0.02 + iluminada * (1 - solArriba) * 0.5 : 0;
 
     this.hemisferio.intensity = 0.3 + solArriba * 0.45;
@@ -381,15 +424,16 @@ export class Paseo {
       const distancia = CAMARA_DISTANCIA * Math.cos(p);
       this.camara.position.set(
         Math.sin(h + Math.PI) * distancia,
-        CAMARA_ALTURA + CAMARA_DISTANCIA * Math.sin(p),
+        alturaTerreno(this.desplazamiento.x, this.desplazamiento.z) + CAMARA_ALTURA + CAMARA_DISTANCIA * Math.sin(p),
         -Math.cos(h + Math.PI) * distancia,
       );
       this.camara.up.set(0, 1, 0);
-      this.camara.lookAt(0, 1.9, 0);
+      this.camara.lookAt(0, alturaTerreno(this.desplazamiento.x, this.desplazamiento.z) + 1.9, 0);
+      this.avatar.position.y = alturaAqui + 0.95;
       this.avatar.rotation.y = -h;
       this.avatar.visible = true;
     } else {
-      this.camara.position.set(0, this.alturaOjo(), 0);
+      this.camara.position.set(0, alturaTerreno(this.desplazamiento.x, this.desplazamiento.z) + this.alturaOjo(), 0);
       const objetivo = new Vector3(Math.sin(h) * Math.cos(p), Math.sin(p), -Math.cos(h) * Math.cos(p));
       this.camara.up.set(0, 1, 0);
       this.camara.lookAt(this.camara.position.clone().add(objetivo));
@@ -397,11 +441,26 @@ export class Paseo {
     }
 
     // El gnomon está clavado en el mundo: al andar hay que dejarlo atrás.
-    this.gnomon.position.set(1.6 - this.desplazamiento.x, 1, -5 - this.desplazamiento.z);
+    this.gnomon.position.set(
+      1.6 - this.desplazamiento.x,
+      alturaTerreno(this.desplazamiento.x - 1.6, this.desplazamiento.z + 5) + 1,
+      -5 - this.desplazamiento.z,
+    );
     this.gnomon.visible = true;
 
     // Los props se colocan también sin haberse movido todavía.
     if (Number.isNaN(this.celdaX)) this.recolocarProps();
+  }
+
+  /** Telescopio: estrecha o ensancha el campo de la cámara a pie (8°-70°). */
+  zoomTelescopio(factor: number): void {
+    const fov = Math.min(Math.max(this.camara.fov / factor, 8), 70);
+    this.camara.fov = fov;
+    this.camara.updateProjectionMatrix();
+    // Con el campo estrecho se pasa a primera persona: si no, el muñeco ocupa
+    // el telescopio. Al volver a 30° o más, vuelve la tercera persona.
+    this.terceraPersona = fov > 30;
+    this.actualizar();
   }
 
   redimensionar(ancho: number, alto: number): void {

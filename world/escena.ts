@@ -368,8 +368,12 @@ export class Escena {
       (ev) => {
         const objetivo = ev.target as HTMLElement | null;
         if (objetivo?.closest("input, select, textarea, .panel-carta")) return;
-        if (this.estado.WalkMode) return;
         ev.preventDefault();
+        if (this.estado.WalkMode) {
+          // A pie la rueda es el telescopio (campo de visión), no el zoom orbital.
+          this.paseo?.zoomTelescopio(ev.deltaY < 0 ? 1.12 : 1 / 1.12);
+          return;
+        }
         this.estado.Zoom *= ev.deltaY < 0 ? WHEEL_ZOOM : 1 / WHEEL_ZOOM;
         this.estado.update();
       },
