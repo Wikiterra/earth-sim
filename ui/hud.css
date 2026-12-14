@@ -1,5 +1,7 @@
-/* Estilos base de la app. Los colores son variables que publica tokens.ts, así
-   que el contraste se comprueba en una prueba y aquí solo se usa var(). */
+/* Interfaz con la disposición de Godot: barra arriba (marca + demos al centro,
+   controles a la derecha), lectura centrada y pie por grupos con rúbrica.
+   Los colores son variables que publica tokens.ts; el contraste se comprueba en
+   tests/contraste.test.ts. */
 
 * {
   box-sizing: border-box;
@@ -47,41 +49,96 @@ body {
 
 .barra {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--espacio-3);
   padding: var(--espacio-2) var(--espacio-4);
-  background: color-mix(in srgb, var(--superficie) 88%, transparent);
+  background: color-mix(in srgb, var(--superficie) 90%, transparent);
   border-bottom: 1px solid var(--borde);
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(12px);
+}
+
+.barra-lado {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.barra-lado.derecha {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--espacio-3);
+  flex: 0 0 auto;
+}
+
+.barra-centro {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-3);
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .marca {
-  display: flex;
-  align-items: baseline;
-  gap: var(--espacio-2);
-  margin-right: auto;
-}
-
-.marca strong {
-  font-size: 1.0625rem;
+  font-size: 1rem;
+  font-weight: 650;
   letter-spacing: -0.01em;
+  color: var(--marca);
+  white-space: nowrap;
 }
 
-.marca span {
-  font-size: 0.6875rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--texto-suave);
+.separador {
+  width: 1px;
+  height: 20px;
+  background: var(--borde);
 }
 
-.grupo {
+.demos {
   display: flex;
-  gap: var(--espacio-1);
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-width: 0;
+  /* Si no caben, se desplazan: el degradado avisa de que hay más a la derecha. */
+  mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent);
+  padding-right: 18px;
 }
+
+.demos::-webkit-scrollbar {
+  display: none;
+}
+
+.demos button {
+  border: 0;
+  background: transparent;
+  border-radius: 999px;
+  min-height: 32px;
+  padding: 0 var(--espacio-3);
+  color: var(--texto-suave);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.demos button:hover {
+  background: var(--superficie-alta);
+  color: var(--texto);
+}
+
+.demos button[aria-pressed="true"] {
+  background: var(--marca-suave);
+  color: var(--texto);
+  font-weight: 600;
+}
+
+.demos button.atenuada:not([aria-pressed="true"]) {
+  opacity: 0.55;
+}
+
+/* --- botones --- */
 
 button {
-  min-height: 38px;
+  white-space: nowrap;
+  min-height: 36px;
   padding: 0 var(--espacio-3);
   border: 1px solid var(--borde);
   border-radius: var(--radio);
@@ -115,26 +172,32 @@ button.principal:hover {
 }
 
 button.forma {
-  min-width: 108px;
+  min-width: 96px;
   font-weight: 600;
 }
 
-.fecha {
+button.tema {
+  width: 36px;
+  padding: 0;
+  font-size: 1rem;
+}
+
+.grupo {
+  display: flex;
+  gap: var(--espacio-1);
+}
+
+/* --- reloj --- */
+
+.reloj {
   display: flex;
   align-items: center;
-  gap: var(--espacio-2);
 }
 
-.fecha-texto {
-  min-height: 38px;
+.reloj-texto,
+.reloj input {
+  min-height: 36px;
   padding: 0 var(--espacio-3);
-  font-variant-numeric: tabular-nums;
-  font-size: 0.875rem;
-}
-
-.fecha input {
-  height: 38px;
-  padding: 0 var(--espacio-2);
   border: 1px solid var(--borde);
   border-radius: var(--radio);
   background: var(--superficie);
@@ -142,15 +205,10 @@ button.forma {
   font: inherit;
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-button.tema {
-  width: 38px;
-  padding: 0;
-  font-size: 1rem;
-}
-
-/* --- lectura de sol y luna --- */
+/* --- lectura de sol y luna (bajo la barra) --- */
 
 .lectura {
   display: flex;
@@ -173,89 +231,172 @@ button.tema {
   font-weight: 600;
 }
 
-/* --- pie de capas --- */
+/* --- pie --- */
 
 .pie {
-  padding: var(--espacio-2) var(--espacio-4) var(--espacio-4);
-  background: linear-gradient(to top, color-mix(in srgb, var(--fondo) 92%, transparent), transparent);
-}
-
-.demos {
   display: flex;
+  flex-direction: column;
   gap: var(--espacio-2);
-  overflow-x: auto;
-  padding-bottom: var(--espacio-2);
-  scrollbar-width: thin;
+  padding: var(--espacio-2) var(--espacio-4) var(--espacio-3);
+  background: linear-gradient(to top, color-mix(in srgb, var(--fondo) 94%, transparent), transparent);
 }
 
-.demos button {
-  flex: 0 0 auto;
-  border-radius: 999px;
+.solo-movil {
+  display: none;
+}
+
+.linea-tiempo {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  flex-wrap: wrap;
+}
+
+.linea-tiempo .rotulo {
+  margin-right: var(--espacio-1);
+}
+
+.linea-tiempo button {
+  min-height: 30px;
+  padding: 0 var(--espacio-2);
   font-size: 0.8125rem;
-  min-height: 32px;
-  padding: 0 var(--espacio-3);
-  color: var(--texto-suave);
-}
-
-.demos button[aria-pressed="true"] {
-  background: var(--marca);
-  border-color: var(--marca);
-  color: var(--marca-texto);
-  font-weight: 600;
-}
-
-.descripcion {
-  margin: 0 0 var(--espacio-2);
-  padding: var(--espacio-2) var(--espacio-3);
-  border-left: 3px solid var(--marca);
-  background: color-mix(in srgb, var(--superficie) 82%, transparent);
-  border-radius: 0 var(--radio) var(--radio) 0;
-  font-size: 0.875rem;
-  max-width: 60ch;
-}
-
-.capas {
-  display: flex;
-  gap: var(--espacio-2);
-  overflow-x: auto;
-  padding-bottom: var(--espacio-1);
-  scrollbar-width: thin;
-}
-
-.capas button {
-  flex: 0 0 auto;
   border-radius: 999px;
   color: var(--texto-suave);
 }
 
-.capas button[aria-pressed="true"] {
+.linea-tiempo button[aria-pressed="true"] {
   background: var(--marca-suave);
   border-color: var(--marca);
   color: var(--texto);
   font-weight: 600;
 }
 
-@media (max-width: 720px) {
+.grupos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--espacio-2) var(--espacio-4);
+}
+
+.grupo-pie {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.grupo-pie > div {
+  display: flex;
+  gap: var(--espacio-1);
+  flex-wrap: wrap;
+}
+
+.rotulo {
+  margin: 0;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+}
+
+.grupo-pie button {
+  min-height: 34px;
+  padding: 0 var(--espacio-3);
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  color: var(--texto-suave);
+}
+
+.grupo-pie button[aria-pressed="true"] {
+  background: var(--marca-suave);
+  border-color: var(--marca);
+  color: var(--texto);
+  font-weight: 600;
+}
+
+.descripcion {
+  margin: 0;
+  padding: var(--espacio-2) var(--espacio-3);
+  border-left: 3px solid var(--marca);
+  background: color-mix(in srgb, var(--superficie) 82%, transparent);
+  border-radius: 0 var(--radio) var(--radio) 0;
+  font-size: 0.875rem;
+  max-width: 62ch;
+}
+
+/* --- móvil --- */
+
+@media (max-width: 900px) {
   .barra {
+    grid-template-columns: auto 1fr auto;
     gap: var(--espacio-2);
     padding: var(--espacio-2) var(--espacio-3);
   }
 
-  .marca span {
+  .barra-lado:first-child {
     display: none;
   }
 
-  .fecha {
-    order: 5;
+  .separador {
+    display: none;
   }
 
-  .fecha-texto {
-    width: 100%;
+  .demos button {
+    padding: 0 var(--espacio-2);
+  }
+
+  .reloj-texto {
+    font-size: 0.8125rem;
+    padding: 0 var(--espacio-2);
+  }
+}
+
+@media (max-width: 720px) {
+  .barra {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+
+  /* Fila 1: marca y demos (se desplazan). Fila 2: Carta, reproducción y reloj. */
+  .barra-centro {
+    order: 1;
+    flex: 1 1 100%;
+  }
+
+  .barra-lado.derecha {
+    order: 2;
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+
+  .barra-lado.derecha > .carta {
+    display: none;
+  }
+
+  .solo-movil {
+    display: inline-flex;
+  }
+
+  .reloj-texto {
+    font-size: 0.75rem;
+    padding: 0 var(--espacio-2);
   }
 
   .lectura {
     margin-top: 0;
     border-radius: var(--radio);
     font-size: 0.8125rem;
+  }
+
+  .grupos {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: var(--espacio-1);
+    scrollbar-width: thin;
+  }
+
+  .grupo-pie {
+    flex: 0 0 auto;
   }
 }

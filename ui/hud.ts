@@ -1,9 +1,12 @@
 /**
- * hud.ts — la interfaz: fecha, reproducción, forma del mundo, capas y lectura
- * de sol y luna. DOM puro; todo lo que cambia sale del estado único.
+ * hud.ts — la interfaz, con la disposición de Godot.
+ *
+ * Arriba: marca y pestañas de demo al centro; a la derecha, Carta, reproducción
+ * y reloj. Abajo: la línea de tiempo y el pie por grupos con rúbrica (Capas,
+ * Astros, Aplicación), como el pie de Godot. Todo lo que cambia sale del estado.
  */
 
-import { partes, desdePartes } from "../core/fechas";
+import { partes, desdePartes, DIAS_UNIX_HASTA_CERO } from "../core/fechas";
 import { FORMAS, type Forma } from "../core/geometria-mundo";
 import type { Estado } from "../sim/estado";
 import type { Reproductor } from "../sim/reproductor";
@@ -12,17 +15,31 @@ import { ponerTema } from "./tokens";
 
 const NOMBRE_FORMA: Record<Forma, string> = { disc: "Disco", rect: "Rectángulo", sphere: "Esfera" };
 
-const CAPAS: Array<{ clave: keyof Estado; etiqueta: string; titulo: string }> = [
-  { clave: "ShowFeGrid", etiqueta: "Rejilla", titulo: "Rejilla de meridianos y paralelos" },
-  { clave: "ShowShadow", etiqueta: "Sombra", titulo: "Día y noche sobre la superficie" },
-  { clave: "ShowDomeGrid", etiqueta: "Domo", titulo: "Cúpula exterior" },
-  { clave: "ShowSphere", etiqueta: "Domo personal", titulo: "Domo del observador" },
-  { clave: "ShowStars", etiqueta: "Estrellas", titulo: "Estrellas fijas" },
-  { clave: "ShowSun", etiqueta: "Sol", titulo: "Sol y su luz" },
-  { clave: "ShowMoon", etiqueta: "Luna", titulo: "Luna y su fase" },
+interface Capa {
+  clave: keyof Estado;
+  etiqueta: string;
+  titulo: string;
+  grupo: "capas" | "astros";
+}
+
+const CAPAS: Capa[] = [
+  { clave: "ShowFeGrid", etiqueta: "Rejilla", titulo: "Rejilla de meridianos y paralelos", grupo: "capas" },
+  { clave: "ShowShadow", etiqueta: "Sombra", titulo: "Día y noche sobre la superficie", grupo: "capas" },
+  { clave: "ShowDomeGrid", etiqueta: "Domo", titulo: "Cúpula del cielo y cúpula inferior (disco)", grupo: "capas" },
+  { clave: "ShowSphere", etiqueta: "Domo personal", titulo: "Domo del observador", grupo: "capas" },
+  { clave: "ShowStars", etiqueta: "Estrellas", titulo: "Estrellas fijas", grupo: "capas" },
+  { clave: "ShowSun", etiqueta: "Sol", titulo: "Sol y su luz", grupo: "astros" },
+  { clave: "ShowMoon", etiqueta: "Luna", titulo: "Luna y su fase", grupo: "astros" },
 ];
 
-/** Grados con un decimal y signo de hemisferio. */
+/** Velocidades de reproducción, en días por segundo. */
+const VELOCIDADES = [
+  { etiqueta: "1 h/s", dias: 1 / 24 },
+  { etiqueta: "1 d/s", dias: 1 },
+  { etiqueta: "1 a/s", dias: 365 },
+] as const;
+
+/** Grados con un decimal y hemisferio. */
 function grados(valor: number, positivo: string, negativo: string): string {
   const signo = valor < 0 ? negativo : positivo;
   return `${Math.abs(valor).toFixed(1)}°${signo}`;
@@ -49,57 +66,25 @@ export interface OpcionesHud {
 export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHud = {}): Hud {
   raiz.innerHTML = "";
 
+  // --- barra superior: izquierda (hueco) · centro (marca + demos) · derecha ---
   const barra = document.createElement("header");
   barra.className = "barra";
 
-  const marca = document.createElement("div");
+  const izquierda = document.createElement("div");
+  izquierda.className = "barra-lado";
+
+  const centro = document.createElement("div");
+  centro.className = "barra-centro";
+  const marca = document.createElement("span");
   marca.className = "marca";
-  marca.innerHTML = `<strong>Earth Sim</strong><span>Three.js</span>`;
+  marca.textContent = "Earth Sim";
+  const separador = document.createElement("span");
+  separador.className = "separador";
+  centro.append(marca, separador);
 
-  const reproduccion = document.createElement("div");
-  reproduccion.className = "grupo";
-  const botonAtras = boton("−1 día", "Un día antes");
-  const botonPlay = boton("Reproducir", "Reproducir o pausar (espacio)");
-  botonPlay.classList.add("principal");
-  const botonAdelante = boton("+1 día", "Un día después");
-  reproduccion.append(botonAtras, botonPlay, botonAdelante);
-
-  const fecha = document.createElement("div");
-  fecha.className = "fecha";
-  const fechaBoton = boton("", "Cambiar fecha y hora (UTC)");
-  fechaBoton.className = "fecha-texto";
-  const fechaEntrada = document.createElement("input");
-  fechaEntrada.type = "datetime-local";
-  fechaEntrada.hidden = true;
-  fecha.append(fechaBoton, fechaEntrada);
-
-  const botonForma = boton("Disco", "Cambia entre disco, rectángulo y esfera");
-  botonForma.className = "forma";
-
-  const botonTema = boton("◐", "Cambiar entre tema claro y oscuro");
-  botonTema.className = "tema";
-
-  const botonPaseo = boton("Explorar", "Primera persona: andar por la superficie");
-  botonPaseo.className = "paseo";
-
-  const botonCarta = boton("Carta", "Carta natal: viaja al día del nacimiento");
-  botonCarta.addEventListener("click", () => opciones.alAbrirCarta?.());
-
-  barra.append(marca, reproduccion, fecha, botonForma, botonPaseo, botonCarta, botonTema);
-
-  const lectura = document.createElement("div");
-  lectura.className = "lectura";
-  const lecturaSol = document.createElement("span");
-  const lecturaLuna = document.createElement("span");
-  const lecturaLugar = document.createElement("span");
-  lectura.append(lecturaSol, lecturaLuna, lecturaLugar);
-
-  const pie = document.createElement("footer");
-  pie.className = "pie";
-
-  // Demos: una fila de chips; la activa se apaga al volver a pulsarla.
-  const filaDemos = document.createElement("div");
-  filaDemos.className = "demos";
+  const demos = document.createElement("nav");
+  demos.className = "demos";
+  demos.setAttribute("aria-label", "Demos");
   const botonesDemo: HTMLButtonElement[] = [];
   if (opciones.reproductor) {
     const reproductor = opciones.reproductor;
@@ -110,19 +95,79 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
         else reproductor.start(indice);
       });
       botonesDemo.push(b);
-      filaDemos.append(b);
+      demos.append(b);
     });
-  } else {
-    filaDemos.hidden = true;
   }
+  centro.append(demos);
 
-  const descripcion = document.createElement("p");
-  descripcion.className = "descripcion";
-  descripcion.hidden = true;
+  const derecha = document.createElement("div");
+  derecha.className = "barra-lado derecha";
+  const botonCarta = boton("Carta", "Carta natal: viaja al día del nacimiento");
+  botonCarta.classList.add("carta");
+  botonCarta.addEventListener("click", () => opciones.alAbrirCarta?.());
+  const reproduccion = document.createElement("div");
+  reproduccion.className = "grupo";
+  const botonAtras = boton("−1 día", "Un día antes (flecha izquierda)");
+  const botonPlay = boton("Reproducir", "Reproducir o pausar (espacio)");
+  botonPlay.classList.add("principal");
+  const botonAdelante = boton("+1 día", "Un día después (flecha derecha)");
+  reproduccion.append(botonAtras, botonPlay, botonAdelante);
 
-  const capas = document.createElement("div");
-  capas.className = "capas";
+  const reloj = document.createElement("div");
+  reloj.className = "reloj";
+  const relojBoton = boton("", "Cambiar fecha y hora (UTC)");
+  relojBoton.className = "reloj-texto";
+  const relojEntrada = document.createElement("input");
+  relojEntrada.type = "datetime-local";
+  relojEntrada.hidden = true;
+  reloj.append(relojBoton, relojEntrada);
+  derecha.append(botonCarta, reproduccion, reloj);
+
+  barra.append(izquierda, centro, derecha);
+
+  // --- lectura centrada (sol, luna, observador) ---
+  const lectura = document.createElement("div");
+  lectura.className = "lectura";
+  const lecturaSol = document.createElement("span");
+  const lecturaLuna = document.createElement("span");
+  const lecturaLugar = document.createElement("span");
+  lectura.append(lecturaSol, lecturaLuna, lecturaLugar);
+
+  // --- pie: línea de tiempo y grupos ---
+  const pie = document.createElement("footer");
+  pie.className = "pie";
+
+  const lineaTiempo = document.createElement("div");
+  lineaTiempo.className = "linea-tiempo";
+  const etiquetaVelocidad = document.createElement("span");
+  etiquetaVelocidad.className = "rotulo";
+  etiquetaVelocidad.textContent = "Velocidad";
+  lineaTiempo.append(etiquetaVelocidad);
+  const botonesVelocidad: HTMLButtonElement[] = [];
+  let velocidad = 0;
+  VELOCIDADES.forEach((v, i) => {
+    const b = boton(v.etiqueta, `Avanzar ${v.etiqueta} al reproducir`);
+    b.setAttribute("aria-pressed", String(i === velocidad));
+    b.addEventListener("click", () => {
+      velocidad = i;
+      pintarVelocidad();
+    });
+    botonesVelocidad.push(b);
+    lineaTiempo.append(b);
+  });
+  const botonHoy = boton("Hoy", "Ir al día de hoy");
+  botonHoy.addEventListener("click", () => {
+    estado.DateTime = Date.now() / 86_400_000 - DIAS_UNIX_HASTA_CERO;
+    estado.update();
+  });
+  lineaTiempo.append(botonHoy);
+
+  const grupos = document.createElement("div");
+  grupos.className = "grupos";
+
   const botonesCapa = new Map<keyof Estado, HTMLButtonElement>();
+  const cuerpoCapas = document.createElement("div");
+  const cuerpoAstros = document.createElement("div");
   for (const capa of CAPAS) {
     const b = boton(capa.etiqueta, capa.titulo);
     b.setAttribute("aria-pressed", String(Boolean(estado[capa.clave])));
@@ -131,19 +176,39 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
       estado.update();
     });
     botonesCapa.set(capa.clave, b);
-    capas.append(b);
+    (capa.grupo === "capas" ? cuerpoCapas : cuerpoAstros).append(b);
   }
-  pie.append(filaDemos, descripcion, capas);
 
+  const cuerpoApp = document.createElement("div");
+  const botonForma = boton("Disco", "Cambia entre disco, rectángulo y esfera");
+  botonForma.className = "forma";
+  const botonPaseo = boton("Explorar", "Primera persona: andar por la superficie");
+  const botonTema = boton("◐", "Cambiar entre tema claro y oscuro");
+  botonTema.className = "tema";
+  // En móvil el botón Carta vive en el pie: en la barra no cabe con el reloj.
+  const botonCartaPie = boton("Carta", "Carta natal: viaja al día del nacimiento");
+  botonCartaPie.classList.add("solo-movil");
+  botonCartaPie.addEventListener("click", () => opciones.alAbrirCarta?.());
+  cuerpoApp.append(botonForma, botonPaseo, botonCartaPie, botonTema);
+
+  grupos.append(
+    grupo("Capas", cuerpoCapas),
+    grupo("Astros", cuerpoAstros),
+    grupo("Aplicación", cuerpoApp),
+  );
+
+  const descripcion = document.createElement("p");
+  descripcion.className = "descripcion";
+  descripcion.hidden = true;
+
+  pie.append(lineaTiempo, descripcion, grupos);
   raiz.append(barra, lectura, pie);
 
   // --- acciones ---
   botonAtras.addEventListener("click", () => estado.avanzar(-1));
   botonAdelante.addEventListener("click", () => estado.avanzar(1));
   botonPlay.addEventListener("click", () => alternarReproduccion());
-  botonForma.addEventListener("click", () => {
-    estado.ciclarForma(FORMAS);
-  });
+  botonForma.addEventListener("click", () => estado.ciclarForma(FORMAS));
   botonTema.addEventListener("click", () => {
     const claro = document.documentElement.style.colorScheme === "light";
     ponerTema(claro ? "oscuro" : "claro");
@@ -152,48 +217,57 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
     estado.WalkMode = !estado.WalkMode;
     estado.update();
   });
-  fechaBoton.addEventListener("click", () => {
-    fechaEntrada.hidden = false;
-    fechaBoton.hidden = true;
-    fechaEntrada.focus();
-    fechaEntrada.showPicker?.();
+  relojBoton.addEventListener("click", () => {
+    relojEntrada.hidden = false;
+    relojBoton.hidden = true;
+    relojEntrada.focus();
+    relojEntrada.showPicker?.();
   });
-  const cerrarFecha = () => {
-    fechaEntrada.hidden = true;
-    fechaBoton.hidden = false;
+  const cerrarReloj = () => {
+    relojEntrada.hidden = true;
+    relojBoton.hidden = false;
   };
-  fechaEntrada.addEventListener("blur", cerrarFecha);
-  fechaEntrada.addEventListener("change", () => {
-    const valor = fechaEntrada.value; // AAAA-MM-DDTHH:MM
-    const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(valor);
+  relojEntrada.addEventListener("blur", cerrarReloj);
+  relojEntrada.addEventListener("change", () => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(relojEntrada.value);
     if (m) {
       estado.DateTime = desdePartes(Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4]), Number(m[5]));
       estado.update();
     }
-    cerrarFecha();
+    cerrarReloj();
   });
 
   let temporizador: number | null = null;
+  let ultimoTick = 0;
   const alternarReproduccion = () => {
     if (temporizador === null) {
-      // Una hora por paso: se ve moverse el terminador sin saltarse el día.
-      temporizador = window.setInterval(() => estado.avanzar(1 / 24), 120);
+      ultimoTick = performance.now();
+      temporizador = window.setInterval(() => {
+        const ahora = performance.now();
+        const dt = Math.min((ahora - ultimoTick) / 1000, 0.5);
+        ultimoTick = ahora;
+        estado.avanzar((VELOCIDADES[velocidad]?.dias ?? 1 / 24) * dt);
+      }, 100);
     } else {
       window.clearInterval(temporizador);
       temporizador = null;
     }
-    pintarBotonPlay();
+    pintarPlay();
   };
 
-  const pintarBotonPlay = () => {
+  const pintarPlay = () => {
     const jugando = temporizador !== null;
     botonPlay.textContent = jugando ? "Pausar" : "Reproducir";
     botonPlay.setAttribute("aria-pressed", String(jugando));
+    for (const b of botonesDemo) b.classList.toggle("atenuada", jugando);
+  };
+
+  const pintarVelocidad = () => {
+    botonesVelocidad.forEach((b, i) => b.setAttribute("aria-pressed", String(i === velocidad)));
   };
 
   const alTeclear = (ev: KeyboardEvent) => {
-    const enCampo = ev.target instanceof HTMLInputElement;
-    if (enCampo) return;
+    if (ev.target instanceof HTMLInputElement) return;
     if (ev.code === "Space") {
       ev.preventDefault();
       alternarReproduccion();
@@ -209,18 +283,21 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
     const d = estado.derived;
     const sol = d.SunAnglesGlobe as { azimuth: number; elevation: number };
     const luna = d.MoonAnglesGlobe as { azimuth: number; elevation: number };
-    const fase = d.MoonCelestCoord as unknown as [number, number, number];
-    const solCoord = d.SunCelestCoord as unknown as [number, number, number];
-    const iluminada = iluminacion(fase, solCoord);
+    const iluminada = iluminacion(
+      d.MoonCelestCoord as unknown as [number, number, number],
+      d.SunCelestCoord as unknown as [number, number, number],
+    );
 
-    fechaBoton.textContent = textoFecha(estado.DateTime);
+    const texto = textoFecha(estado.DateTime);
+    relojBoton.textContent = texto;
     const p = partes(estado.DateTime);
     const dd = (n: number) => String(n).padStart(2, "0");
     const valor = `${p.year}-${dd(p.month)}-${dd(p.day)}T${dd(p.hour)}:${dd(p.minute)}`;
-    if (fechaEntrada.value !== valor) fechaEntrada.value = valor;
+    if (relojEntrada.value !== valor) relojEntrada.value = valor;
 
     botonForma.textContent = NOMBRE_FORMA[estado.WorldShape];
-    pintarBotonPlay();
+    pintarPlay();
+    pintarVelocidad();
 
     lecturaSol.innerHTML = `<b>Sol</b> ${sol.azimuth.toFixed(0)}° az · ${sol.elevation.toFixed(0)}° alt`;
     lecturaLuna.innerHTML =
@@ -233,13 +310,12 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
     botonPaseo.textContent = estado.WalkMode ? "Salir" : "Explorar";
     botonPaseo.setAttribute("aria-pressed", String(estado.WalkMode));
 
-    // Demo activa y su descripción (la clave `demo.xxxx` sale del CSV).
     const reproductor = opciones.reproductor;
     for (let i = 0; i < botonesDemo.length; i += 1) {
       botonesDemo[i]?.setAttribute("aria-pressed", String(reproductor?.reproduciendo === true && reproductor.indice === i));
     }
-    const texto = String((estado as unknown as Record<string, unknown>).Description ?? "");
-    const traducido = texto ? (opciones.textoDemo?.(texto) ?? texto) : "";
+    const textoDemo = String((estado as unknown as Record<string, unknown>).Description ?? "");
+    const traducido = textoDemo ? (opciones.textoDemo?.(textoDemo) ?? textoDemo) : "";
     descripcion.textContent = traducido;
     descripcion.hidden = traducido === "";
 
@@ -250,6 +326,17 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
   actualizar();
 
   return { actualizar };
+}
+
+/** Un grupo del pie: rúbrica en versalitas y una fila de controles. */
+function grupo(titulo: string, contenido: HTMLElement): HTMLElement {
+  const seccion = document.createElement("section");
+  seccion.className = "grupo-pie";
+  const rotulo = document.createElement("h3");
+  rotulo.className = "rotulo";
+  rotulo.textContent = titulo;
+  seccion.append(rotulo, contenido);
+  return seccion;
 }
 
 function boton(texto: string, titulo: string): HTMLButtonElement {
