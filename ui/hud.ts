@@ -15,6 +15,27 @@ import { ponerTema } from "./tokens";
 
 const NOMBRE_FORMA: Record<Forma, string> = { disc: "Disco", rect: "Rectángulo", sphere: "Esfera" };
 
+/** Iconos de los controles (glifos del sistema, sin fuentes extra). */
+const ICONO = {
+  play: "▶",
+  pausa: "⏸",
+  atras: "◀",
+  adelante: "▶",
+  sol: "☀",
+  luna: "☾",
+  rejilla: "▦",
+  sombra: "◐",
+  domo: "⌂",
+  domoPersonal: "◍",
+  estrellas: "★",
+  disco: "◉",
+  rectangulo: "▭",
+  esfera: "●",
+  explorar: "⌖",
+  velocidad: "⏩",
+  capas: "▤",
+} as const;
+
 interface Capa {
   clave: keyof Estado;
   etiqueta: string;
@@ -108,10 +129,10 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
   botonCarta.addEventListener("click", () => opciones.alAbrirCarta?.());
   const reproduccion = document.createElement("div");
   reproduccion.className = "grupo";
-  const botonAtras = boton("−1 día", "Un día antes (flecha izquierda)");
-  const botonPlay = boton("Reproducir", "Reproducir o pausar (espacio)");
+  const botonAtras = boton(ICONO.atras + " −1 día", "Un día antes (flecha izquierda)");
+  const botonPlay = boton(ICONO.play + " Reproducir", "Reproducir o pausar (espacio)");
   botonPlay.classList.add("principal");
-  const botonAdelante = boton("+1 día", "Un día después (flecha derecha)");
+  const botonAdelante = boton("+1 día " + ICONO.adelante, "Un día después (flecha derecha)");
   reproduccion.append(botonAtras, botonPlay, botonAdelante);
 
   const reloj = document.createElement("div");
@@ -142,7 +163,7 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
   lineaTiempo.className = "linea-tiempo";
   const etiquetaVelocidad = document.createElement("span");
   etiquetaVelocidad.className = "rotulo";
-  etiquetaVelocidad.textContent = "Velocidad";
+  etiquetaVelocidad.textContent = ICONO.velocidad + " Velocidad";
   lineaTiempo.append(etiquetaVelocidad);
   const botonesVelocidad: HTMLButtonElement[] = [];
   let velocidad = 0;
@@ -163,6 +184,23 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
   });
   lineaTiempo.append(botonHoy);
 
+  // Línea de tiempo del día: 0-24 h del día que se está viendo.
+  const linea = document.createElement("input");
+  linea.type = "range";
+  linea.min = "0";
+  linea.max = "1439";
+  linea.step = "1";
+  linea.className = "linea-dia";
+  linea.setAttribute("aria-label", "Hora del día");
+  const horaSalida = document.createElement("output");
+  horaSalida.className = "hora-dia";
+  linea.addEventListener("input", () => {
+    const minutos = Number(linea.value);
+    estado.DateTime = Math.floor(estado.DateTime) + minutos / 1440;
+    estado.update();
+  });
+  lineaTiempo.append(linea, horaSalida);
+
   const grupos = document.createElement("div");
   grupos.className = "grupos";
 
@@ -170,7 +208,7 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
   const cuerpoCapas = document.createElement("div");
   const cuerpoAstros = document.createElement("div");
   for (const capa of CAPAS) {
-    const b = boton(capa.etiqueta, capa.titulo);
+    const b = boton(iconoCapa(capa.clave) + " " + capa.etiqueta, capa.titulo);
     b.setAttribute("aria-pressed", String(Boolean(estado[capa.clave])));
     b.addEventListener("click", () => {
       (estado[capa.clave] as unknown as boolean) = !(estado[capa.clave] as unknown as boolean);
@@ -196,9 +234,9 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
   cuerpoVista.append(botonAlejar, zoomValor, botonAcercar);
 
   const cuerpoApp = document.createElement("div");
-  const botonForma = boton("Disco", "Cambia entre disco, rectángulo y esfera");
+  const botonForma = boton(ICONO.disco + " Disco", "Cambia entre disco, rectángulo y esfera");
   botonForma.className = "forma";
-  const botonPaseo = boton("Explorar", "Primera persona: andar por la superficie");
+  const botonPaseo = boton(ICONO.explorar + " Explorar", "Primera persona: andar por la superficie");
   const botonTema = boton("◐", "Cambiar entre tema claro y oscuro");
   botonTema.className = "tema";
   // En móvil el botón Carta vive en el pie: en la barra no cabe con el reloj.
@@ -276,7 +314,7 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
 
   const pintarPlay = () => {
     const jugando = temporizador !== null;
-    botonPlay.textContent = jugando ? "Pausar" : "Reproducir";
+    botonPlay.textContent = jugando ? ICONO.pausa + " Pausar" : ICONO.play + " Reproducir";
     botonPlay.setAttribute("aria-pressed", String(jugando));
     for (const b of botonesDemo) b.classList.toggle("atenuada", jugando);
   };
@@ -314,7 +352,12 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
     const valor = `${p.year}-${dd(p.month)}-${dd(p.day)}T${dd(p.hour)}:${dd(p.minute)}`;
     if (relojEntrada.value !== valor) relojEntrada.value = valor;
 
-    botonForma.textContent = NOMBRE_FORMA[estado.WorldShape];
+    // La línea del día sigue a la fecha (también cuando la mueve un demo).
+    const minutos = p.hour * 60 + p.minute;
+    if (document.activeElement !== linea) linea.value = String(minutos);
+    horaSalida.textContent = `${dd(p.hour)}:${dd(p.minute)}`;
+
+    botonForma.textContent = iconoForma(estado.WorldShape) + " " + NOMBRE_FORMA[estado.WorldShape];
     zoomValor.textContent = `${estado.Zoom.toFixed(1)}×`;
     pintarPlay();
     pintarVelocidad();
@@ -359,6 +402,29 @@ function grupo(titulo: string, contenido: HTMLElement): HTMLElement {
   return seccion;
 }
 
+function iconoCapa(clave: keyof Estado): string {
+  switch (clave) {
+    case "ShowFeGrid":
+      return ICONO.rejilla;
+    case "ShowShadow":
+      return ICONO.sombra;
+    case "ShowDomeGrid":
+      return ICONO.domo;
+    case "ShowSphere":
+      return ICONO.domoPersonal;
+    case "ShowStars":
+      return ICONO.estrellas;
+    case "ShowSun":
+      return ICONO.sol;
+    default:
+      return ICONO.luna;
+  }
+}
+
+function iconoForma(forma: Forma): string {
+  return forma === "rect" ? ICONO.rectangulo : forma === "sphere" ? ICONO.esfera : ICONO.disco;
+}
+
 function boton(texto: string, titulo: string): HTMLButtonElement {
   const b = document.createElement("button");
   b.type = "button";
@@ -373,3 +439,4 @@ function iluminacion(luna: [number, number, number], sol: [number, number, numbe
   const producto = (luna[0] * sol[0] + luna[1] * sol[1] + luna[2] * sol[2]) / (norma(luna) * norma(sol));
   return Math.min(Math.max((1 - producto) / 2, 0), 1);
 }
+

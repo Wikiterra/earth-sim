@@ -37,7 +37,7 @@ import { construirGeometria, crearMaterial, crearCostado } from "./superficie";
 
 /** Grados girados al arrastrar el ancho completo de la ventana (web: MouseViewRotationIncrement). */
 const ROTATE_DEG = 200;
-const WHEEL_ZOOM = 1.1;
+const WHEEL_ZOOM = 1.15;
 
 interface Uniformes {
   mapa: { value: Texture | null };
