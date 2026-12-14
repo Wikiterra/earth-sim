@@ -25,9 +25,25 @@ pnpm bench        # medidas de rendimiento en Chromium
 |---|---|
 | Núcleo (`core/`) | física, fechas, efemérides, astronomía del modelo, tres formas y caminante, con el oráculo en verde |
 | Mundo (`world/`) | esfera/disco/rectángulo con textura equirectangular, terminador suave, halo atmosférico, rejilla, domos, estrellas, sol y luna |
+| Disc Earth | domo general y **cúpula inferior (infierno)** con el toro electromagnético animado; el domo es azimutal y está centrado en el polo norte |
+| Profundidad | los mundos planos tienen **canto** (pared vertical de 350 km), no son una hoja de papel; las estrellas solo se dibujan en el hemisferio superior |
 | Primera persona | suelo con luz direccional real, sombras PCF y gnomon; WASD, Q/E y arrastre |
 | Interfaz (`ui/`) | HUD con fecha UTC editable, reproducción, forma, capas, lectura de sol/luna y temas claro/oscuro con contraste AA comprobado |
-| Carta natal | pendiente (corte 5), con las efemérides por partes |
+| Demos | Las seis de Godot (Intro, Eclipses, Equinox, DayNight, Poles, Stars) con su reproductor y textos del CSV |
+| Carta natal | Rueda, posiciones, aspectos, elementos y gematría; 48 precargados y perfiles propios; **viaja a la fecha del nacimiento** y restaura al salir; efemérides por partes (solo el año necesario) |
+
+## Carta natal
+
+El botón **Carta** abre el panel. Al elegir un precargado o calcular un perfil, la
+simulación se va al día y la hora del nacimiento y el observador al lugar; **Salir
+y volver** restaura la fecha y el lugar anteriores. Cualquier cambio de fecha
+(reproducir, ±1 día, calendario) sale del modo Carta y manda la fecha nueva,
+igual que en Godot.
+
+Las efemérides no se descargan enteras: `tools/shard-ephemeris.mjs` trocea
+`data/ephemeris.bin` en `public/efemerides/<cuerpo>/<año>.bin` (3-14 KB por
+fichero) y el navegador pide solo el año de la carta. El binario completo sigue
+siendo el oráculo de las pruebas.
 
 ## Qué se mantiene del oráculo
 

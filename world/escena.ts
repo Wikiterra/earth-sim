@@ -27,11 +27,13 @@ import {
   crearEstrellas,
   crearLuminaria,
   crearRejilla,
+  crearToro,
+  crearAtmosferaDisco,
 } from "./cielo";
 import { Paseo } from "./paseo";
 import { ASCENT_MPS, MAX_ALTITUDE_M, RUN_MPS, WALK_MPS, paso } from "../core/caminante";
 import { aRadianes, aThree, UNIDADES_POR_KM, vistaOrbital, zoomEfectivo } from "./espacio";
-import { construirGeometria, crearMaterial } from "./superficie";
+import { construirGeometria, crearMaterial, crearCostado } from "./superficie";
 
 /** Grados girados al arrastrar el ancho completo de la ventana (web: MouseViewRotationIncrement). */
 const ROTATE_DEG = 200;
@@ -62,6 +64,12 @@ export class Escena {
   private domoPersonal: ReturnType<typeof crearDomo> | null = null;
   private estrellas: ReturnType<typeof crearEstrellas> | null = null;
   private atmosfera: Mesh | null = null;
+  private costado: Mesh | null = null;
+  private infierno: ReturnType<typeof crearDomo> | null = null;
+  private toro: Mesh | null = null;
+  private haloDisco: Mesh | null = null;
+  /** Grosor del terreno de los mundos planos, en km. */
+  private readonly grosorKm = 350;
   private readonly sol: Points = crearLuminaria("sun");
   private readonly luna: Points = crearLuminaria("moon");
   private mapa: Texture | null = null;
@@ -132,6 +140,19 @@ export class Escena {
       this.atmosfera.geometry.dispose();
       this.atmosfera = null;
     }
+    if (this.costado) {
+      this.grupoSuperficie.remove(this.costado);
+      this.costado.geometry.dispose();
+      this.costado = null;
+    }
+    for (const objeto of [this.infierno, this.toro, this.haloDisco]) {
+      if (!objeto) continue;
+      this.grupoCielo.remove(objeto);
+      objeto.geometry.dispose();
+    }
+    this.infierno = null;
+    this.toro = null;
+    this.haloDisco = null;
 
     const material = crearMaterial(this.mapa);
     this.uniformes = material.uniforms as unknown as Uniformes;
@@ -149,6 +170,21 @@ export class Escena {
     if (forma === "sphere") {
       this.atmosfera = crearAtmosfera(RADIUS_FE);
       this.grupoCielo.add(this.atmosfera);
+    }
+
+    // Grosor del terreno: sin él los mundos planos son una hoja de papel.
+    this.costado = crearCostado(forma, RADIUS_FE, this.grosorKm);
+    if (this.costado) this.grupoSuperficie.add(this.costado);
+
+    if (forma === "disc") {
+      // Dos cúpulas: la del cielo (arriba) y la inferior, el "infierno".
+      this.infierno = crearDomo("#ff7a4d", 0.16);
+      this.grupoCielo.add(this.infierno);
+      // Toro electromagnético y halo atmosférico del borde.
+      this.toro = crearToro(RADIUS_FE * 1.012, 55);
+      this.toro.position.y = 0.06;
+      this.haloDisco = crearAtmosferaDisco(RADIUS_FE);
+      this.grupoCielo.add(this.toro, this.haloDisco);
     }
 
     this.formaActual = forma;
@@ -191,10 +227,24 @@ export class Escena {
 
     if (this.rejilla) this.rejilla.visible = e.ShowFeGrid;
     if (this.domo) {
-      this.domo.visible = e.ShowDomeGrid;
+      // Una sola cúpula general, y solo para el disco: en el globo no hay domo
+      // y en el rectángulo el cielo es el plano de arriba.
+      this.domo.visible = e.ShowDomeGrid && e.WorldShape === "disc";
       const radio = e.DomeSize * RADIUS_FE * UNIDADES_POR_KM;
       const altura = e.DomeHeight * UNIDADES_POR_KM;
       this.domo.scale.set(radio, altura, radio);
+    }
+    if (this.infierno) {
+      const radio = e.DomeSize * RADIUS_FE * UNIDADES_POR_KM;
+      const altura = e.DomeHeight * UNIDADES_POR_KM;
+      this.infierno.visible = e.ShowDomeGrid && e.WorldShape === "disc";
+      this.infierno.scale.set(radio, -altura, radio);
+    }
+    if (this.haloDisco) this.haloDisco.visible = e.WorldShape === "disc";
+    if (this.toro) {
+      this.toro.visible = e.WorldShape === "disc";
+      const radio = e.DomeSize * RADIUS_FE * UNIDADES_POR_KM;
+      this.toro.scale.setScalar(radio / (RADIUS_FE * UNIDADES_POR_KM));
     }
 
     if (e.ShowSphere) {
@@ -308,11 +358,16 @@ export class Escena {
       ultimoY = ev.clientY;
       this.estado.update();
     });
-    lienzo.addEventListener(
+
+    // Rueda en toda la ventana: con el puntero sobre el HUD o la lectura
+    // también hace zoom, salvo dentro de un control o del panel de la carta.
+    window.addEventListener(
       "wheel",
       (ev) => {
-        ev.preventDefault();
+        const objetivo = ev.target as HTMLElement | null;
+        if (objetivo?.closest("input, select, textarea, .panel-carta")) return;
         if (this.estado.WalkMode) return;
+        ev.preventDefault();
         this.estado.Zoom *= ev.deltaY < 0 ? WHEEL_ZOOM : 1 / WHEEL_ZOOM;
         this.estado.update();
       },
@@ -341,6 +396,12 @@ export class Escena {
       this.renderer.render(this.paseo.escena, this.paseo.camara);
     } else {
       this.renderer.render(this.escena, this.camara);
+    }
+
+    if (this.toro && this.toro.visible) {
+      this.toro.rotation.z += dt * 0.12;
+      const material = this.toro.material as unknown as { opacity: number };
+      material.opacity = 0.55 + 0.2 * Math.sin(ahora * 0.002);
     }
 
     if (!this.primerFotograma) {
@@ -387,3 +448,4 @@ export class Escena {
     this.renderer.domElement.remove();
   }
 }
+

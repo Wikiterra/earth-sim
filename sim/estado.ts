@@ -76,7 +76,7 @@ export class Estado {
   WorldShape: Forma = "disc";
   ShowFeGrid = true;
   ShowShadow = true;
-  ShowDomeGrid = false;
+  ShowDomeGrid = true;
   ShowSun = true;
   ShowMoon = true;
   ShowSunTrack = false;
@@ -193,3 +193,4 @@ export class Estado {
     return this.WorldShape;
   }
 }
+

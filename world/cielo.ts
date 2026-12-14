@@ -24,6 +24,7 @@ import {
   SRGBColorSpace,
   Vector3,
 } from "three";
+import { TorusGeometry, RingGeometry, MeshBasicMaterial } from "three";
 import { latLngToScene, type Forma } from "../core/geometria-mundo";
 import { aThree, UNIDADES_POR_KM } from "./espacio";
 
@@ -48,6 +49,10 @@ export async function cargarMapa(url = "earth_map.svg", ancho = 2048): Promise<T
   const textura = new CanvasTexture(lienzo);
   textura.colorSpace = SRGBColorSpace;
   textura.anisotropy = 4;
+  // v = 0 es el norte en la malla y en el shader (lat = (0.5 - v)·π): la textura
+  // tiene que entrar sin el volteo vertical por defecto de three, o el mapa sale
+  // boca abajo (Antártida arriba).
+  textura.flipY = false;
   return textura;
 }
 
@@ -95,6 +100,9 @@ export function crearRejilla(forma: Forma, radio: number, paso = 15): LineSegmen
  * Cúpula de alambre: meridianos cada 30° y anillos de altura. Se dibuja con
  * líneas y no con `WireframeGeometry` porque en el polo convergen cientos de
  * triángulos y se ve una mancha blanca.
+ *
+ * La geometría es unitaria (radio 1, altura 1) y se escala al colocarla; con
+ * `escalaY` negativa sirve de cúpula inferior (el "infierno" del disco).
  */
 export function crearDomo(color = "#7c93b8", opacidad = 0.18): LineSegments {
   const puntos: number[] = [];
@@ -171,17 +179,52 @@ export function crearAtmosfera(radioKm: number): Mesh {
   return new Mesh(geometria, material);
 }
 
-/** Estrellas: nubes de puntos sobre una esfera lejana, con tamaño en pantalla. */
+/**
+ * Toro electromagnético que rodea el disco. Se anima en el bucle (giro y pulso).
+ */
+export function crearToro(radioKm: number, gruesoKm: number, color = "#59d7ff"): Mesh {
+  const geometria = new TorusGeometry(radioKm * UNIDADES_POR_KM, Math.max(gruesoKm * UNIDADES_POR_KM, 0.02), 10, 128);
+  const material = new MeshBasicMaterial({
+    color: new Color(color),
+    transparent: true,
+    opacity: 0.75,
+    blending: AdditiveBlending,
+    depthWrite: false,
+  });
+  const toro = new Mesh(geometria, material);
+  toro.rotation.x = Math.PI / 2;
+  toro.renderOrder = 5;
+  return toro;
+}
+
+/** Halo atmosférico del borde del disco: un anillo suave sobre la superficie. */
+export function crearAtmosferaDisco(radioKm: number): Mesh {
+  const geometria = new RingGeometry(radioKm * UNIDADES_POR_KM * 0.985, radioKm * UNIDADES_POR_KM * 1.02, 128, 1);
+  const material = new MeshBasicMaterial({
+    color: new Color("#9ecbff"),
+    transparent: true,
+    opacity: 0.12,
+    blending: AdditiveBlending,
+    side: 2,
+    depthWrite: false,
+  });
+  const anillo = new Mesh(geometria, material);
+  anillo.rotation.x = -Math.PI / 2;
+  anillo.position.y = 0.01;
+  return anillo;
+}
+
+/** Estrellas: solo el hemisferio superior (el cielo que se ve desde el suelo). */
 export function crearEstrellas(radioUnidades = 60, cuantas = 1800): Points {
   const posiciones = new Float32Array(cuantas * 3);
   for (let i = 0; i < cuantas; i += 1) {
-    // Distribución uniforme sobre la esfera.
-    const z = Math.random() * 2 - 1;
+    // Distribución uniforme sobre la esfera, recortada al hemisferio de arriba.
+    const z = Math.random();
     const phi = Math.random() * Math.PI * 2;
     const r = Math.sqrt(Math.max(0, 1 - z * z));
     posiciones[i * 3] = radioUnidades * r * Math.cos(phi);
-    posiciones[i * 3 + 1] = radioUnidades * r * Math.sin(phi);
-    posiciones[i * 3 + 2] = radioUnidades * z;
+    posiciones[i * 3 + 1] = radioUnidades * z;
+    posiciones[i * 3 + 2] = radioUnidades * r * Math.sin(phi);
   }
   const geometria = new BufferGeometry();
   geometria.setAttribute("position", new Float32BufferAttribute(posiciones, 3));
@@ -246,3 +289,4 @@ export function colocarLuminaria(objeto: { position: Vector3 } | undefined, posi
   if (v.length() < alturaMinima) v.setLength(alturaMinima);
   objeto.position.copy(v);
 }
+

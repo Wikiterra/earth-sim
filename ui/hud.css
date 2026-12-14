@@ -21,6 +21,15 @@ body {
   inset: 0;
 }
 
+/* Viñeta: cierra los bordes de la escena sin posproceso (y sin coste de GPU). */
+#lienzo::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 45%, transparent 52%, rgb(0 0 0 / 38%) 100%);
+}
+
 #hud {
   position: fixed;
   inset: 0;

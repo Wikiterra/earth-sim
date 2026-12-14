@@ -9,13 +9,22 @@
  * rectángulo la malla comparte normal por cara y una luz no daría el terminador.
  */
 
-import type { Texture} from "three";
-import { BufferGeometry, Float32BufferAttribute, RepeatWrapping, ShaderMaterial, Vector3 } from "three";
+import type { Texture } from "three";
+import {
+  BufferGeometry,
+  Color,
+  Float32BufferAttribute,
+  Mesh,
+  MeshBasicMaterial,
+  RepeatWrapping,
+  ShaderMaterial,
+  Vector3,
+} from "three";
 import { GRID_LAT, GRID_LNG, meshNode, type Forma } from "../core/geometria-mundo";
 import { aThree } from "./espacio";
 
 /** Albedo que queda en la cara nocturna: casi negro, lo justo para ver el continente. */
-export const NIGHT_ALBEDO = 0.035;
+export const NIGHT_ALBEDO = 0.07;
 /** Relleno de la luna sobre la cara nocturna que mira hacia ella. */
 export const MOON_ALBEDO = 0.1;
 
@@ -129,3 +138,49 @@ export function crearMaterial(mapa: Texture | null): ShaderMaterial {
 export function crearSuperficie(forma: Forma, radio: number, mapa: Texture | null): Superficie {
   return { geometria: construirGeometria(forma, radio), material: crearMaterial(mapa) };
 }
+
+/**
+ * Canto del terreno: el grosor del disco y del rectángulo. Sin él, vistos de
+ * canto, los mundos planos son una hoja de papel sin profundidad. La esfera no
+ * lo necesita (se ve como un globo macizo).
+ */
+export function crearCostado(forma: Forma, radioKm: number, grosorKm: number): Mesh | null {
+  if (forma === "sphere") return null;
+  const material = new MeshBasicMaterial({ color: new Color("#241f18"), side: 2 });
+  const R = radioKm * 0.001;
+  const g = grosorKm * 0.001;
+  const posiciones: number[] = [];
+  const indices: number[] = [];
+
+  // Pared vertical por el borde: quads de (0) a (-g). Sin tapa superior, para
+  // no pelear en profundidad con la superficie del mapa (que está en y = 0).
+  const borde: Array<[number, number]> = [];
+  if (forma === "disc") {
+    for (let i = 0; i <= 128; i += 1) {
+      const a = (i / 128) * Math.PI * 2;
+      borde.push([R * Math.cos(a), R * Math.sin(a)]);
+    }
+  } else {
+    // x en [-R/2, R/2], z en [-R, R]: cuatro esquinas, recorridas en orden.
+    const x = R / 2;
+    borde.push([-x, -R], [x, -R], [x, R], [-x, R], [-x, -R]);
+  }
+
+  for (let i = 0; i < borde.length; i += 1) {
+    const [x, z] = borde[i]!;
+    posiciones.push(x, 0, z, x, -g, z);
+    if (i > 0) {
+      const base = i * 2;
+      indices.push(base - 2, base - 1, base, base, base - 1, base + 1);
+    }
+  }
+
+  const geometria = new BufferGeometry();
+  geometria.setAttribute("position", new Float32BufferAttribute(posiciones, 3));
+  geometria.setIndex(indices);
+  geometria.computeVertexNormals();
+  const malla = new Mesh(geometria, material);
+  malla.position.y = -0.001;
+  return malla;
+}
+
