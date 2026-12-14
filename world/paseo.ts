@@ -5,22 +5,28 @@
  * 1 unidad son 1000 km y aquí 1 unidad es 1 m, así que no pueden compartir
  * cámara ni plano lejano.
  *
+ * El suelo es un plano grande con una textura procedural que **se desplaza con
+ * el caminante** (offset de la textura), y hay piedras/matas ancladas al mundo
+ * en una rejilla que rodea a la cámara: así andar se ve, que es lo que fallaba
+ * cuando la cámara se quedaba quieta sobre un plano infinito e idéntico.
+ *
  * El Sol es una luz direccional de verdad (`DirectionalLight`) con sombras
- * suaves PCF: el gnomon proyecta su sombra y el suelo recibe la penumbra. La
- * luna es la luz secundaria, con la fracción iluminada de su fase. El suelo es
- * un plano grande con textura procedural y recibe la luz; el agua se distingue
- * consultando el mapa en el punto del observador.
+ * suaves PCF: el gnomon proyecta su sombra y el suelo recibe la penumbra.
  */
 
 import {
   AmbientLight,
   BackSide,
   BoxGeometry,
+  CapsuleGeometry,
   CanvasTexture,
   Color,
   DirectionalLight,
   Fog,
   HemisphereLight,
+  IcosahedronGeometry,
+  InstancedMesh,
+  Matrix4,
   Mesh,
   MeshStandardMaterial,
   PCFSoftShadowMap,
@@ -40,7 +46,17 @@ import { RADIUS_FE, moonLitFraction } from "../core/astro";
 import type { Estado } from "../sim/estado";
 import { crearLuminaria, esAguaEn } from "./cielo";
 
-const RADIO_TIERRA_M = 6371000;
+const M_POR_GRADO = 111_320;
+/** Lado del azulejo de suelo, en metros: el offset de la textura es distancia / lado. */
+const AZULEJO_M = 18;
+/** Lado de la celda de props, en metros. */
+const CELDA_M = 26;
+/** Radio de celdas de props alrededor de la cámara. */
+const RADIO_CELDAS = 7;
+/** Distancia y altura de la cámara en tercera persona, en metros. */
+const CAMARA_DISTANCIA = 8;
+const CAMARA_ALTURA = 2.5;
+
 const clamp = (x: number, min: number, max: number) => Math.min(Math.max(x, min), max);
 
 /** Base tangente en el observador, en coordenadas del modelo (km, z arriba). */
@@ -91,12 +107,17 @@ void main() {
   float h = clamp(d.y, 0.0, 1.0);
   vec3 color = mix(colorHorizonte, colorCenit, pow(h, 0.55));
   float haciaSol = max(dot(d, normalize(solDir)), 0.0);
-  // Halo del sol: la atmósfera, no un foco. Dos lóbulos, uno ancho y otro fino.
   color += solColor * pow(haciaSol, 16.0) * 0.6;
   color += solColor * pow(haciaSol, 3.0) * 0.09;
   gl_FragColor = vec4(color, 1.0);
 }
 `;
+
+/** Hash determinista [0,1) para colocar props iguales en cada carga. */
+function hash2(x: number, y: number): number {
+  const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+  return n - Math.floor(n);
+}
 
 /** Textura de hierba/tierra procedural: manchas y motas, sin depender de assets. */
 function texturaSuelo(): CanvasTexture {
@@ -125,7 +146,6 @@ function texturaSuelo(): CanvasTexture {
   textura.colorSpace = SRGBColorSpace;
   textura.wrapS = RepeatWrapping;
   textura.wrapT = RepeatWrapping;
-  textura.repeat.set(900, 900);
   return textura;
 }
 
@@ -138,18 +158,29 @@ export class Paseo {
   private readonly hemisferio = new HemisphereLight(0x9fc3ff, 0x2b2a22, 0.55);
   private readonly suelo: Mesh;
   private readonly materialSuelo: MeshStandardMaterial;
+  private readonly textura: CanvasTexture;
   private readonly gnomon: Mesh;
+  private readonly avatar: Mesh;
   private readonly cielo: Mesh;
   private readonly solDisco: Points = crearLuminaria("sun", 16);
   private readonly lunaDisco: Points = crearLuminaria("moon", 12);
+  private readonly props: InstancedMesh;
+  private readonly matriz = new Matrix4();
+
+  /** Tercera persona (muñeco) o primera; se alterna con la V. */
+  private terceraPersona = true;
+  /** Metros andados desde que se entró: x = este, z = sur. */
+  private desplazamiento = { x: 0, z: 0 };
+  private ultimoLat: number | null = null;
+  private ultimoLng: number | null = null;
+  private celdaX = Number.NaN;
+  private celdaZ = Number.NaN;
 
   constructor(
     private readonly estado: Estado,
     private readonly renderer: WebGLRenderer,
   ) {
-    // Cielo nocturno de fondo por si la cámara mira fuera de la cúpula.
     this.escena.background = new Color("#0a1020");
-    // La niebla funde el suelo con el horizonte: sin ella el plano acaba en raya.
     this.escena.fog = new Fog(new Color("#a8c4e0"), 350, 2600);
 
     this.sol.castShadow = true;
@@ -164,18 +195,42 @@ export class Paseo {
     this.sol.shadow.radius = 4;
     this.escena.add(this.sol, this.sol.target, this.luna, this.luna.target, this.ambiental, this.hemisferio);
 
-    this.materialSuelo = new MeshStandardMaterial({
-      map: texturaSuelo(),
-      color: 0xffffff,
-      roughness: 0.96,
-      metalness: 0,
-    });
+    // Suelo: la textura se repite y su offset avanza con el caminante, así que
+    // andar se ve aunque la cámara se quede en el origen.
+    this.textura = texturaSuelo();
+    this.textura.repeat.set(9000 / AZULEJO_M, 9000 / AZULEJO_M);
+    this.materialSuelo = new MeshStandardMaterial({ map: this.textura, roughness: 0.96, metalness: 0 });
     this.suelo = new Mesh(new PlaneGeometry(9000, 9000, 1, 1), this.materialSuelo);
     this.suelo.rotation.x = -Math.PI / 2;
     this.suelo.receiveShadow = true;
     this.escena.add(this.suelo);
 
-    // Gnomon: 2 m de palo a 5 m al norte; su sombra es la prueba de la luz real.
+    // Props anclados al mundo: piedras y matas en una rejilla que se recoloca
+    // alrededor de la cámara (el equivalente a los edificios de un mapa).
+    const lado = RADIO_CELDAS * 2 + 1;
+    const geometria = new IcosahedronGeometry(0.9, 0);
+    const material = new MeshStandardMaterial({ color: 0x6f7a5a, roughness: 1 });
+    this.props = new InstancedMesh(geometria, material, lado * lado);
+    this.props.castShadow = true;
+    this.props.receiveShadow = true;
+    this.props.frustumCulled = false;
+    this.escena.add(this.props);
+
+    // Personaje: una figura sencilla que camina por la superficie (tercera
+    // persona, como el muñeco de un mapa). La cámara va detrás.
+    this.avatar = new Mesh(
+      new CapsuleGeometry(0.34, 1.05, 4, 10),
+      new MeshStandardMaterial({ color: 0xf0f3f8, roughness: 0.6 }),
+    );
+    this.avatar.position.set(0, 0.95, 0);
+    this.avatar.castShadow = true;
+    this.escena.add(this.avatar);
+    // Cabeza y manos, para que se lea como una figura y no como un pilar.
+    const cabeza = new Mesh(new SphereGeometry(0.23, 16, 12), new MeshStandardMaterial({ color: 0xf3d9c4, roughness: 0.7 }));
+    cabeza.position.set(0, 1.02, 0);
+    cabeza.castShadow = true;
+    this.avatar.add(cabeza);
+
     this.gnomon = new Mesh(new BoxGeometry(0.07, 2, 0.07), new MeshStandardMaterial({ color: 0xd9d4c8, roughness: 0.9 }));
     this.gnomon.position.set(0, 1, -5);
     this.gnomon.castShadow = true;
@@ -208,8 +263,71 @@ export class Paseo {
     return clamp(this.estado.WalkAltitude, 1.7, 500);
   }
 
+  /** Acumula los metros andados desde el último estado y recoloca el mundo. */
+  private avanzarMundo(): void {
+    const e = this.estado;
+    if (this.ultimoLat === null || this.ultimoLng === null) {
+      this.ultimoLat = e.ObserverLat;
+      this.ultimoLng = e.ObserverLong;
+      return;
+    }
+    const dLat = e.ObserverLat - this.ultimoLat;
+    const dLng = e.ObserverLong - this.ultimoLng;
+    if (dLat === 0 && dLng === 0) return;
+    this.ultimoLat = e.ObserverLat;
+    this.ultimoLng = e.ObserverLong;
+
+    const norte = dLat * M_POR_GRADO;
+    const este = dLng * M_POR_GRADO * Math.cos((e.ObserverLat * Math.PI) / 180);
+    this.desplazamiento.x += este;
+    this.desplazamiento.z -= norte;
+
+    // El suelo se queda quieto y la textura se desplaza: es lo que se ve al andar.
+    this.textura.offset.set(this.desplazamiento.x / AZULEJO_M, this.desplazamiento.z / AZULEJO_M);
+    this.recolocarProps();
+  }
+
+  /** Coloca los props en una rejilla anclada al mundo alrededor de la cámara. */
+  private recolocarProps(): void {
+    const celdaX = Math.floor(this.desplazamiento.x / CELDA_M);
+    const celdaZ = Math.floor(this.desplazamiento.z / CELDA_M);
+    if (celdaX === this.celdaX && celdaZ === this.celdaZ) return;
+    this.celdaX = celdaX;
+    this.celdaZ = celdaZ;
+
+    let i = 0;
+    for (let dz = -RADIO_CELDAS; dz <= RADIO_CELDAS; dz += 1) {
+      for (let dx = -RADIO_CELDAS; dx <= RADIO_CELDAS; dx += 1) {
+        const cx = celdaX + dx;
+        const cz = celdaZ + dz;
+        const r1 = hash2(cx, cz);
+        const r2 = hash2(cx + 11, cz + 7);
+        const r3 = hash2(cx + 3, cz + 19);
+        // Sin props en la celda central: el gnomon y el caminante mandan.
+        if (dx === 0 && dz === 0) {
+          this.matriz.makeScale(0, 0, 0);
+          this.matriz.setPosition(0, -100, 0);
+          this.props.setMatrixAt(i, this.matriz);
+          i += 1;
+          continue;
+        }
+        const x = (cx + 0.15 + r1 * 0.7) * CELDA_M - this.desplazamiento.x;
+        const z = (cz + 0.15 + r2 * 0.7) * CELDA_M - this.desplazamiento.z;
+        const escala = 0.4 + r3 * 0.9;
+        this.matriz.makeRotationY(r1 * Math.PI * 2);
+        this.matriz.scale(new Vector3(escala, escala * (0.6 + r2 * 0.8), escala));
+        this.matriz.setPosition(x, 0.1, z);
+        this.props.setMatrixAt(i, this.matriz);
+        i += 1;
+      }
+    }
+    this.props.instanceMatrix.needsUpdate = true;
+  }
+
   actualizar(): void {
     const e = this.estado;
+    this.avanzarMundo();
+
     const base = baseTangente(e.WorldShape, e.ObserverLat, e.ObserverLong);
     const solAng = e.derived.SunAnglesGlobe as { azimuth: number; elevation: number };
     const lunaAng = e.derived.MoonAnglesGlobe as { azimuth: number; elevation: number };
@@ -234,7 +352,6 @@ export class Paseo {
     this.hemisferio.intensity = 0.3 + solArriba * 0.45;
     this.ambiental.intensity = 0.1 + (1 - solArriba) * 0.15 * iluminada;
 
-    // Agua o tierra bajo el observador, del mapa equirectangular.
     const agua = esAguaEn(e.ObserverLat, e.ObserverLong);
     this.materialSuelo.color.set(agua ? "#4a7fae" : "#ffffff");
     this.materialSuelo.roughness = agua ? 0.25 : 0.96;
@@ -249,7 +366,6 @@ export class Paseo {
     cielo.uniforms.colorCenit!.value = new Color().lerpColors(new Color("#040814"), new Color("#2a63a8"), 0.08 + solArriba * 0.92);
     cielo.uniforms.solColor!.value = new Color("#ffcf8f");
 
-    // La niebla del suelo sigue el color del horizonte del cielo.
     const niebla = this.escena.fog;
     if (niebla instanceof Fog) niebla.color.copy(cielo.uniforms.colorHorizonte!.value as Color);
 
@@ -258,13 +374,34 @@ export class Paseo {
     this.lunaDisco.visible = e.ShowMoon && lunaAng.elevation > -2;
     this.lunaDisco.position.copy(haciaLuna.clone().multiplyScalar(9000));
 
-    this.camara.position.set(0, this.alturaOjo(), 0);
     const h = (e.WalkHeading * Math.PI) / 180;
     const p = (e.WalkPitch * Math.PI) / 180;
-    // Rumbo 0 = norte (−z), 90 = este (+x).
-    const objetivo = new Vector3(Math.sin(h) * Math.cos(p), Math.sin(p), -Math.cos(h) * Math.cos(p));
-    this.camara.up.set(0, 1, 0);
-    this.camara.lookAt(this.camara.position.clone().add(objetivo));
+    if (this.terceraPersona) {
+      // Cámara detrás del personaje: rumbo 0 = norte (−z), 90 = este (+x).
+      const distancia = CAMARA_DISTANCIA * Math.cos(p);
+      this.camara.position.set(
+        Math.sin(h + Math.PI) * distancia,
+        CAMARA_ALTURA + CAMARA_DISTANCIA * Math.sin(p),
+        -Math.cos(h + Math.PI) * distancia,
+      );
+      this.camara.up.set(0, 1, 0);
+      this.camara.lookAt(0, 1.9, 0);
+      this.avatar.rotation.y = -h;
+      this.avatar.visible = true;
+    } else {
+      this.camara.position.set(0, this.alturaOjo(), 0);
+      const objetivo = new Vector3(Math.sin(h) * Math.cos(p), Math.sin(p), -Math.cos(h) * Math.cos(p));
+      this.camara.up.set(0, 1, 0);
+      this.camara.lookAt(this.camara.position.clone().add(objetivo));
+      this.avatar.visible = false;
+    }
+
+    // El gnomon está clavado en el mundo: al andar hay que dejarlo atrás.
+    this.gnomon.position.set(1.6 - this.desplazamiento.x, 1, -5 - this.desplazamiento.z);
+    this.gnomon.visible = true;
+
+    // Los props se colocan también sin haberse movido todavía.
+    if (Number.isNaN(this.celdaX)) this.recolocarProps();
   }
 
   redimensionar(ancho: number, alto: number): void {
@@ -280,9 +417,5 @@ export class Paseo {
       conGeometria.material?.dispose();
     });
     this.escena.clear();
-  }
-
-  static radioTierra(): number {
-    return RADIO_TIERRA_M;
   }
 }

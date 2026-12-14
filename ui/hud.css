@@ -210,20 +210,24 @@ button.tema {
 
 /* --- lectura de sol y luna (bajo la barra) --- */
 
+/* Lectura en tarjeta arriba a la derecha, como la ficha de Godot: no tapa el
+   centro de la escena. */
 .lectura {
+  position: absolute;
+  top: 64px;
+  right: var(--espacio-4);
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--espacio-2) var(--espacio-4);
-  align-self: center;
-  margin-top: calc(var(--espacio-4) * -1);
-  padding: var(--espacio-2) var(--espacio-4);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--superficie) 82%, transparent);
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--espacio-2) var(--espacio-3);
+  border-radius: var(--radio);
+  background: color-mix(in srgb, var(--superficie) 86%, transparent);
   border: 1px solid var(--borde);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
+  line-height: 1.45;
   color: var(--texto-suave);
-  backdrop-filter: blur(8px);
+  backdrop-filter: blur(10px);
+  max-width: 260px;
 }
 
 .lectura b {
@@ -243,6 +247,15 @@ button.tema {
 
 .solo-movil {
   display: none;
+}
+
+.valor-zoom {
+  align-self: center;
+  min-width: 44px;
+  text-align: center;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--texto-suave);
 }
 
 .linea-tiempo {
@@ -275,6 +288,7 @@ button.tema {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
+  justify-content: space-between;
   gap: var(--espacio-2) var(--espacio-4);
 }
 
@@ -289,6 +303,11 @@ button.tema {
   display: flex;
   gap: var(--espacio-1);
   flex-wrap: wrap;
+}
+
+.grupo-pie > .rotulo {
+  width: 100%;
+  text-align: left;
 }
 
 .rotulo {
@@ -384,8 +403,10 @@ button.tema {
   }
 
   .lectura {
-    margin-top: 0;
-    border-radius: var(--radio);
+    top: auto;
+    right: var(--espacio-2);
+    left: var(--espacio-2);
+    max-width: none;
     font-size: 0.8125rem;
   }
 

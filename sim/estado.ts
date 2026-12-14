@@ -139,7 +139,8 @@ export class Estado {
     this.Temperature = clamp(this.Temperature, 250, 310);
     this.RadiusSphere = Math.min(clamp(this.RadiusSphere, 2000, 5000), this.DomeHeight);
     this.CameraDistance = Math.max(this.CameraDistance, 2 * this.DomeSize * RADIUS_FE);
-    this.Zoom = clamp(this.Zoom, this.WorldShape === "sphere" ? 0.3 : 1, this.WorldShape === "sphere" ? 40 : 10);
+    // Se puede alejar por debajo de 1 para ver el mundo entero con aire alrededor.
+    this.Zoom = clamp(this.Zoom, this.WorldShape === "sphere" ? 0.3 : 0.55, this.WorldShape === "sphere" ? 40 : 10);
 
     this.derived = compute(
       this.DateTime,

@@ -179,6 +179,21 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
     (capa.grupo === "capas" ? cuerpoCapas : cuerpoAstros).append(b);
   }
 
+  const cuerpoVista = document.createElement("div");
+  const botonAlejar = boton("−", "Alejar");
+  const botonAcercar = boton("+", "Acercar");
+  const zoomValor = document.createElement("span");
+  zoomValor.className = "valor-zoom";
+  botonAlejar.addEventListener("click", () => {
+    estado.Zoom /= 1.25;
+    estado.update();
+  });
+  botonAcercar.addEventListener("click", () => {
+    estado.Zoom *= 1.25;
+    estado.update();
+  });
+  cuerpoVista.append(botonAlejar, zoomValor, botonAcercar);
+
   const cuerpoApp = document.createElement("div");
   const botonForma = boton("Disco", "Cambia entre disco, rectángulo y esfera");
   botonForma.className = "forma";
@@ -194,6 +209,7 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
   grupos.append(
     grupo("Capas", cuerpoCapas),
     grupo("Astros", cuerpoAstros),
+    grupo("Vista", cuerpoVista),
     grupo("Aplicación", cuerpoApp),
   );
 
@@ -296,6 +312,7 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
     if (relojEntrada.value !== valor) relojEntrada.value = valor;
 
     botonForma.textContent = NOMBRE_FORMA[estado.WorldShape];
+    zoomValor.textContent = `${estado.Zoom.toFixed(1)}×`;
     pintarPlay();
     pintarVelocidad();
 

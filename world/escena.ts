@@ -80,6 +80,8 @@ export class Escena {
   private arrastrando = false;
   private paseo: Paseo | null = null;
   private reloj = 0;
+  /** Zoom dibujado: persigue a `estado.Zoom` para que la rueda no dé saltos. */
+  private zoomSuave = 1.4;
   private readonly teclas = new Set<string>();
   private readonly quitarOyente: () => void;
   private readonly observador: ResizeObserver;
@@ -293,7 +295,7 @@ export class Escena {
     const objetivo = aThree(e.derived.ObserverFeCoord as number[]);
     // Al acercar, el centro de la vista pasa del observador al centro del
     // mundo, y a media altura del domo (como en la web).
-    const t = Math.pow(Math.min(Math.max((e.Zoom - 1) / 9, 0), 1) - 1, 4);
+    const t = Math.pow(Math.min(Math.max((this.zoomSuave - 1) / 9, 0), 1) - 1, 4);
     const centro = objetivo.clone().multiplyScalar(1 - t);
     centro.y = centro.y * (1 - t) + (e.DomeHeight * UNIDADES_POR_KM) * 0.5 * t;
 
@@ -305,7 +307,7 @@ export class Escena {
 
     const ancho = this.renderer.domElement.clientWidth || 1;
     const alto = this.renderer.domElement.clientHeight || 1;
-    const vista = vistaOrbital(ojo.length() / UNIDADES_POR_KM, zoomEfectivo(e.Zoom, ancho / alto));
+    const vista = vistaOrbital(ojo.length() / UNIDADES_POR_KM, zoomEfectivo(this.zoomSuave, ancho / alto));
     this.camara.fov = vista.fov;
     if (vista.scale !== 1) ojo.multiplyScalar(vista.scale).sub(centro.clone().multiplyScalar(1 - vista.scale));
 
@@ -390,6 +392,9 @@ export class Escena {
     const dt = this.reloj ? Math.min((ahora - this.reloj) / 1000, 0.1) : 0;
     this.reloj = ahora;
     this.opciones.porFotograma?.(dt);
+    const objetivo = this.estado.Zoom;
+    this.zoomSuave += (objetivo - this.zoomSuave) * Math.min(1, dt * 9);
+    if (Math.abs(objetivo - this.zoomSuave) > 0.001) this.colocarCamara();
 
     if (this.estado.WalkMode && this.paseo) {
       this.moverCaminante(dt);
