@@ -21,6 +21,8 @@ import { fileURLToPath } from "node:url";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const MARGEN_DIAS = 30;
 const ANIO_DESDE = 1800;
+/** Con --si-falta no rehace los trozos si ya están al día (para pretest/CI). */
+const SI_FALTA = process.argv.includes("--si-falta");
 const ANIO_HASTA = 2100;
 
 /** JD de una fecha gregoriana a las 0h UT (Meeus 7.1, la misma que natal.ts). */
@@ -39,6 +41,15 @@ function jdDeFecha(year, month, day) {
 const bisiesto = (y) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
 
 async function main() {
+  const rutaIndice = join(ROOT, "public", "efemerides", "indice.json");
+  if (SI_FALTA && existsSync(rutaIndice)) {
+    const { statSync } = await import("node:fs");
+    const bin = join(ROOT, "data", "ephemeris.bin");
+    if (statSync(rutaIndice).mtimeMs >= statSync(bin).mtimeMs) {
+      console.log("efemérides troceadas al día; no se regeneran.");
+      return;
+    }
+  }
   const cabecera = JSON.parse(await readFile(join(ROOT, "data", "ephemeris.json"), "utf8"));
   const bin = await readFile(join(ROOT, "data", "ephemeris.bin"));
   const salida = join(ROOT, "public", "efemerides");
