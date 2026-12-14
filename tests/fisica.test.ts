@@ -14,6 +14,7 @@ import {
   computeRefractionCoeff,
   computeRefractionFactor,
   computeTempGradientFromK,
+  refraccionAparente,
 } from "../core/physics";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -84,5 +85,13 @@ describe("física del horizonte (oráculo physics.json)", () => {
       const got = computeObjectGeometry(o.dist, o.side, o.size, o.Rr, o.Rg, o.height, o.drop, o.ref, o.k);
       comodo(got, o.o, `dist=${o.dist}`);
     }
+  });
+
+  it("la refracción aparente vale ~0,5° en el horizonte y casi nada arriba", () => {
+    expect(refraccionAparente(0)).toBeGreaterThan(0.45);
+    expect(refraccionAparente(0)).toBeLessThan(0.55);
+    expect(refraccionAparente(45)).toBeGreaterThan(0.008);
+    expect(refraccionAparente(45)).toBeLessThan(0.03);
+    expect(refraccionAparente(90)).toBe(0);
   });
 });

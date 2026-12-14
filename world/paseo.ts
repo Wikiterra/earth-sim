@@ -44,6 +44,7 @@ import {
   type WebGLRenderer,
 } from "three";
 import { latLngToScene } from "../core/geometria-mundo";
+import { refraccionAparente } from "../core/physics";
 import { RADIUS_FE, moonLitFraction } from "../core/astro";
 import type { Estado } from "../sim/estado";
 import { crearLuminaria, esAguaEn } from "./cielo";
@@ -372,8 +373,10 @@ export class Paseo {
     const solAng = e.derived.SunAnglesGlobe as { azimuth: number; elevation: number };
     const lunaAng = e.derived.MoonAnglesGlobe as { azimuth: number; elevation: number };
     const alturaAqui = alturaTerreno(this.desplazamiento.x, this.desplazamiento.z);
-    const haciaSol = direccionLocal(solAng.azimuth, solAng.elevation, base);
-    const haciaLuna = direccionLocal(lunaAng.azimuth, lunaAng.elevation, base);
+    // La atmósfera eleva lo que está cerca del horizonte (refracción): el Sol se
+    // pone más tarde y la Luna se ve antes de salir.
+    const haciaSol = direccionLocal(solAng.azimuth, solAng.elevation + refraccionAparente(solAng.elevation), base);
+    const haciaLuna = direccionLocal(lunaAng.azimuth, lunaAng.elevation + refraccionAparente(lunaAng.elevation), base);
 
     const solArriba = clamp(haciaSol.y, 0, 1);
     const iluminada = moonLitFraction(

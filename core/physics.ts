@@ -296,3 +296,16 @@ export function computeObjectGeometry(
     objTopAnglFromEyeLvl, objTopAnglFromEyeLvlFE,
   };
 }
+
+/**
+ * Refracción atmosférica aparente (Bennett 1982), en grados: cuánto se eleva un
+ * cuerpo sobre su posición geométrica. 0,57° en el horizonte, 0,016° a 45° y 0
+ * en el cenit. Es la que hace que el Sol se ponga un poco más tarde y que la
+ * Luna se vea antes de salir.
+ */
+export function refraccionAparente(elevacionDeg: number): number {
+  const h = Math.max(elevacionDeg, -1);
+  if (h >= 90) return 0;
+  const arcmin = 1.02 / Math.tan(((h + 10.3 / (h + 5.11)) * Math.PI) / 180);
+  return Math.max(arcmin, 0) / 60;
+}
