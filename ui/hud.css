@@ -493,10 +493,10 @@ button.tema {
     padding: 0 var(--espacio-2);
   }
 
+  /* En el flujo, debajo de la barra, que aquí ocupa dos filas. */
   .lectura {
-    top: auto;
-    right: var(--espacio-2);
-    left: var(--espacio-2);
+    position: static;
+    margin: var(--espacio-2) var(--espacio-2) auto;
     max-width: none;
     font-size: 0.8125rem;
   }
@@ -534,4 +534,46 @@ button.tema {
   min-height: 34px;
   padding: 0;
   border-radius: 50%;
+}
+
+/* Palanca para andar: solo a pie y con pantalla táctil, encima del pie. */
+.pie {
+  position: relative;
+}
+
+.palanca {
+  position: absolute;
+  left: var(--espacio-4);
+  bottom: calc(100% + var(--espacio-3));
+  display: none;
+  width: 112px;
+  height: 112px;
+  border: 1px solid var(--borde);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--superficie) 70%, transparent);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.palanca span {
+  position: absolute;
+  top: 32px;
+  left: 32px;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--marca);
+}
+
+@media (pointer: coarse) {
+  .palanca.activa {
+    display: block;
+  }
+}
+
+@media (max-width: 720px) {
+  /* Por encima del pie, para no tapar la fila de velocidad. */
+  .zoom-flotante {
+    bottom: 156px;
+  }
 }

@@ -9,6 +9,7 @@
  *   ?lat=..&lng=..             observador
  *   ?capa=estrellas|domo       enciende una capa
  *   ?demo=N                    arranca la demo N (0..5)
+ *   ?lang=es|en                idioma de la interfaz
  */
 
 import demoUrl from "../data/demos.json?url";
@@ -18,6 +19,7 @@ import estrellasUrl from "../data/stars.json?url";
 import preajustesUrl from "../data/historical.json?url";
 import csvDemo from "../i18n/demo.csv?raw";
 import csvUi from "../i18n/ui.csv?raw";
+import csvWeb from "../i18n/web.csv?raw";
 import { desdePartes } from "../core/fechas";
 import { esForma } from "../core/geometria-mundo";
 import { deltaTDeTabla, type TablaDeltaT } from "../core/efemerides";
@@ -33,7 +35,8 @@ import "./hud.css";
 import { crearPanelCarta, type PanelCarta } from "./carta";
 import { crearPanelParametros } from "./parametros";
 import { crearHud, type Hud } from "./hud";
-import { crearTextos, tablaTextos } from "./textos";
+import { crearTextos, idiomaInicial, tablaTextos } from "./textos";
+import { crearPalanca } from "./palanca";
 import { aplicarTokens, temaGuardado } from "./tokens";
 
 function estadoDesdeUrl(): Estado {
@@ -83,7 +86,7 @@ if (!lienzo || !hudRaiz) throw new Error("faltan #lienzo o #hud en el documento"
 // partes. El binario completo (10,5 MB) no se descarga nunca en el navegador.
 const [demosJson, textos, preajustes, estrellas, deltaT, indiceShards, cifrados] = await Promise.all([
   fetch(demoUrl).then((r) => r.json() as Promise<{ demos: Demo[] }>),
-  Promise.resolve(crearTextos(tablaTextos([csvUi, csvDemo]))),
+  Promise.resolve(crearTextos(tablaTextos([csvUi, csvDemo, csvWeb]), idiomaInicial(window.location.search, navigator.language))),
   fetch(preajustesUrl).then((r) => r.json() as Promise<Preajuste[]>),
   fetch(estrellasUrl).then((r) => r.json() as Promise<EstrellaFija[]>),
   fetch(deltaTUrl).then((r) => r.json() as Promise<TablaDeltaT>),
@@ -101,7 +104,7 @@ const sesionCarta = new SesionCarta({
 
 let hud: Hud | null = null;
 let panel: PanelCarta | null = null;
-const panelParametros = crearPanelParametros(document.body, estado);
+const panelParametros = crearPanelParametros(document.body, estado, textos);
 const textoDemo = (clave: string) => (clave.startsWith("demo.") ? textos.t(clave) : clave);
 
 const reproductor = new Reproductor(estado, demosJson.demos, () => hud?.actualizar());
@@ -112,6 +115,12 @@ hud = crearHud(hudRaiz, estado, {
   textoDemo,
   alAbrirCarta: () => panel?.alternar(),
   alAbrirParametros: () => panelParametros.alternar(),
+});
+crearPalanca(hudRaiz.querySelector<HTMLElement>(".pie") ?? hudRaiz, estado, textos, (adelante, lateral) =>
+  escena.empujar(adelante, lateral),
+);
+textos.pintar(() => {
+  document.documentElement.lang = textos.idioma;
 });
 panel = crearPanelCarta(document.body, {
   estado,

@@ -10,17 +10,11 @@ import { partes, desdePartes, DIAS_UNIX_HASTA_CERO } from "../core/fechas";
 import { FORMAS, type Forma } from "../core/geometria-mundo";
 import type { Estado } from "../sim/estado";
 import type { Reproductor } from "../sim/reproductor";
-import type { Textos } from "./textos";
+import { guardarIdioma, type Textos } from "./textos";
 import { ponerTema } from "./tokens";
-
-const NOMBRE_FORMA: Record<Forma, string> = { disc: "Disco", rect: "Rectángulo", sphere: "Esfera" };
 
 /** Iconos de los controles (glifos del sistema, sin fuentes extra). */
 const ICONO = {
-  play: "▶",
-  pausa: "⏸",
-  atras: "◀",
-  adelante: "▶",
   sol: "☀",
   luna: "☾",
   rejilla: "▦",
@@ -31,33 +25,30 @@ const ICONO = {
   disco: "◉",
   rectangulo: "▭",
   esfera: "●",
-  explorar: "⌖",
-  velocidad: "⏩",
   capas: "▤",
 } as const;
 
 interface Capa {
   clave: keyof Estado;
-  etiqueta: string;
-  titulo: string;
+  texto: string;
   grupo: "capas" | "astros";
 }
 
 const CAPAS: Capa[] = [
-  { clave: "ShowFeGrid", etiqueta: "Rejilla", titulo: "Rejilla de meridianos y paralelos", grupo: "capas" },
-  { clave: "ShowShadow", etiqueta: "Sombra", titulo: "Día y noche sobre la superficie", grupo: "capas" },
-  { clave: "ShowDomeGrid", etiqueta: "Domo", titulo: "Cúpula del cielo y cúpula inferior (disco)", grupo: "capas" },
-  { clave: "ShowSphere", etiqueta: "Domo personal", titulo: "Domo del observador", grupo: "capas" },
-  { clave: "ShowStars", etiqueta: "Estrellas", titulo: "Estrellas fijas", grupo: "capas" },
-  { clave: "ShowSun", etiqueta: "Sol", titulo: "Sol y su luz", grupo: "astros" },
-  { clave: "ShowMoon", etiqueta: "Luna", titulo: "Luna y su fase", grupo: "astros" },
+  { clave: "ShowFeGrid", texto: "grid", grupo: "capas" },
+  { clave: "ShowShadow", texto: "shadow", grupo: "capas" },
+  { clave: "ShowDomeGrid", texto: "dome", grupo: "capas" },
+  { clave: "ShowSphere", texto: "pdome", grupo: "capas" },
+  { clave: "ShowStars", texto: "stars", grupo: "capas" },
+  { clave: "ShowSun", texto: "sun", grupo: "astros" },
+  { clave: "ShowMoon", texto: "moon", grupo: "astros" },
 ];
 
 /** Velocidades de reproducción, en días por segundo. */
 const VELOCIDADES = [
-  { etiqueta: "1 h/s", dias: 1 / 24 },
-  { etiqueta: "1 d/s", dias: 1 },
-  { etiqueta: "1 a/s", dias: 365 },
+  { texto: "speed_hour", dias: 1 / 24 },
+  { texto: "speed_day", dias: 1 },
+  { texto: "speed_year", dias: 365 },
 ] as const;
 
 /** Grados con un decimal y hemisferio. */
@@ -79,14 +70,22 @@ export interface Hud {
 
 export interface OpcionesHud {
   reproductor?: Reproductor;
-  textos?: Textos;
+  textos: Textos;
   textoDemo?: (clave: string) => string;
   alAbrirCarta?: () => void;
   alAbrirParametros?: () => void;
 }
 
-export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHud = {}): Hud {
+export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHud): Hud {
   raiz.innerHTML = "";
+  const { textos } = opciones;
+  const t = (clave: string) => textos.t(`web.${clave}`);
+  /** Texto y ayuda de un control, al día con el idioma. */
+  const rotular = (b: HTMLElement, texto: string | null, ayuda?: string) =>
+    textos.pintar(() => {
+      if (texto) b.textContent = t(texto);
+      if (ayuda) b.title = t(ayuda);
+    });
 
   // --- barra superior: izquierda (hueco) · centro (marca + demos) · derecha ---
   const barra = document.createElement("header");
@@ -122,24 +121,30 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
   }
   centro.append(demos);
 
-  const botonTema = boton("◐", "Cambiar entre tema claro y oscuro");
+  const botonTema = boton("◐", "");
+  rotular(botonTema, null, "theme_tip");
   botonTema.className = "tema";
   const derecha = document.createElement("div");
   derecha.className = "barra-lado derecha";
-  const botonCarta = boton("Carta", "Carta natal: viaja al día del nacimiento");
+  const botonCarta = boton("", "");
+  rotular(botonCarta, "chart", "chart_tip");
   botonCarta.classList.add("carta");
   botonCarta.addEventListener("click", () => opciones.alAbrirCarta?.());
   const reproduccion = document.createElement("div");
   reproduccion.className = "grupo";
-  const botonAtras = boton(ICONO.atras + " −1 día", "Un día antes (flecha izquierda)");
-  const botonPlay = boton(ICONO.play + " Reproducir", "Reproducir o pausar (espacio)");
+  const botonAtras = boton("", "");
+  rotular(botonAtras, "back_day", "back_day_tip");
+  const botonPlay = boton("", "");
+  rotular(botonPlay, null, "play_tip");
   botonPlay.classList.add("principal");
-  const botonAdelante = boton("+1 día " + ICONO.adelante, "Un día después (flecha derecha)");
+  const botonAdelante = boton("", "");
+  rotular(botonAdelante, "fwd_day", "fwd_day_tip");
   reproduccion.append(botonAtras, botonPlay, botonAdelante);
 
   const reloj = document.createElement("div");
   reloj.className = "reloj";
-  const relojBoton = boton("", "Cambiar fecha y hora (UTC)");
+  const relojBoton = boton("", "");
+  rotular(relojBoton, null, "clock_tip");
   relojBoton.className = "reloj-texto";
   const relojEntrada = document.createElement("input");
   relojEntrada.type = "datetime-local";
@@ -165,12 +170,13 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
   lineaTiempo.className = "linea-tiempo";
   const etiquetaVelocidad = document.createElement("span");
   etiquetaVelocidad.className = "rotulo";
-  etiquetaVelocidad.textContent = ICONO.velocidad + " Velocidad";
+  rotular(etiquetaVelocidad, "speed");
   lineaTiempo.append(etiquetaVelocidad);
   const botonesVelocidad: HTMLButtonElement[] = [];
   let velocidad = 0;
   VELOCIDADES.forEach((v, i) => {
-    const b = boton(v.etiqueta, `Avanzar ${v.etiqueta} al reproducir`);
+    const b = boton("", "");
+    rotular(b, v.texto, "speed_tip");
     b.setAttribute("aria-pressed", String(i === velocidad));
     b.addEventListener("click", () => {
       velocidad = i;
@@ -179,7 +185,8 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
     botonesVelocidad.push(b);
     lineaTiempo.append(b);
   });
-  const botonHoy = boton("Hoy", "Ir al día de hoy");
+  const botonHoy = boton("", "");
+  rotular(botonHoy, "today", "today_tip");
   botonHoy.addEventListener("click", () => {
     estado.DateTime = Date.now() / 86_400_000 - DIAS_UNIX_HASTA_CERO;
     estado.update();
@@ -193,7 +200,7 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
   linea.max = "1439";
   linea.step = "1";
   linea.className = "linea-dia";
-  linea.setAttribute("aria-label", "Hora del día");
+  textos.pintar(() => linea.setAttribute("aria-label", t("hour_of_day")));
   const horaSalida = document.createElement("output");
   horaSalida.className = "hora-dia";
   linea.addEventListener("input", () => {
@@ -210,7 +217,11 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
   const cuerpoCapas = document.createElement("div");
   const cuerpoAstros = document.createElement("div");
   for (const capa of CAPAS) {
-    const b = boton(iconoCapa(capa.clave) + " " + capa.etiqueta, capa.titulo);
+    const b = boton("", "");
+    textos.pintar(() => {
+      b.textContent = `${iconoCapa(capa.clave)} ${t(`layer_${capa.texto}`)}`;
+      b.title = t(`layer_${capa.texto}_tip`);
+    });
     b.setAttribute("aria-pressed", String(Boolean(estado[capa.clave])));
     b.addEventListener("click", () => {
       (estado[capa.clave] as unknown as boolean) = !(estado[capa.clave] as unknown as boolean);
@@ -221,8 +232,10 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
   }
 
   const cuerpoVista = document.createElement("div");
-  const botonAlejar = boton("−", "Alejar");
-  const botonAcercar = boton("+", "Acercar");
+  const botonAlejar = boton("−", "");
+  rotular(botonAlejar, null, "zoom_out");
+  const botonAcercar = boton("+", "");
+  rotular(botonAcercar, null, "zoom_in");
   const zoomValor = document.createElement("span");
   zoomValor.className = "valor-zoom";
   botonAlejar.addEventListener("click", () => {
@@ -240,21 +253,33 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
   raiz.append(zoomFlotante);
 
   const cuerpoApp = document.createElement("div");
-  const botonForma = boton(ICONO.disco + " Disco", "Cambia entre disco, rectángulo y esfera");
+  const botonForma = boton("", "");
+  rotular(botonForma, null, "shape_tip");
   botonForma.className = "forma";
-  const botonPaseo = boton(ICONO.explorar + " Explorar", "Primera persona: andar por la superficie");
+  const botonPaseo = boton("", "");
+  rotular(botonPaseo, null, "explore_tip");
   // En móvil el botón Carta vive en el pie: en la barra no cabe con el reloj.
-  const botonCartaPie = boton("Carta", "Carta natal: viaja al día del nacimiento");
+  const botonCartaPie = boton("", "");
+  rotular(botonCartaPie, "chart", "chart_tip");
   botonCartaPie.classList.add("solo-movil");
   botonCartaPie.addEventListener("click", () => opciones.alAbrirCarta?.());
-  const botonParametros = boton("Parámetros", "Tamaño y altura del domo, atmósfera y estado");
+  const botonParametros = boton("", "");
+  rotular(botonParametros, "params", "params_tip");
+  // El botón se escribe en el idioma al que cambia.
+  const botonIdioma = boton("", "");
+  rotular(botonIdioma, "lang", "lang_tip");
+  botonIdioma.addEventListener("click", () => {
+    const nuevo = textos.idioma === "es" ? "en" : "es";
+    guardarIdioma(nuevo);
+    textos.cambiar(nuevo);
+  });
   botonParametros.addEventListener("click", () => opciones.alAbrirParametros?.());
-  cuerpoApp.append(botonForma, botonPaseo, botonCartaPie, botonParametros, botonTema);
+  cuerpoApp.append(botonForma, botonPaseo, botonCartaPie, botonParametros, botonIdioma, botonTema);
 
   grupos.append(
-    grupo("Capas", cuerpoCapas),
-    grupo("Astros", cuerpoAstros),
-    grupo("Aplicación", cuerpoApp),
+    grupo(cuerpoCapas, (h) => rotular(h, "group_layers")),
+    grupo(cuerpoAstros, (h) => rotular(h, "group_bodies")),
+    grupo(cuerpoApp, (h) => rotular(h, "group_app")),
   );
 
   const descripcion = document.createElement("p");
@@ -317,7 +342,7 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
 
   const pintarPlay = () => {
     const jugando = temporizador !== null;
-    botonPlay.textContent = jugando ? ICONO.pausa + " Pausar" : ICONO.play + " Reproducir";
+    botonPlay.textContent = t(jugando ? "pause" : "play");
     botonPlay.setAttribute("aria-pressed", String(jugando));
     for (const b of botonesDemo) b.classList.toggle("atenuada", jugando);
   };
@@ -360,20 +385,20 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
     if (document.activeElement !== linea) linea.value = String(minutos);
     horaSalida.textContent = `${dd(p.hour)}:${dd(p.minute)}`;
 
-    botonForma.textContent = iconoForma(estado.WorldShape) + " " + NOMBRE_FORMA[estado.WorldShape];
+    botonForma.textContent = `${iconoForma(estado.WorldShape)} ${t(`shape_${estado.WorldShape}`)}`;
     zoomValor.textContent = `${estado.Zoom.toFixed(1)}×`;
     pintarPlay();
     pintarVelocidad();
 
-    lecturaSol.innerHTML = `<b>Sol</b> ${sol.azimuth.toFixed(0)}° az · ${sol.elevation.toFixed(0)}° alt`;
+    lecturaSol.innerHTML = `<b>${t("layer_sun")}</b> ${sol.azimuth.toFixed(0)}° az · ${sol.elevation.toFixed(0)}° alt`;
     lecturaLuna.innerHTML =
-      `<b>Luna</b> ${luna.elevation < 0 ? "bajo el horizonte" : `${luna.azimuth.toFixed(0)}° az · ${luna.elevation.toFixed(0)}° alt`}` +
-      ` · ${(iluminada * 100).toFixed(0)} % iluminada`;
+      `<b>${t("layer_moon")}</b> ${luna.elevation < 0 ? t("below_horizon") : `${luna.azimuth.toFixed(0)}° az · ${luna.elevation.toFixed(0)}° alt`}` +
+      ` · ${(iluminada * 100).toFixed(0)} % ${t("lit")}`;
     lecturaLugar.textContent = estado.WalkMode
-      ? "WASD andar · Q/E volar · arrastrar mirar · Mayús correr"
-      : `Observador ${grados(estado.ObserverLat, "N", "S")}, ${grados(estado.ObserverLong, "E", "O")} · zoom ${estado.Zoom.toFixed(1)}×`;
+      ? t(window.matchMedia("(pointer: coarse)").matches ? "walk_hint_touch" : "walk_hint")
+      : `${t("observer")} ${grados(estado.ObserverLat, "N", "S")}, ${grados(estado.ObserverLong, "E", t("west"))} · zoom ${estado.Zoom.toFixed(1)}×`;
 
-    botonPaseo.textContent = estado.WalkMode ? "Salir" : "Explorar";
+    botonPaseo.textContent = t(estado.WalkMode ? "leave" : "explore");
     botonPaseo.setAttribute("aria-pressed", String(estado.WalkMode));
 
     const reproductor = opciones.reproductor;
@@ -389,18 +414,18 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
   };
 
   estado.on(actualizar);
-  actualizar();
+  textos.pintar(actualizar);
 
   return { actualizar };
 }
 
 /** Un grupo del pie: rúbrica en versalitas y una fila de controles. */
-function grupo(titulo: string, contenido: HTMLElement): HTMLElement {
+function grupo(contenido: HTMLElement, titular: (rotulo: HTMLElement) => void): HTMLElement {
   const seccion = document.createElement("section");
   seccion.className = "grupo-pie";
   const rotulo = document.createElement("h3");
   rotulo.className = "rotulo";
-  rotulo.textContent = titulo;
+  titular(rotulo);
   seccion.append(rotulo, contenido);
   return seccion;
 }

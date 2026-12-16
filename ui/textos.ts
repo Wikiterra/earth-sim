@@ -12,6 +12,8 @@ export interface Textos {
   t(clave: string): string;
   idioma: Idioma;
   cambiar(idioma: Idioma): void;
+  /** Pinta ahora y vuelve a pintar en cada cambio de idioma. */
+  pintar(fn: () => void): void;
 }
 
 /** Parser CSV con comillas dobles y comas dentro de comillas. */
@@ -69,9 +71,33 @@ export function tablaTextos(textos: string[]): Map<string, { es: string; en: str
   return tabla;
 }
 
-/** Crea el traductor; `avisar` se llama al cambiar de idioma (para repintar). */
+const CLAVE_IDIOMA = "earthsim:idioma";
+
+/** `?lang=` manda; después, lo que eligió el usuario; por último, el navegador. */
+export function idiomaInicial(busqueda: string, navegador: string): Idioma {
+  const pedido = new URLSearchParams(busqueda).get("lang");
+  if (pedido === "es" || pedido === "en") return pedido;
+  try {
+    const guardado = localStorage.getItem(CLAVE_IDIOMA);
+    if (guardado === "es" || guardado === "en") return guardado;
+  } catch {
+    /* sin almacenamiento: decide el navegador */
+  }
+  return navegador.toLowerCase().startsWith("es") ? "es" : "en";
+}
+
+export function guardarIdioma(idioma: Idioma): void {
+  try {
+    localStorage.setItem(CLAVE_IDIOMA, idioma);
+  } catch {
+    /* sin almacenamiento: solo dura la visita */
+  }
+}
+
+/** Crea el traductor. */
 export function crearTextos(tabla: Map<string, { es: string; en: string }>, idioma: Idioma = "es"): Textos {
   let actual = idioma;
+  const pintores: Array<() => void> = [];
   return {
     get idioma() {
       return actual;
@@ -83,6 +109,11 @@ export function crearTextos(tabla: Map<string, { es: string; en: string }>, idio
     },
     cambiar(nuevo: Idioma) {
       actual = nuevo;
+      for (const fn of pintores) fn();
+    },
+    pintar(fn: () => void) {
+      pintores.push(fn);
+      fn();
     },
   };
 }

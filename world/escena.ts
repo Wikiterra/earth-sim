@@ -77,12 +77,13 @@ export class Escena {
 
   private animacion = 0;
   private primerFotograma = false;
-  private arrastrando = false;
   private paseo: Paseo | null = null;
   private reloj = 0;
   /** Zoom dibujado: persigue a `estado.Zoom` para que la rueda no dé saltos. */
   private zoomSuave = 1.4;
   private readonly teclas = new Set<string>();
+  /** Empuje de la palanca táctil: adelante y lateral, de −1 a 1. */
+  private empuje = { adelante: 0, lateral: 0 };
   private readonly quitarOyente: () => void;
   private readonly observador: ResizeObserver;
 
@@ -327,38 +328,61 @@ export class Escena {
     this.colocarCamara();
   }
 
+  empujar(adelante: number, lateral: number): void {
+    this.empuje = { adelante, lateral };
+  }
+
+  /** La rueda o el pellizco: telescopio a pie, zoom orbital en el resto. */
+  private acercar(factor: number): void {
+    if (this.estado.WalkMode) {
+      this.paseo?.zoomTelescopio(factor);
+      return;
+    }
+    this.estado.Zoom *= factor;
+    this.estado.update();
+  }
+
   private instalarEntrada(): void {
     const lienzo = this.renderer.domElement;
-    let ultimoX = 0;
-    let ultimoY = 0;
+    /** Punteros apoyados: uno arrastra, dos pellizcan. */
+    const punteros = new Map<number, { x: number; y: number }>();
+    const separacion = () => {
+      const [a, b] = [...punteros.values()];
+      return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+    };
 
     lienzo.addEventListener("pointerdown", (ev) => {
-      this.arrastrando = true;
-      ultimoX = ev.clientX;
-      ultimoY = ev.clientY;
+      punteros.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
       lienzo.setPointerCapture(ev.pointerId);
     });
-    lienzo.addEventListener("pointerup", (ev) => {
-      this.arrastrando = false;
+    const soltar = (ev: PointerEvent) => {
+      punteros.delete(ev.pointerId);
       if (lienzo.hasPointerCapture(ev.pointerId)) lienzo.releasePointerCapture(ev.pointerId);
-    });
-    lienzo.addEventListener("pointercancel", () => {
-      this.arrastrando = false;
-    });
+    };
+    lienzo.addEventListener("pointerup", soltar);
+    lienzo.addEventListener("pointercancel", soltar);
     lienzo.addEventListener("pointermove", (ev) => {
-      if (!this.arrastrando) return;
+      const previo = punteros.get(ev.pointerId);
+      if (!previo) return;
+      const antes = separacion();
+      punteros.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      if (punteros.size > 1) {
+        const despues = separacion();
+        if (antes > 0 && despues > 0) this.acercar(despues / antes);
+        return;
+      }
       const ancho = lienzo.clientWidth || 1;
       const alto = lienzo.clientHeight || 1;
+      const dx = ev.clientX - previo.x;
+      const dy = ev.clientY - previo.y;
       if (this.estado.WalkMode) {
         // Mirar: el rumbo gira con el arrastre horizontal y el cabeceo con el vertical.
-        this.estado.WalkHeading -= ((ev.clientX - ultimoX) / ancho) * ROTATE_DEG;
-        this.estado.WalkPitch -= ((ev.clientY - ultimoY) / alto) * ROTATE_DEG * 0.6;
+        this.estado.WalkHeading -= (dx / ancho) * ROTATE_DEG;
+        this.estado.WalkPitch -= (dy / alto) * ROTATE_DEG * 0.6;
       } else {
-        this.estado.CameraDirection -= ((ev.clientX - ultimoX) / ancho) * ROTATE_DEG;
-        this.estado.CameraHeight += ((ev.clientY - ultimoY) / alto) * ROTATE_DEG;
+        this.estado.CameraDirection -= (dx / ancho) * ROTATE_DEG;
+        this.estado.CameraHeight += (dy / alto) * ROTATE_DEG;
       }
-      ultimoX = ev.clientX;
-      ultimoY = ev.clientY;
       this.estado.update();
     });
 
@@ -370,13 +394,9 @@ export class Escena {
         const objetivo = ev.target as HTMLElement | null;
         if (objetivo?.closest("input, select, textarea, .panel-carta")) return;
         ev.preventDefault();
-        if (this.estado.WalkMode) {
-          // A pie la rueda es el telescopio (campo de visión), no el zoom orbital.
-          this.paseo?.zoomTelescopio(ev.deltaY < 0 ? 1.12 : 1 / 1.12);
-          return;
-        }
-        this.estado.Zoom *= ev.deltaY < 0 ? WHEEL_ZOOM : 1 / WHEEL_ZOOM;
-        this.estado.update();
+        // A pie la rueda es el telescopio (campo de visión), no el zoom orbital.
+        const paso = this.estado.WalkMode ? 1.12 : WHEEL_ZOOM;
+        this.acercar(ev.deltaY < 0 ? paso : 1 / paso);
       },
       { passive: false },
     );
@@ -424,8 +444,8 @@ export class Escena {
   private moverCaminante(dt: number): void {
     if (dt <= 0) return;
     const t = this.teclas;
-    const adelante = (t.has("KeyW") || t.has("ArrowUp") ? 1 : 0) - (t.has("KeyS") || t.has("ArrowDown") ? 1 : 0);
-    const lateral = (t.has("KeyD") || t.has("ArrowRight") ? 1 : 0) - (t.has("KeyA") || t.has("ArrowLeft") ? 1 : 0);
+    const adelante = (t.has("KeyW") || t.has("ArrowUp") ? 1 : 0) - (t.has("KeyS") || t.has("ArrowDown") ? 1 : 0) + this.empuje.adelante;
+    const lateral = (t.has("KeyD") || t.has("ArrowRight") ? 1 : 0) - (t.has("KeyA") || t.has("ArrowLeft") ? 1 : 0) + this.empuje.lateral;
     const subir = (t.has("KeyE") ? 1 : 0) - (t.has("KeyQ") ? 1 : 0);
     const rapido = t.has("ShiftLeft") || t.has("ShiftRight");
 

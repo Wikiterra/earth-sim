@@ -7,6 +7,7 @@
  */
 
 import type { Estado } from "../sim/estado";
+import type { Textos } from "./textos";
 
 export interface PanelParametros {
   alternar(): void;
@@ -16,7 +17,7 @@ export interface PanelParametros {
 
 interface Control {
   clave: "DomeSize" | "DomeHeight" | "RadiusSphere" | "Pressure" | "Temperature";
-  etiqueta: string;
+  texto: string;
   min: number;
   max: number;
   paso: number;
@@ -24,25 +25,29 @@ interface Control {
 }
 
 const CONTROLES: Control[] = [
-  { clave: "DomeSize", etiqueta: "Tamaño del domo", min: 1, max: 5, paso: 0.1, sufijo: "×" },
-  { clave: "DomeHeight", etiqueta: "Altura del domo", min: 2000, max: 20015, paso: 100, sufijo: " km" },
-  { clave: "RadiusSphere", etiqueta: "Domo personal", min: 2000, max: 5000, paso: 100, sufijo: " km" },
-  { clave: "Pressure", etiqueta: "Presión", min: 500, max: 1100, paso: 1, sufijo: " mbar" },
-  { clave: "Temperature", etiqueta: "Temperatura", min: 250, max: 310, paso: 0.5, sufijo: " K" },
+  { clave: "DomeSize", texto: "p_dome_size", min: 1, max: 5, paso: 0.1, sufijo: "×" },
+  { clave: "DomeHeight", texto: "p_dome_height", min: 2000, max: 20015, paso: 100, sufijo: " km" },
+  { clave: "RadiusSphere", texto: "layer_pdome", min: 2000, max: 5000, paso: 100, sufijo: " km" },
+  { clave: "Pressure", texto: "p_pressure", min: 500, max: 1100, paso: 1, sufijo: " mbar" },
+  { clave: "Temperature", texto: "p_temperature", min: 250, max: 310, paso: 0.5, sufijo: " K" },
 ];
 
-export function crearPanelParametros(raiz: HTMLElement, estado: Estado): PanelParametros {
+export function crearPanelParametros(raiz: HTMLElement, estado: Estado, textos: Textos): PanelParametros {
+  const t = (clave: string) => textos.t(`web.${clave}`);
+  const rotular = (e: HTMLElement, clave: string) => textos.pintar(() => (e.textContent = t(clave)));
   const panel = document.createElement("section");
   panel.className = "panel-parametros";
   panel.hidden = true;
-  panel.setAttribute("aria-label", "Parámetros");
+  textos.pintar(() => panel.setAttribute("aria-label", t("params")));
 
   const cabeza = document.createElement("div");
   cabeza.className = "panel-cabeza";
-  cabeza.innerHTML = "<h2>Parámetros</h2>";
+  const encabezado = document.createElement("h2");
+  rotular(encabezado, "params");
+  cabeza.append(encabezado);
   const cerrar = document.createElement("button");
   cerrar.type = "button";
-  cerrar.textContent = "Cerrar";
+  rotular(cerrar, "close");
   cerrar.addEventListener("click", () => (panel.hidden = true));
   cabeza.append(cerrar);
 
@@ -54,7 +59,7 @@ export function crearPanelParametros(raiz: HTMLElement, estado: Estado): PanelPa
     const fila = document.createElement("label");
     fila.className = "fila-parametro";
     const titulo = document.createElement("span");
-    titulo.textContent = control.etiqueta;
+    rotular(titulo, control.texto);
     const salida = document.createElement("output");
     const rango = document.createElement("input");
     rango.type = "range";
@@ -76,22 +81,22 @@ export function crearPanelParametros(raiz: HTMLElement, estado: Estado): PanelPa
   estadoCaja.className = "estado-acciones";
   const copiar = document.createElement("button");
   copiar.type = "button";
-  copiar.textContent = "Copiar estado";
+  rotular(copiar, "copy_state");
   copiar.addEventListener("click", async () => {
     const texto = JSON.stringify(estado.toJSON());
     try {
       await navigator.clipboard.writeText(texto);
-      aviso.textContent = "Estado copiado al portapapeles.";
+      aviso.textContent = t("copied");
     } catch {
       area.value = texto;
       area.hidden = false;
       area.select();
-      aviso.textContent = "Sin portapapeles: selecciona y copia el texto.";
+      aviso.textContent = t("copy_manual");
     }
   });
   const pegar = document.createElement("button");
   pegar.type = "button";
-  pegar.textContent = "Pegar estado";
+  rotular(pegar, "paste_state");
   pegar.addEventListener("click", async () => {
     try {
       const texto = await navigator.clipboard.readText();
@@ -99,12 +104,12 @@ export function crearPanelParametros(raiz: HTMLElement, estado: Estado): PanelPa
     } catch {
       area.hidden = false;
       area.focus();
-      aviso.textContent = "Sin portapapeles: pega el JSON aquí y pulsa Aplicar.";
+      aviso.textContent = t("paste_manual");
     }
   });
   const restablecer = document.createElement("button");
   restablecer.type = "button";
-  restablecer.textContent = "Restablecer";
+  rotular(restablecer, "reset");
   restablecer.addEventListener("click", () => {
     estado.aplicar({
       ObserverLat: 0,
@@ -119,7 +124,7 @@ export function crearPanelParametros(raiz: HTMLElement, estado: Estado): PanelPa
       RadiusSphere: 5000,
       WorldShape: "disc",
     } as never);
-    aviso.textContent = "Estado por defecto.";
+    aviso.textContent = t("reset_done");
   });
   estadoCaja.append(copiar, pegar, restablecer);
 
@@ -129,7 +134,7 @@ export function crearPanelParametros(raiz: HTMLElement, estado: Estado): PanelPa
   area.rows = 3;
   const aplicar = document.createElement("button");
   aplicar.type = "button";
-  aplicar.textContent = "Aplicar JSON";
+  rotular(aplicar, "apply_json");
   aplicar.addEventListener("click", () => aplicarTexto(area.value));
 
   const aviso = document.createElement("p");
@@ -139,10 +144,10 @@ export function crearPanelParametros(raiz: HTMLElement, estado: Estado): PanelPa
     try {
       const datos = JSON.parse(texto) as Record<string, unknown>;
       estado.aplicar(datos as never);
-      aviso.textContent = "Estado aplicado.";
+      aviso.textContent = t("applied");
       area.hidden = true;
     } catch {
-      aviso.textContent = "Ese texto no es un estado válido.";
+      aviso.textContent = t("invalid");
     }
   };
 
@@ -157,7 +162,10 @@ export function crearPanelParametros(raiz: HTMLElement, estado: Estado): PanelPa
     }
   };
   estado.on(pintar);
-  pintar();
+  textos.pintar(() => {
+    aviso.textContent = "";
+    pintar();
+  });
 
   return {
     alternar: () => {
