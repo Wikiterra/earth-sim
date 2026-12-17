@@ -577,3 +577,78 @@ button.tema {
     bottom: 156px;
   }
 }
+
+/* --- tutorial --- */
+
+.panel-tutorial {
+  position: fixed;
+  top: 64px;
+  right: var(--espacio-4);
+  bottom: 132px;
+  width: min(460px, calc(100vw - 2 * var(--espacio-4)));
+  display: flex;
+  flex-direction: column;
+  padding: var(--espacio-3);
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 45%);
+  z-index: 26;
+}
+
+.panel-tutorial[hidden] {
+  display: none;
+}
+
+.tutorial-sub,
+.tutorial-pie {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--texto-suave);
+}
+
+.cuerpo-tutorial {
+  flex: 1;
+  overflow-y: auto;
+  padding-right: var(--espacio-2);
+}
+
+.cuerpo-tutorial h3 {
+  margin: var(--espacio-3) 0 var(--espacio-1);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+}
+
+.cuerpo-tutorial dl {
+  margin: 0;
+}
+
+.cuerpo-tutorial dt {
+  margin-top: var(--espacio-2);
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: var(--texto);
+}
+
+.cuerpo-tutorial dd {
+  margin: 2px 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--texto-suave);
+}
+
+.tutorial-pie {
+  margin-top: var(--espacio-2);
+}
+
+@media (max-width: 720px) {
+  .panel-tutorial {
+    left: var(--espacio-2);
+    right: var(--espacio-2);
+    top: 56px;
+    bottom: 160px;
+    width: auto;
+  }
+}

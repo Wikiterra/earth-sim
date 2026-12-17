@@ -74,6 +74,7 @@ export interface OpcionesHud {
   textoDemo?: (clave: string) => string;
   alAbrirCarta?: () => void;
   alAbrirParametros?: () => void;
+  alAbrirTutorial?: () => void;
 }
 
 export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHud): Hud {
@@ -274,7 +275,10 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
     textos.cambiar(nuevo);
   });
   botonParametros.addEventListener("click", () => opciones.alAbrirParametros?.());
-  cuerpoApp.append(botonForma, botonPaseo, botonCartaPie, botonParametros, botonIdioma, botonTema);
+  const botonTutorial = boton("", "");
+  rotular(botonTutorial, "tutorial", "tutorial_tip");
+  botonTutorial.addEventListener("click", () => opciones.alAbrirTutorial?.());
+  cuerpoApp.append(botonForma, botonPaseo, botonCartaPie, botonParametros, botonTutorial, botonIdioma, botonTema);
 
   grupos.append(
     grupo(cuerpoCapas, (h) => rotular(h, "group_layers")),

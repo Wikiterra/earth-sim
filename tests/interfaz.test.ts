@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import csvUi from "../i18n/ui.csv?raw";
 import csvWeb from "../i18n/web.csv?raw";
+import { SECCIONES } from "../ui/tutorial";
 import { vectorPalanca } from "../ui/palanca";
 import { crearTextos, idiomaInicial, tablaTextos } from "../ui/textos";
 
@@ -30,5 +32,14 @@ describe("interfaz", () => {
     expect(vectorPalanca(25, 0, 50)).toEqual({ adelante: 0, lateral: 0.5 });
     const lejos = vectorPalanca(300, 400, 50);
     expect(Math.hypot(lejos.adelante, lejos.lateral)).toBeCloseTo(1);
+  });
+
+  it("el tutorial explica solo claves que existen en español e inglés", () => {
+    const tabla = tablaTextos([csvUi, csvWeb]);
+    const claves = SECCIONES.flatMap((s) => [s.clave, ...s.apartados.flatMap((a) => [a, `${a}_text`])]);
+    for (const clave of ["tut_title", "tut_subtitle", "tut_close", "tut_close_hint", "web.tutorial", "web.tutorial_tip", ...claves]) {
+      const fila = tabla.get(clave);
+      expect(fila?.es && fila?.en, clave).toBeTruthy();
+    }
   });
 });

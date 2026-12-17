@@ -43,6 +43,8 @@ web.explore_tip,"Primera persona: andar por la superficie","First person: walk o
 web.leave,"Salir","Leave"
 web.params,"Parámetros","Settings"
 web.params_tip,"Tamaño y altura del domo, atmósfera y estado","Dome size and height, atmosphere and state"
+web.tutorial,"Tutorial","Tutorial"
+web.tutorial_tip,"Explica la interfaz y los controles","Explains the interface and controls"
 web.lang,"English","Español"
 web.lang_tip,"Switch to English","Cambiar a español"
 web.group_layers,"Capas","Layers"

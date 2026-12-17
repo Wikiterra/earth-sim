@@ -34,6 +34,7 @@ import "./carta.css";
 import "./hud.css";
 import { crearPanelCarta, type PanelCarta } from "./carta";
 import { crearPanelParametros } from "./parametros";
+import { crearTutorial } from "./tutorial";
 import { crearHud, type Hud } from "./hud";
 import { crearTextos, idiomaInicial, tablaTextos } from "./textos";
 import { crearPalanca } from "./palanca";
@@ -105,6 +106,7 @@ const sesionCarta = new SesionCarta({
 let hud: Hud | null = null;
 let panel: PanelCarta | null = null;
 const panelParametros = crearPanelParametros(document.body, estado, textos);
+const tutorial = crearTutorial(document.body, textos);
 const textoDemo = (clave: string) => (clave.startsWith("demo.") ? textos.t(clave) : clave);
 
 const reproductor = new Reproductor(estado, demosJson.demos, () => hud?.actualizar());
@@ -115,6 +117,7 @@ hud = crearHud(hudRaiz, estado, {
   textoDemo,
   alAbrirCarta: () => panel?.alternar(),
   alAbrirParametros: () => panelParametros.alternar(),
+  alAbrirTutorial: () => tutorial.alternar(),
 });
 crearPalanca(hudRaiz.querySelector<HTMLElement>(".pie") ?? hudRaiz, estado, textos, (adelante, lateral) =>
   escena.empujar(adelante, lateral),
