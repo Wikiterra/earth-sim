@@ -15,6 +15,10 @@ export const PITCH_LIMIT = 89;
 /** Radio de la esfera sobre la que se mide lo andado (m). */
 export const PLANET_RADIUS_M = 6371000;
 export const EYE_HEIGHT_M = 1.7;
+/** Campo vertical en tercera persona; acercar por debajo del mínimo pasa a primera. */
+export const WALK_FOV = 62;
+export const WALK_FOV_MIN = 40;
+export const WALK_FOV_MAX = 70;
 /** Techo de vuelo libre: una altura personal/local, no orbital. */
 export const MAX_ALTITUDE_M = 500;
 /** Velocidad vertical al volar. */

@@ -33,7 +33,9 @@ import {
   puntoSuperficie,
   type DatosVista,
 } from "../core/vista-horizonte";
+import { refraccionAparente } from "../core/physics";
 import type { Estado } from "../sim/estado";
+import { crearLuminaria, esAguaEn } from "./cielo";
 import { dibujarHorizonte } from "./horizonte";
 
 const ANILLOS = 220;
@@ -90,6 +92,8 @@ export class VistaHorizonte {
   private readonly cielo: Mesh<SphereGeometry, ShaderMaterial>;
   private readonly mar: Mesh<BufferGeometry, ShaderMaterial>;
   private readonly objetivos = [new Group(), new Group()] as const;
+  private readonly sol = crearLuminaria("sun", 16);
+  private readonly luna = crearLuminaria("moon", 12);
   private readonly luz = new DirectionalLight(0xfff4e0, 1.6);
   private readonly ambiental = new AmbientLight(0x8899bb, 1.1);
   private datos: DatosVista;
@@ -124,7 +128,7 @@ export class VistaHorizonte {
     this.mar.frustumCulled = false;
 
     this.luz.position.set(-0.5, 0.8, 0.6);
-    this.escena.add(this.cielo, this.mar, this.luz, this.ambiental, ...this.objetivos);
+    this.escena.add(this.cielo, this.mar, this.luz, this.ambiental, ...this.objetivos, this.sol, this.luna);
   }
 
   private calcular(): DatosVista {
@@ -140,13 +144,38 @@ export class VistaHorizonte {
     (cielo.cenit!.value as Color).lerpColors(new Color("#040814"), new Color("#2a63a8"), 0.08 + dia * 0.92);
     (cielo.horizonte!.value as Color).lerpColors(new Color("#1b2741"), new Color("#cfe0f2"), 0.12 + dia * 0.88);
     const mar = this.mar.material.uniforms;
-    (mar.cerca!.value as Color).lerpColors(new Color("#050b16"), new Color("#0f3a5c"), 0.15 + dia * 0.85);
-    (mar.lejos!.value as Color).lerpColors(new Color("#0c1426"), new Color("#4d7a9c"), 0.15 + dia * 0.85);
+    // Mar o tierra según el píxel del mapa bajo el personaje; las dos son lisas.
+    const agua = esAguaEn(this.estado.ObserverLat, this.estado.ObserverLong);
+    const [cerca, lejos] = agua ? ["#0f3a5c", "#4d7a9c"] : ["#3d5230", "#7d8f72"];
+    (mar.cerca!.value as Color).lerpColors(new Color("#050b16"), new Color(cerca), 0.15 + dia * 0.85);
+    (mar.lejos!.value as Color).lerpColors(new Color("#0c1426"), new Color(lejos), 0.15 + dia * 0.85);
     mar.alcance!.value = this.datos.distancia;
 
     this.construirMar();
     this.construirObjetivos();
     this.colocarCamara();
+    this.colocarAstros();
+  }
+
+  /** Sol y Luna en su azimut de brújula, levantados por la refracción. */
+  private colocarAstros(): void {
+    const e = this.estado;
+    const lejos = (this.camara.near + this.camara.far) / 2;
+    for (const [punto, angulos, visible] of [
+      [this.sol, e.derived.SunAnglesGlobe, e.ShowSun],
+      [this.luna, e.derived.MoonAnglesGlobe, e.ShowMoon],
+    ] as const) {
+      const { azimuth, elevation } = angulos as { azimuth: number; elevation: number };
+      const az = (azimuth * Math.PI) / 180;
+      const el = ((elevation + refraccionAparente(elevation)) * Math.PI) / 180;
+      // Sin prueba de profundidad: bajo el horizonte se oculta aquí.
+      punto.visible = visible && el > -this.datos.dipRefractado;
+      punto.position.set(
+        lejos * Math.cos(el) * Math.sin(az),
+        this.datos.altura + lejos * Math.sin(el),
+        -lejos * Math.cos(el) * Math.cos(az),
+      );
+    }
   }
 
   /** Malla radial: densa cerca, espaciada a lo lejos y con un anillo en el horizonte. */
@@ -294,6 +323,10 @@ export class VistaHorizonte {
 
   dispose(): void {
     for (const grupo of this.objetivos) vaciar(grupo);
+    for (const punto of [this.sol, this.luna]) {
+      punto.geometry.dispose();
+      (punto.material as ShaderMaterial).dispose();
+    }
     this.mar.geometry.dispose();
     this.mar.material.dispose();
     this.cielo.geometry.dispose();

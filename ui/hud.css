@@ -21,6 +21,8 @@ body {
 #lienzo {
   position: fixed;
   inset: 0;
+  /* Contexto propio: lo que va dentro del lienzo nunca tapa el HUD. */
+  z-index: 0;
 }
 
 /* Viñeta: cierra los bordes de la escena sin posproceso (y sin coste de GPU). */
@@ -263,33 +265,45 @@ button.tema {
   color: var(--texto-suave);
 }
 
+/* Barra de tiempo: velocidad, hora del día y «Hoy» en una sola pieza. */
 .linea-tiempo {
   display: flex;
   align-items: center;
   gap: var(--espacio-2);
-  flex-wrap: wrap;
+  padding: 3px;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--superficie) 88%, transparent);
+  backdrop-filter: blur(10px);
 }
 
-.linea-tiempo .rotulo {
-  margin-right: var(--espacio-1);
+.velocidades {
+  display: flex;
+  flex: 0 0 auto;
 }
 
 .linea-tiempo button {
-  min-height: 30px;
+  min-height: 28px;
   padding: 0 var(--espacio-2);
-  font-size: 0.8125rem;
+  border: 0;
   border-radius: 999px;
+  background: transparent;
+  font-size: 0.8125rem;
   color: var(--texto-suave);
 }
 
+.linea-tiempo button:hover {
+  background: var(--superficie-alta);
+}
+
 .linea-dia {
-  flex: 1 1 240px;
-  min-width: 140px;
+  flex: 1 1 120px;
+  min-width: 60px;
   accent-color: var(--marca);
 }
 
 .hora-dia {
-  min-width: 44px;
+  min-width: 40px;
   font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
   color: var(--texto-suave);
@@ -297,7 +311,6 @@ button.tema {
 
 .linea-tiempo button[aria-pressed="true"] {
   background: var(--marca-suave);
-  border-color: var(--marca);
   color: var(--texto);
   font-weight: 600;
 }
@@ -853,24 +866,15 @@ button.tema {
   color: inherit;
 }
 
-/* En el modo Horizonte sobra lo que no cambia la vista: capas, astros, lectura y
-   palanca. Quedan la hora (el color del cielo) y el grupo Aplicación. */
-.modo-horizonte .lectura,
-.modo-horizonte .palanca,
-.modo-horizonte .grupo-pie:not(.grupo-app),
-.modo-horizonte .demos {
-  display: none;
-}
-
 @media (max-width: 720px) {
   .panel-horizonte {
     top: auto;
     left: var(--espacio-2);
     right: var(--espacio-2);
-    bottom: 160px;
+    bottom: 214px;
     width: auto;
     /* Acaba bajo el centro del lienzo: el horizonte sigue a la vista. */
-    max-height: max(180px, calc(50vh - 176px));
+    max-height: max(160px, calc(50vh - 230px));
   }
 }
 
@@ -903,9 +907,18 @@ button.tema {
   border-top-color: rgb(255 217 77);
 }
 
-/* En estrecho el zoom caería sobre el panel: quedan el pellizco y su control. */
-@media (max-width: 720px) {
-  .modo-horizonte .zoom-flotante {
-    display: none;
-  }
+
+/* Marco de prismáticos: dentro de #lienzo, por debajo de todo el HUD. */
+.prismaticos {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.prismaticos[hidden] {
+  display: none;
 }

@@ -24,6 +24,11 @@ export type Refraccion = (typeof REFRACCIONES)[number];
 /** Focal del telescopio, en mm equivalentes a 35 mm. */
 export const FOCAL_MIN_MM = 20;
 export const FOCAL_MAX_MM = 3000;
+/** Focal al entrar en primera persona y al coger los prismáticos. */
+export const FOCAL_PRIMERA_MM = 28;
+export const FOCAL_PRISMATICOS_MM = 200;
+/** A partir de aquí la vista se enmarca como unos prismáticos. */
+export const FOCAL_MARCO_MM = 100;
 /** Semidiagonal del fotograma de 35 mm (diagonal 43,2 mm, como la web). */
 const SEMIDIAGONAL_MM = 21.6;
 

@@ -1,9 +1,8 @@
 /**
  * panel-horizonte.ts — controles y datos del modo Horizonte.
  *
- * A la vista quedan el telescopio, la refracción y los objetivos; los datos y
- * las fórmulas van plegados. En pantallas estrechas el panel entero empieza
- * plegado para no tapar la escena.
+ * El panel empieza plegado para no tapar la escena; dentro, el telescopio, la
+ * refracción y los objetivos, y en otro nivel los datos y las fórmulas.
  */
 
 import {
@@ -39,7 +38,6 @@ function nodo<K extends keyof HTMLElementTagNameMap>(tipo: K, clase = ""): HTMLE
 export function crearPanelHorizonte(raiz: HTMLElement, estado: Estado, textos: Textos): void {
   const t = (clave: string) => textos.t(`web.${clave}`);
   const rotular = (e: HTMLElement, clave: string) => textos.pintar(() => (e.textContent = t(clave)));
-  const estrecho = window.matchMedia("(max-width: 720px)");
 
   const panel = nodo("section", "panel-horizonte");
   panel.hidden = true;
@@ -53,7 +51,8 @@ export function crearPanelHorizonte(raiz: HTMLElement, estado: Estado, textos: T
     cuerpo.hidden = plegado;
     cabeza.setAttribute("aria-expanded", String(!plegado));
   };
-  plegar(estrecho.matches);
+  // Empieza plegado: la vista es lo primero.
+  plegar(true);
   cabeza.addEventListener("click", () => plegar(!cuerpo.hidden));
 
   // --- telescopio y refracción ---

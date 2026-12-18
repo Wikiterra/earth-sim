@@ -86,9 +86,10 @@ function direccionLocal(azimut: number, elevacion: number, base: ReturnType<type
   const p = (elevacion * Math.PI) / 180;
   const c = Math.cos(p);
   const s = Math.sin(p);
-  const x = base.este[0]! * c * Math.cos(h) + base.norte[0]! * c * Math.sin(h) + base.arriba[0]! * s;
-  const y = base.este[1]! * c * Math.cos(h) + base.norte[1]! * c * Math.sin(h) + base.arriba[1]! * s;
-  const z = base.este[2]! * c * Math.cos(h) + base.norte[2]! * c * Math.sin(h) + base.arriba[2]! * s;
+  // Azimut de brújula: 0 = norte, 90 = este.
+  const x = base.norte[0]! * c * Math.cos(h) + base.este[0]! * c * Math.sin(h) + base.arriba[0]! * s;
+  const y = base.norte[1]! * c * Math.cos(h) + base.este[1]! * c * Math.sin(h) + base.arriba[1]! * s;
+  const z = base.norte[2]! * c * Math.cos(h) + base.este[2]! * c * Math.sin(h) + base.arriba[2]! * s;
   // modelo (x, y, z) → three (x, z, −y)
   return new Vector3(x, z, -y).normalize();
 }
@@ -186,8 +187,6 @@ export class Paseo {
   private readonly props: InstancedMesh;
   private readonly matriz = new Matrix4();
 
-  /** Tercera persona (muñeco) o primera; se alterna con la V. */
-  private terceraPersona = true;
   /** Metros andados desde que se entró: x = este, z = sur. */
   private desplazamiento = { x: 0, z: 0 };
   private ultimoLat: number | null = null;
@@ -430,26 +429,23 @@ export class Paseo {
     const p = (e.WalkPitch * Math.PI) / 180;
     // Subir/bajar (E/Q o la barra táctil) eleva al caminante y la cámara.
     const vuelo = e.WalkAltitude - EYE_HEIGHT_M;
-    if (this.terceraPersona) {
-      // Cámara detrás del personaje: rumbo 0 = norte (−z), 90 = este (+x).
-      const distancia = CAMARA_DISTANCIA * Math.cos(p);
-      this.camara.position.set(
-        Math.sin(h + Math.PI) * distancia,
-        alturaTerreno(this.desplazamiento.x, this.desplazamiento.z) + vuelo + CAMARA_ALTURA + CAMARA_DISTANCIA * Math.sin(p),
-        -Math.cos(h + Math.PI) * distancia,
-      );
-      this.camara.up.set(0, 1, 0);
-      this.camara.lookAt(0, alturaTerreno(this.desplazamiento.x, this.desplazamiento.z) + vuelo + 1.9, 0);
-      this.avatar.position.y = alturaAqui + vuelo + 0.95;
-      this.avatar.rotation.y = -h;
-      this.avatar.visible = true;
-    } else {
-      this.camara.position.set(0, alturaTerreno(this.desplazamiento.x, this.desplazamiento.z) + this.alturaOjo(), 0);
-      const objetivo = new Vector3(Math.sin(h) * Math.cos(p), Math.sin(p), -Math.cos(h) * Math.cos(p));
-      this.camara.up.set(0, 1, 0);
-      this.camara.lookAt(this.camara.position.clone().add(objetivo));
-      this.avatar.visible = false;
+    // Cámara detrás del personaje: rumbo 0 = norte (−z), 90 = este (+x).
+    // La primera persona es otra escena (`vista-horizonte.ts`).
+    const distancia = CAMARA_DISTANCIA * Math.cos(p);
+    const suelo = alturaTerreno(this.desplazamiento.x, this.desplazamiento.z);
+    this.camara.position.set(
+      Math.sin(h + Math.PI) * distancia,
+      suelo + vuelo + CAMARA_ALTURA + CAMARA_DISTANCIA * Math.sin(p),
+      -Math.cos(h + Math.PI) * distancia,
+    );
+    this.camara.up.set(0, 1, 0);
+    this.camara.lookAt(0, suelo + vuelo + 1.9, 0);
+    if (this.camara.fov !== e.WalkFov) {
+      this.camara.fov = e.WalkFov;
+      this.camara.updateProjectionMatrix();
     }
+    this.avatar.position.y = alturaAqui + vuelo + 0.95;
+    this.avatar.rotation.y = -h;
 
     // El gnomon está clavado en el mundo: al andar hay que dejarlo atrás.
     this.gnomon.position.set(
@@ -525,17 +521,6 @@ export class Paseo {
         return (skyline[idx] ?? -Infinity) > -Math.tan(dipRad);
       },
     });
-  }
-
-  /** Telescopio: estrecha o ensancha el campo de la cámara a pie (8°-70°). */
-  zoomTelescopio(factor: number): void {
-    const fov = Math.min(Math.max(this.camara.fov / factor, 8), 70);
-    this.camara.fov = fov;
-    this.camara.updateProjectionMatrix();
-    // Con el campo estrecho se pasa a primera persona: si no, el muñeco ocupa
-    // el telescopio. Al volver a 30° o más, vuelve la tercera persona.
-    this.terceraPersona = fov > 30;
-    this.actualizar();
   }
 
   redimensionar(ancho: number, alto: number): void {

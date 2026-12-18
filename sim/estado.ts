@@ -11,7 +11,14 @@
  */
 
 import { compute, RADIUS_FE, type Derivado } from "../core/astro";
-import { EYE_HEIGHT_M, MAX_ALTITUDE_M, PITCH_LIMIT } from "../core/caminante";
+import {
+  EYE_HEIGHT_M,
+  MAX_ALTITUDE_M,
+  PITCH_LIMIT,
+  WALK_FOV,
+  WALK_FOV_MAX,
+  WALK_FOV_MIN,
+} from "../core/caminante";
 import { FOCAL_MAX_MM, FOCAL_MIN_MM, REFRACCIONES } from "../core/vista-horizonte";
 import { esForma, wrapLng, type Forma } from "../core/geometria-mundo";
 import type { Carta, EstrellaFija } from "../core/natal";
@@ -114,7 +121,9 @@ export class Estado {
   WalkPitch = 0;
   WalkAltitude = 1.7;
 
-  /** Submodo de Explorar: mar curvado del globo, objetivos y telescopio. */
+  /** Campo vertical de la cámara en tercera persona (no se guarda). */
+  WalkFov = WALK_FOV;
+  /** Primera persona a pie: suelo curvado del globo, objetivos y prismáticos. */
   HorizonMode = false;
   /** "pt" (presión y temperatura) o un k fijo: "0", "0.13", "0.17". */
   Refraction = "pt";
@@ -180,6 +189,7 @@ export class Estado {
 
     this.WalkAltitude = clamp(this.WalkAltitude, EYE_HEIGHT_M, MAX_ALTITUDE_M);
     this.WalkPitch = clamp(this.WalkPitch, -PITCH_LIMIT, PITCH_LIMIT);
+    this.WalkFov = clamp(this.WalkFov, WALK_FOV_MIN, WALK_FOV_MAX);
     this.WalkHeading = ((this.WalkHeading % 360) + 360) % 360;
     if (!this.WalkMode) this.HorizonMode = false;
     if (!(REFRACCIONES as readonly string[]).includes(this.Refraction)) this.Refraction = "pt";

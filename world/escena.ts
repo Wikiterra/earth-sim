@@ -34,7 +34,16 @@ import { Paseo } from "./paseo";
 import { VistaHorizonte } from "./vista-horizonte";
 import { CapasCarta } from "./capas-carta";
 import { CapasDiagrama } from "./capas-diagrama";
-import { ASCENT_MPS, MAX_ALTITUDE_M, RUN_MPS, WALK_MPS, paso } from "../core/caminante";
+import {
+  ASCENT_MPS,
+  MAX_ALTITUDE_M,
+  RUN_MPS,
+  WALK_FOV,
+  WALK_FOV_MIN,
+  WALK_MPS,
+  paso,
+} from "../core/caminante";
+import { FOCAL_MARCO_MM, FOCAL_MIN_MM, FOCAL_PRIMERA_MM } from "../core/vista-horizonte";
 import { aRadianes, aThree, UNIDADES_POR_KM, vistaOrbital, zoomEfectivo } from "./espacio";
 import { construirGeometria, crearMaterial, crearCostado } from "./superficie";
 
@@ -77,6 +86,7 @@ export class Escena {
   private readonly capasCarta = new CapasCarta();
   private readonly etiquetas = new CSS2DRenderer();
   private readonly horizonte = document.createElement("canvas");
+  private readonly prismaticos = crearMarcoPrismaticos();
   private mapa: Texture | null = null;
   private uniformes: Uniformes | null = null;
 
@@ -123,7 +133,7 @@ export class Escena {
     this.horizonte.style.pointerEvents = "none";
     this.horizonte.style.zIndex = "1";
     this.horizonte.hidden = true;
-    contenedor.append(this.horizonte);
+    contenedor.append(this.horizonte, this.prismaticos);
 
     this.camara = new PerspectiveCamera(45, 1, 0.5, 2000);
     this.escena.background = new Color("#05070d");
@@ -289,6 +299,7 @@ export class Escena {
       this.paseo.redimensionar(this.renderer.domElement.clientWidth || 1, this.renderer.domElement.clientHeight || 1);
     }
     this.horizonte.hidden = !e.WalkMode;
+    this.prismaticos.toggleAttribute("hidden", !(e.HorizonMode && e.FocalMm >= FOCAL_MARCO_MM));
     if (this.paseo) {
       if (!e.WalkMode) {
         this.paseo.dispose();
@@ -357,17 +368,24 @@ export class Escena {
 
   /** La rueda, el pellizco o los botones +/−: telescopio a pie, zoom orbital en el resto. */
   acercar(factor: number): void {
-    if (this.estado.HorizonMode) {
-      this.estado.FocalMm *= factor;
-      this.estado.update();
-      return;
+    const e = this.estado;
+    if (e.HorizonMode) {
+      // Alejar por debajo de la focal mínima vuelve a la tercera persona.
+      if (factor < 1 && e.FocalMm * factor < FOCAL_MIN_MM) {
+        e.HorizonMode = false;
+        e.WalkFov = WALK_FOV;
+      } else e.FocalMm *= factor;
+    } else if (e.WalkMode) {
+      // Acercar pasado el hombro del personaje entra en sus ojos.
+      const fov = e.WalkFov / factor;
+      if (fov < WALK_FOV_MIN) {
+        e.HorizonMode = true;
+        e.FocalMm = FOCAL_PRIMERA_MM;
+      } else e.WalkFov = fov;
+    } else {
+      e.Zoom *= factor;
     }
-    if (this.estado.WalkMode) {
-      this.paseo?.zoomTelescopio(factor);
-      return;
-    }
-    this.estado.Zoom *= factor;
-    this.estado.update();
+    e.update();
   }
 
   private instalarEntrada(): void {
@@ -438,6 +456,13 @@ export class Escena {
       // Un control enfocado (la barra de altura) ya se ha quedado con la tecla.
       if (ev.target instanceof HTMLInputElement || ev.defaultPrevented) return;
       this.teclas.add(ev.code);
+      // V: tercera o primera persona.
+      if (ev.code === "KeyV" && !ev.repeat && this.estado.WalkMode) {
+        this.estado.HorizonMode = !this.estado.HorizonMode;
+        this.estado.FocalMm = FOCAL_PRIMERA_MM;
+        this.estado.WalkFov = WALK_FOV;
+        this.estado.update();
+      }
       if (ev.code === "KeyE" || ev.code === "KeyQ") ev.preventDefault();
     };
     const alSoltar = (ev: KeyboardEvent) => this.teclas.delete(ev.code);
@@ -500,12 +525,10 @@ export class Escena {
     if (subir !== 0) {
       this.estado.WalkAltitude = Math.min(Math.max(this.estado.WalkAltitude + subir * ASCENT_MPS * dt, 1.7), MAX_ALTITUDE_M);
     }
-    // En el modo Horizonte no se anda: los objetivos están a distancia fija.
-    if (this.estado.HorizonMode) {
+    if (adelante === 0 && lateral === 0) {
       if (subir !== 0) this.estado.update();
       return;
     }
-    if (adelante === 0 && lateral === 0 && subir === 0) return;
 
     const actual = {
       lat: this.estado.ObserverLat,
@@ -527,8 +550,24 @@ export class Escena {
     this.capasCarta.dispose();
     this.etiquetas.domElement.remove();
     this.horizonte.remove();
+    this.prismaticos.remove();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }
 }
 
+
+/** Dos círculos sobre fondo negro, encima de la vista y sin capturar punteros. */
+function crearMarcoPrismaticos(): SVGSVGElement {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("class", "prismaticos");
+  svg.setAttribute("viewBox", "0 0 130 100");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("hidden", "");
+  svg.innerHTML =
+    '<defs><mask id="hueco-prismaticos"><rect x="-500" y="-500" width="1130" height="1100" fill="white"/>' +
+    '<circle cx="47" cy="50" r="49" fill="black"/><circle cx="83" cy="50" r="49" fill="black"/></mask></defs>' +
+    '<rect x="-500" y="-500" width="1130" height="1100" fill="black" fill-opacity="0.9" mask="url(#hueco-prismaticos)"/>';
+  return svg;
+}

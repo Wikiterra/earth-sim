@@ -9,6 +9,8 @@
 import { partes, desdePartes, DIAS_UNIX_HASTA_CERO } from "../core/fechas";
 import { FORMAS, type Forma } from "../core/geometria-mundo";
 import { datosHorizonte } from "../core/physics";
+import { WALK_FOV } from "../core/caminante";
+import { FOCAL_MARCO_MM, FOCAL_PRISMATICOS_MM } from "../core/vista-horizonte";
 import type { Estado } from "../sim/estado";
 import type { Reproductor } from "../sim/reproductor";
 import { guardarIdioma, type Textos } from "./textos";
@@ -205,10 +207,11 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
 
   const lineaTiempo = document.createElement("div");
   lineaTiempo.className = "linea-tiempo";
-  const etiquetaVelocidad = document.createElement("span");
-  etiquetaVelocidad.className = "rotulo";
-  rotular(etiquetaVelocidad, "speed");
-  lineaTiempo.append(etiquetaVelocidad);
+  const velocidades = document.createElement("div");
+  velocidades.className = "velocidades";
+  velocidades.setAttribute("role", "group");
+  textos.pintar(() => velocidades.setAttribute("aria-label", t("speed")));
+  lineaTiempo.append(velocidades);
   const botonesVelocidad: HTMLButtonElement[] = [];
   let velocidad = 0;
   VELOCIDADES.forEach((v, i) => {
@@ -220,7 +223,7 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
       pintarVelocidad();
     });
     botonesVelocidad.push(b);
-    lineaTiempo.append(b);
+    velocidades.append(b);
   });
   const botonHoy = boton("", "");
   rotular(botonHoy, "today", "today_tip");
@@ -228,7 +231,6 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
     estado.DateTime = Date.now() / 86_400_000 - DIAS_UNIX_HASTA_CERO;
     estado.update();
   });
-  lineaTiempo.append(botonHoy);
 
   // Línea de tiempo del día: 0-24 h del día que se está viendo.
   const linea = document.createElement("input");
@@ -245,7 +247,7 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
     estado.DateTime = Math.floor(estado.DateTime) + minutos / 1440;
     estado.update();
   });
-  lineaTiempo.append(linea, horaSalida);
+  lineaTiempo.append(linea, horaSalida, botonHoy);
 
   const grupos = document.createElement("div");
   grupos.className = "grupos";
@@ -298,12 +300,16 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
   const botonHorizonte = boton("", "");
   rotular(botonHorizonte, "horizon_mode", "horizon_mode_tip");
   botonHorizonte.addEventListener("click", () => {
-    estado.HorizonMode = !estado.HorizonMode;
-    // Se entra mirando al horizonte, hacia los objetivos; al salir, al frente.
-    estado.WalkHeading = 0;
-    estado.WalkPitch = estado.HorizonMode
-      ? -datosHorizonte(estado.Pressure, estado.Temperature, estado.WalkAltitude).refracted
-      : 0;
+    if (estado.HorizonMode && estado.FocalMm >= FOCAL_MARCO_MM) {
+      estado.HorizonMode = false;
+      estado.WalkFov = WALK_FOV;
+      estado.WalkPitch = 0;
+    } else {
+      // Se mira donde ya miraba el personaje, a la altura del horizonte.
+      estado.HorizonMode = true;
+      estado.FocalMm = FOCAL_PRISMATICOS_MM;
+      estado.WalkPitch = -datosHorizonte(estado.Pressure, estado.Temperature, estado.WalkAltitude).refracted;
+    }
     estado.update();
   });
   // En móvil el botón Carta vive en el pie: en la barra no cabe con el reloj.
@@ -446,9 +452,11 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
     horaSalida.textContent = `${dd(p.hour)}:${dd(p.minute)}`;
 
     botonForma.textContent = `${iconoForma(estado.WorldShape)} ${t(`shape_${estado.WorldShape}`)}`;
-    zoomValor.textContent = estado.HorizonMode ? `${Math.round(estado.FocalMm)} mm` : `${estado.Zoom.toFixed(1)}×`;
+    zoomValor.textContent = estado.HorizonMode
+      ? `${Math.round(estado.FocalMm)} mm`
+      : `${(estado.WalkMode ? WALK_FOV / estado.WalkFov : estado.Zoom).toFixed(1)}×`;
     botonHorizonte.hidden = !estado.WalkMode;
-    botonHorizonte.setAttribute("aria-pressed", String(estado.HorizonMode));
+    botonHorizonte.setAttribute("aria-pressed", String(estado.HorizonMode && estado.FocalMm >= FOCAL_MARCO_MM));
     pintarPlay();
     pintarVelocidad();
 
@@ -459,7 +467,8 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
     lecturaLugar.textContent = estado.WalkMode
       ? t(window.matchMedia("(pointer: coarse)").matches ? "walk_hint_touch" : "walk_hint")
       : `${t("observer")} ${grados(estado.ObserverLat, "N", "S")}, ${grados(estado.ObserverLong, "E", t("west"))} · zoom ${estado.Zoom.toFixed(1)}×`;
-    lecturaHorizonte.hidden = !estado.WalkMode;
+    // En primera persona las cifras son las del panel, con su refracción.
+    lecturaHorizonte.hidden = !estado.WalkMode || estado.HorizonMode;
     if (estado.WalkMode) {
       const h = datosHorizonte(estado.Pressure, estado.Temperature, estado.WalkAltitude);
       lecturaHorizonte.textContent = t("horizon_line")
