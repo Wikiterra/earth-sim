@@ -45,7 +45,8 @@ import { createI18n, initialLanguage, textTable } from "./i18n";
 import { registerServiceWorker } from "./install";
 import { createJoystick } from "./joystick";
 import { createMinimap } from "./minimap";
-import { createAltitudeBar } from "./altitude";
+import { createCameraBar } from "./camera-bar";
+import { createHeroBar } from "./hero-bar";
 import { measureChrome } from "./panels";
 import { createPreferences } from "./preferences";
 import { createHorizonPanel } from "./horizon-panel";
@@ -164,7 +165,8 @@ createMinimap(hudRoot, state, i18n);
 createJoystick(hud.footer, state, i18n, (forward, strafe) =>
   scene.push(forward, strafe),
 );
-createAltitudeBar(hudRoot, state, i18n, preferences);
+createHeroBar(hudRoot, state, i18n, scene.powers);
+hud.footer.append(createCameraBar(state, i18n, preferences, () => scene.cameraInfo(), (factor) => scene.zoomBy(factor)));
 createHorizonPanel(hudRoot, state, i18n, preferences);
 i18n.paint(() => {
   document.documentElement.lang = i18n.language;

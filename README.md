@@ -63,6 +63,15 @@ escribe o se sube y baja con ▲▼. La barra de tiempo elige el ciclo, su veloc
 y el interruptor **Reloj** (la esfera de husos). A pie, cambiar de geometría
 conserva lugar, rumbo y altura; en disco y rectángulo el suelo es plano.
 
+A pie te acompaña el **Capitán Cénit**, héroe propio de traje amarillo, con
+mirada láser y telescopio. Abajo, la barra de cámara da en vivo altura,
+posición, cota del terreno y escala; en órbita la altura es la equivalente a una
+cámara de 30°. La esfera usa latitud y longitud, y los planos usan km (x, z):
+
+- Rectángulo: origen en 0°, 0°; x al este, z al norte.
+- Disco: origen en el polo norte; x hacia 90° E, z hacia 180° (Greenwich
+  abajo). Las distancias solo son exactas a lo largo de los radios.
+
 ## Carta natal
 
 El botón **Carta** abre el panel, que comparte sitio con Parámetros y Tutorial. Al elegir un precargado o calcular un perfil, la
@@ -119,8 +128,8 @@ El estado (fecha, lugar, forma, capas) queda escrito en la URL: copiarla compart
 
 | Dónde | Cómo |
 |---|---|
-| Mapa | arrastrar gira la vista; Ctrl/Cmd desplaza la superficie; Mayús inclina; dos dedos desplazan; doble clic vuela; `N` norte arriba; `R` inicio; flechas mueven |
-| A pie | arrastrar el muñeco de «Explorar» al mapa; `∞` prismáticos; WASD, flechas o clic en el suelo; `V` tercera persona; `Q`/`E` altura; minimapa y brújula |
+| Mapa | arrastrar gira la vista; Ctrl/Cmd desplaza la superficie; Mayús inclina; dos dedos desplazan; doble clic vuela; `N` norte arriba; `R` inicio; flechas mueven; `RePág`/`AvPág` o `+`/`−` suben y bajan la cámara |
+| A pie | arrastrar el muñeco de «Explorar» al mapa; `∞` prismáticos; WASD, flechas o clic en el suelo; `V` tercera persona; `RePág`/`AvPág`, `+`/`−` o `Q`/`E` altura; minimapa y brújula |
 | Tiempo | espacio reproduce; `«` `»` hacia atrás o delante, más deprisa cada vez; `,` `.` ±1 día (Mayús ±1 hora) |
 
 El relieve del mapa y del suelo sale de `public/terrain/` (ver su `README.md`).

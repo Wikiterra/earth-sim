@@ -15,13 +15,13 @@
  * note, y piedras en tierra. Se apaga antes del horizonte y nunca lo tapa.
  */
 
+import { createHero, createLaser } from "./hero";
 import {
   AmbientLight,
   BackSide,
   BoxGeometry,
   BufferAttribute,
   BufferGeometry,
-  CapsuleGeometry,
   CircleGeometry,
   Color,
   ConeGeometry,
@@ -87,6 +87,8 @@ const CAMERA_DISTANCE = 8;
 const CAMERA_HEIGHT = 2.5;
 /** Personaje: radio y centro del cuerpo y de la cabeza sobre sus pies. */
 const TORSO = { radius: 0.34, bottom: 0.43, high: 1.47 } as const;
+/** Alcance dibujado de la mirada láser. */
+const LASER_M = 120;
 const HEAD = { radius: 0.23, middle: 1.97 } as const;
 
 const SKY_VERTEX = /* glsl */ `
@@ -223,7 +225,10 @@ export class Landscape {
   /** Lo que está a unos metros: personaje, gnomon y su sombra. */
   private readonly foreground = new Scene();
   private readonly nearCamera = new PerspectiveCamera(50, 1, 0.1, 600);
-  private readonly avatar = createAvatar();
+  private readonly avatar = createHero();
+  private readonly laser = createLaser(LASER_M);
+  /** Lo enciende la escena. */
+  laserOn = false;
   private readonly gnomon = new Mesh(new BoxGeometry(0.07, 2, 0.07), new MeshStandardMaterial({ color: 0xd9d4c8, roughness: 0.9 }));
   private readonly shadow = new Mesh(new CircleGeometry(FLAT_RADIUS_M, 48), new ShadowMaterial({ opacity: 0.45 }));
   private readonly nearSun = new DirectionalLight(0xfff4e0, 1);
@@ -312,6 +317,7 @@ export class Landscape {
     this.shadow.rotation.x = -Math.PI / 2;
     this.shadow.receiveShadow = true;
     this.gnomon.castShadow = true;
+    this.avatar.add(this.laser);
     this.foreground.add(this.nearSun, this.nearAmbient, this.avatar, this.gnomon, this.shadow);
   }
 
@@ -675,7 +681,12 @@ export class Landscape {
 
     this.avatar.visible = !e.HorizonMode;
     this.avatar.position.set(0, this.feetHeight(), 0);
-    this.avatar.rotation.y = (-e.WalkHeading * Math.PI) / 180;
+    // Al disparar se pone de medio perfil: de espaldas los rayos no se verían.
+    const turned = this.laserOn ? 55 : 0;
+    this.avatar.rotation.y = (-(e.WalkHeading + turned) * Math.PI) / 180;
+    this.laser.visible = this.laserOn;
+    // La mirada sigue a la vista: WalkPitch positivo mira arriba.
+    this.laser.rotation.x = (e.WalkPitch * Math.PI) / 180;
     // El gnomon (2 m) está clavado en el mundo: al andar se queda atrás.
     this.gnomon.position.set(1.6 - this.walked.x, 1, -5 - this.walked.z);
     this.gnomon.visible = !e.HorizonMode;
@@ -772,21 +783,6 @@ export class Landscape {
     this.sky.material.dispose();
     this.scene.clear();
   }
-}
-
-/** Figura sencilla: cápsula y cabeza, con los pies en el origen. */
-function createAvatar(): Group {
-  const figure = new Group();
-  const body = new Mesh(
-    new CapsuleGeometry(TORSO.radius, TORSO.high - TORSO.bottom, 4, 10),
-    new MeshStandardMaterial({ color: 0xf0f3f8, roughness: 0.6 }),
-  );
-  body.position.y = (TORSO.high + TORSO.bottom) / 2;
-  const head = new Mesh(new SphereGeometry(HEAD.radius, 16, 12), new MeshStandardMaterial({ color: 0xf3d9c4, roughness: 0.7 }));
-  head.position.y = HEAD.middle;
-  body.castShadow = head.castShadow = true;
-  figure.add(body, head);
-  return figure;
 }
 
 function clearGroup(group: Group): void {

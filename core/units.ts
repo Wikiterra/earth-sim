@@ -5,6 +5,8 @@
  * convierte lo que se enseña y lo que se teclea.
  */
 
+import { formatNumber } from "./coords";
+
 export const SYSTEMS = ["metric", "imperial"] as const;
 export type UnitSystem = (typeof SYSTEMS)[number];
 export const TEMPERATURE_SCALES = ["K", "C", "F"] as const;
@@ -27,25 +29,25 @@ export function formatTemperature(kelvin: number, scaleName: TemperatureScale): 
 export function formatHeight(meters: number, system: UnitSystem): string {
   if (system === "imperial") {
     const feet = meters / M_PER_FOOT;
-    return `${feet.toFixed(Math.abs(feet) < 100 ? 1 : 0)} ft`;
+    return `${formatNumber(feet, Math.abs(feet) < 100 ? 1 : 0)} ft`;
   }
-  if (Math.abs(meters) >= 1000) return `${(meters / 1000).toFixed(2)} km`;
-  return `${meters.toFixed(Math.abs(meters) < 100 ? 1 : 0)} m`;
+  if (Math.abs(meters) >= 1000) return `${formatNumber(meters / 1000, 2)} km`;
+  return `${formatNumber(meters, Math.abs(meters) < 100 ? 1 : 0)} m`;
 }
 
 /** Longitud medida sobre el terreno: de m/km o de ft/mi según su tamaño. */
 export function formatDistance(meters: number, system: UnitSystem): string {
   if (system === "imperial") {
-    if (Math.abs(meters) >= M_PER_MILE) return `${(meters / M_PER_MILE).toFixed(2)} mi`;
-    return `${(meters / M_PER_FOOT).toFixed(2)} ft`;
+    if (Math.abs(meters) >= M_PER_MILE) return `${formatNumber(meters / M_PER_MILE, 2)} mi`;
+    return `${formatNumber(meters / M_PER_FOOT, 2)} ft`;
   }
-  if (Math.abs(meters) >= 1000) return `${(meters / 1000).toFixed(2)} km`;
-  return `${meters.toFixed(2)} m`;
+  if (Math.abs(meters) >= 1000) return `${formatNumber(meters / 1000, 2)} km`;
+  return `${formatNumber(meters, 2)} m`;
 }
 
 /** Cifra redonda en km o mi (tamaños del domo, radios). */
 export function formatKilometers(km: number, system: UnitSystem): string {
-  return system === "imperial" ? `${((km * 1000) / M_PER_MILE).toFixed(0)} mi` : `${km.toFixed(0)} km`;
+  return system === "imperial" ? `${formatNumber((km * 1000) / M_PER_MILE)} mi` : `${formatNumber(km)} km`;
 }
 
 /** Unidades de los campos que se teclean: distancia larga y altura. */

@@ -5,6 +5,7 @@
  * del repo trabaja con el estado y la matemática pura.
  */
 
+import { horizonData } from "../core/physics";
 import type { Texture ,
   Points} from "three";
 import {
@@ -39,7 +40,7 @@ import {
   createDiscAtmosphere,
 } from "./sky";
 import { northDirection, orbitPose, panFlat } from "../core/camera";
-import { offsetPoint } from "../core/local-terrain";
+import { offsetPoint, groundAt } from "../core/local-terrain";
 import { utcHours } from "../core/dates";
 import { wrapLng } from "../core/world-geometry";
 import { DetailPatch } from "./detail-patch";
@@ -57,7 +58,7 @@ import {
   step,
   climbSpeed,
 } from "../core/walker";
-import { FOCAL_FRAME_MM, FOCAL_MIN_MM, FOCAL_FIRST_PERSON_MM } from "../core/horizon-view";
+import { FOCAL_FRAME_MM, FOCAL_MIN_MM, FOCAL_FIRST_PERSON_MM, verticalFov } from "../core/horizon-view";
 import { toRadians, UNITS_PER_KM, orbitalView, effectiveZoom } from "./space";
 import { buildGeometry, createMaterial, createRim } from "./surface";
 
@@ -115,6 +116,8 @@ export class OrbitalScene {
   private readonly credit = document.createElement("a");
   private readonly horizon = document.createElement("canvas");
   private readonly binocularMask = createBinocularMask();
+  private readonly eyepiece = document.createElement("div");
+  private readonly beams = document.createElement("div");
   private map: Texture | null = null;
   private surfaceUniforms: SurfaceUniforms | null = null;
 
@@ -131,6 +134,8 @@ export class OrbitalScene {
   private readonly observer: ResizeObserver;
 
   private kmPerPixel = 1;
+  /** Poderes del héroe: los cambia la barra de la interfaz. */
+  readonly powers = { laser: false, telescope: false };
   /** Paseo en curso tras un clic en el suelo. */
   private stroll: { from: { lat: number; lng: number }; bearing: number; distance: number; progress: number } | null = null;
   /** Destino del vuelo en curso tras un doble clic. */
@@ -173,7 +178,12 @@ export class OrbitalScene {
     this.horizon.style.pointerEvents = "none";
     this.horizon.style.zIndex = "1";
     this.horizon.hidden = true;
-    container.append(this.horizon, this.binocularMask);
+    this.eyepiece.className = "eyepiece";
+    // En primera persona la mirada sale de abajo y converge en el centro.
+    this.beams.className = "eye-beams";
+    this.beams.append(document.createElement("i"), document.createElement("i"));
+    this.eyepiece.hidden = this.beams.hidden = true;
+    container.append(this.horizon, this.binocularMask, this.eyepiece, this.beams);
 
     this.camera = new PerspectiveCamera(45, 1, 0.5, 2000);
     this.scene.background = new Color("#05070d");
@@ -382,7 +392,10 @@ export class OrbitalScene {
 
     // A pie: escena aparte, en metros; la misma con o sin prismáticos.
     this.horizon.hidden = !e.WalkMode;
-    this.binocularMask.toggleAttribute("hidden", !(e.HorizonMode && e.FocalMm >= FOCAL_FRAME_MM));
+    const eyepiece = e.WalkMode && e.HorizonMode && this.powers.telescope;
+    this.eyepiece.hidden = !eyepiece;
+    this.beams.hidden = !(e.WalkMode && e.HorizonMode && this.powers.laser);
+    this.binocularMask.toggleAttribute("hidden", eyepiece || !(e.HorizonMode && e.FocalMm >= FOCAL_FRAME_MM));
     // Las etiquetas de la carta son de la vista orbital.
     this.labelList.domElement.hidden = e.WalkMode;
     if (e.WalkMode) {
@@ -390,6 +403,7 @@ export class OrbitalScene {
         this.landscape = new Landscape(e, this.renderer);
         this.landscape.resize(this.renderer.domElement.clientWidth || 1, this.renderer.domElement.clientHeight || 1);
       }
+      this.landscape.laserOn = this.powers.laser;
       this.landscape.refresh();
     } else if (this.landscape) {
       this.landscape.dispose();
@@ -438,6 +452,38 @@ export class OrbitalScene {
     this.camera.updateProjectionMatrix();
   }
 
+  /** El punto del centro de la pantalla en la vista orbital. */
+  private centre(): { lat: number; lng: number } {
+    const e = this.state;
+    if (e.WorldShape === "rect") return { lat: (e.ViewX * -180) / RADIUS_FE, lng: (-e.ViewZ * 180) / RADIUS_FE };
+    if (e.WorldShape === "disc") {
+      return { lat: 90 - (Math.hypot(e.ViewX, e.ViewZ) * 180) / RADIUS_FE, lng: Math.atan2(-e.ViewZ, e.ViewX) / toRadians(1) };
+    }
+    return { lat: e.CameraHeight, lng: e.CameraDirection };
+  }
+
+  /**
+   * Lo que enseña la barra de la cámara. En órbita la altura es la equivalente:
+   * desde la que una cámara de 30° vería lo mismo (la cámara real no se mueve, se
+   * estrecha su ángulo).
+   */
+  cameraInfo(): { lat: number; lng: number; altitude: number; surface: number; metersPerPixel: number } {
+    const e = this.state;
+    const high = this.renderer.domElement.clientHeight || 1;
+    const at = e.WalkMode ? { lat: e.ObserverLat, lng: e.ObserverLong } : this.centre();
+    const where = { lat: at.lat, lng: wrapLng(at.lng) };
+    const terrain = currentTerrain();
+    const surface = terrain ? Math.max(groundAt(terrain, where.lat, where.lng).height, 0) : 0;
+    if (e.WalkMode) {
+      const horizon = horizonData(e.Pressure, e.Temperature, Math.max(e.WalkAltitude, 1.7)).distance;
+      const fov = e.HorizonMode ? verticalFov(e.FocalMm, this.renderer.domElement.clientWidth / high) : e.WalkFov;
+      return { ...where, altitude: e.WalkAltitude, surface, metersPerPixel: (2 * horizon * Math.tan(toRadians(fov) / 2)) / high };
+    }
+    // El globo del modelo mide π veces la Tierra.
+    const metersPerPixel = (e.WorldShape === "sphere" ? this.kmPerPixel / Math.PI : this.kmPerPixel) * 1000;
+    return { ...where, altitude: (metersPerPixel * high) / (2 * Math.tan(toRadians(15))), surface, metersPerPixel };
+  }
+
   /** Pide o retira el parche de detalle según lo cerca que se esté. */
   private updateDetail(): void {
     const e = this.state;
@@ -446,16 +492,7 @@ export class OrbitalScene {
     if (e.WalkMode || !currentTerrain() || km > DETAIL_KM_PER_PIXEL) {
       this.detail.clear();
     } else {
-      // El punto del centro de la pantalla, según la forma.
-      let lat = e.CameraHeight;
-      let lng = e.CameraDirection;
-      if (e.WorldShape === "rect") {
-        lat = (e.ViewX * -180) / RADIUS_FE;
-        lng = (-e.ViewZ * 180) / RADIUS_FE;
-      } else if (e.WorldShape === "disc") {
-        lat = 90 - (Math.hypot(e.ViewX, e.ViewZ) * 180) / RADIUS_FE;
-        lng = Math.atan2(-e.ViewZ, e.ViewX) / toRadians(1);
-      }
+      const { lat, lng } = this.centre();
       const { clientWidth, clientHeight } = this.renderer.domElement;
       // El parche (5 teselas, 1280 px) tiene que llenar la ventana: en las
       // pantallas grandes se pide un punto más basto.
@@ -606,6 +643,9 @@ export class OrbitalScene {
       return;
     }
     const t = this.pressedKeys;
+    // En órbita, subir la cámara es alejarse.
+    const rise = (t.has("PageUp") || t.has("Minus") ? 1 : 0) - (t.has("PageDown") || t.has("Plus") ? 1 : 0);
+    if (rise !== 0) this.zoomBy(Math.exp(-rise * dt * 1.6));
     const x = (t.has("ArrowRight") ? 1 : 0) - (t.has("ArrowLeft") ? 1 : 0);
     const y = (t.has("ArrowDown") ? 1 : 0) - (t.has("ArrowUp") ? 1 : 0);
     if (x === 0 && y === 0) return;
@@ -754,9 +794,11 @@ export class OrbitalScene {
     );
 
     const onKeyDown = (ev: KeyboardEvent) => {
-      // Un control enfocado (la barra de altura) ya se ha quedado con la tecla.
+      // Un control enfocado ya se ha quedado con la tecla.
       if (ev.target instanceof HTMLInputElement || ev.target instanceof HTMLSelectElement || ev.defaultPrevented) return;
-      this.pressedKeys.add(ev.code);
+      // `+` y `−` cambian de tecla con el teclado: se reconocen por lo que escriben.
+      this.pressedKeys.add(ev.key === "+" ? "Plus" : ev.key === "-" ? "Minus" : ev.code);
+      if (ev.code === "PageUp" || ev.code === "PageDown") ev.preventDefault();
       if (!this.state.WalkMode && !ev.ctrlKey && !ev.metaKey) {
         if (ev.code === "KeyN") this.northUp();
         if (ev.code === "KeyR") this.home();
@@ -771,7 +813,7 @@ export class OrbitalScene {
       }
       if (ev.code === "KeyE" || ev.code === "KeyQ") ev.preventDefault();
     };
-    const onKeyUp = (ev: KeyboardEvent) => this.pressedKeys.delete(ev.code);
+    const onKeyUp = (ev: KeyboardEvent) => this.pressedKeys.delete(ev.key === "+" ? "Plus" : ev.key === "-" ? "Minus" : ev.code);
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
     window.addEventListener("blur", () => this.pressedKeys.clear());
@@ -822,7 +864,7 @@ export class OrbitalScene {
     const t = this.pressedKeys;
     const axis = (plus: string[], minus: string[]) => (plus.some((k) => t.has(k)) ? 1 : 0) - (minus.some((k) => t.has(k)) ? 1 : 0);
     const turbo = t.has("ShiftLeft") || t.has("ShiftRight");
-    const climb = axis(["KeyE"], ["KeyQ"]);
+    const climb = axis(["KeyE", "PageUp", "Plus"], ["KeyQ", "PageDown", "Minus"]);
     // Las flechas laterales giran, como en los mapas de calle; A y D van de lado.
     const turn = axis(["ArrowRight"], ["ArrowLeft"]) * (turbo ? 150 : 80);
     const goal = {
@@ -869,6 +911,8 @@ export class OrbitalScene {
     this.labelList.domElement.remove();
     this.horizon.remove();
     this.binocularMask.remove();
+    this.eyepiece.remove();
+    this.beams.remove();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }

@@ -3,6 +3,7 @@
  * (sin ciclar a ciegas) y el acceso al tutorial.
  */
 
+import { THOUSANDS } from "../core/coords";
 import { TEMPERATURE_SCALES, SYSTEMS } from "../core/units";
 import { button, node, bindLabel, segmented } from "./dom";
 import type { Preferences } from "./preferences";
@@ -53,6 +54,12 @@ export function createSettingsMenu(panel: HTMLElement, options: SettingsOptions)
   temperature.buttons.F.textContent = "°F";
   group("p_temperature", temperature.box);
 
+  const thousands = segmented(THOUSANDS, (value) => preferences.setThousands(value));
+  thousands.buttons.comma.textContent = "1,000.5";
+  thousands.buttons.dot.textContent = "1.000,5";
+  thousands.buttons.semicolon.textContent = "1;000.5";
+  group("thousands", thousands.box);
+
   const theme = segmented(["light", "dark"] as const, (value) => {
     setTheme(value);
     markActive();
@@ -82,6 +89,7 @@ export function createSettingsMenu(panel: HTMLElement, options: SettingsOptions)
     language.markActive(i18n.language);
     units.markActive(preferences.units);
     temperature.markActive(preferences.temperature);
+    thousands.markActive(preferences.thousands);
     theme.markActive(document.documentElement.style.colorScheme === "light" ? "light" : "dark");
   };
   i18n.paint(markActive);

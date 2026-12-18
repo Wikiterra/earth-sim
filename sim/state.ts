@@ -292,7 +292,7 @@ export class SimState {
 
   /** Entra a pie en un lugar, mirando por los ojos del personaje. */
   explore(lat = this.ObserverLat, lng = this.ObserverLong): void {
-    Object.assign(this, { ObserverLat: lat, ObserverLong: lng, WalkMode: true, HorizonMode: true, FocalMm: FOCAL_FIRST_PERSON_MM });
+    Object.assign(this, { ObserverLat: lat, ObserverLong: lng, WalkMode: true, HorizonMode: false, FocalMm: FOCAL_FIRST_PERSON_MM });
     this.WalkFov = WALK_FOV;
     this.WalkPitch = 0;
     this.update();

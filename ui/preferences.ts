@@ -3,6 +3,7 @@
  * navegador. No son estado de la simulación: el estado sigue en SI.
  */
 
+import { setThousands, THOUSANDS, type Thousands } from "../core/coords";
 import { TEMPERATURE_SCALES, SYSTEMS, type TemperatureScale, type UnitSystem } from "../core/units";
 
 export interface Preferences {
@@ -10,10 +11,13 @@ export interface Preferences {
   readonly temperature: TemperatureScale;
   setUnits(value: UnitSystem): void;
   setTemperature(value: TemperatureScale): void;
+  readonly thousands: Thousands;
+  setThousands(value: Thousands): void;
 }
 
 const UNITS_KEY = "earthsim:units";
 const TEMPERATURE_KEY = "earthsim:temperature";
+const THOUSANDS_KEY = "earthsim:thousands";
 
 function read<T extends string>(key: string, valid: readonly T[], fallbackValue: T): T {
   try {
@@ -36,7 +40,18 @@ function write(key: string, value: string): void {
 export function createPreferences(onToggle: () => void): Preferences {
   let units = read<UnitSystem>(UNITS_KEY, SYSTEMS, "metric");
   let temperature = read<TemperatureScale>(TEMPERATURE_KEY, TEMPERATURE_SCALES, "C");
+  let thousands = read<Thousands>(THOUSANDS_KEY, THOUSANDS, "comma");
+  setThousands(thousands);
   return {
+    get thousands() {
+      return thousands;
+    },
+    setThousands(value) {
+      thousands = value;
+      setThousands(value);
+      write(THOUSANDS_KEY, value);
+      onToggle();
+    },
     get units() {
       return units;
     },
