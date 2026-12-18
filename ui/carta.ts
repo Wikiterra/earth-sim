@@ -1,16 +1,19 @@
 /**
  * carta.ts — panel de carta natal.
  *
- * Lista los preajustes de `data/historical.json`, deja crear perfiles propios
- * (guardados en localStorage) y, al abrir una carta, lleva la simulación a la
- * fecha y el lugar del nacimiento. La rueda es SVG: signos, cúspides, cuerpos y
- * aspectos, con la misma geometría que la ficha de Godot.
+ * Ocupa el mismo sitio que los demás paneles, entre la barra y el pie. Sin
+ * carta: pestañas de precargadas, propias (en localStorage) y nueva. Con carta:
+ * la rueda (SVG, con la geometría de la ficha de Godot), sus capas en 3D y
+ * pestañas de posiciones, aspectos, balance y gematría. Abrir una carta lleva
+ * la simulación a la fecha y el lugar del nacimiento.
  */
 
 import type { Carta } from "../core/natal";
 import type { Cifrado } from "../core/gematria";
 import { todosLosValores } from "../core/gematria";
 import type { Estado } from "../sim/estado";
+import { boton, cabezaPanel, nodo, segmentado } from "./dom";
+import { crearHoja, type Hoja } from "./paneles";
 import { jdDePerfil, type Perfil, type Preajuste, type SesionCarta } from "../sim/carta";
 import type { Textos } from "./textos";
 
@@ -47,12 +50,21 @@ export interface OpcionesPanel {
   textos: Textos;
 }
 
-export interface PanelCarta {
-  alternar(): void;
-  abrir(): void;
-  cerrar(): void;
-  abierto(): boolean;
+export interface PanelCarta extends Hoja {
+  /** Nombre de la carta abierta, para la lectura del HUD. */
+  nombre(): string;
 }
+
+const PESTANAS_LISTA = ["presets", "mine", "new"] as const;
+type PestanaLista = (typeof PESTANAS_LISTA)[number];
+const PESTANAS_CARTA = ["positions", "aspects", "balance", "gematria"] as const;
+type PestanaCarta = (typeof PESTANAS_CARTA)[number];
+
+const CAPAS_CARTA = [
+  ["ShowPlanets", "chart_layer_planets"],
+  ["ShowZodiac", "chart_layer_zodiac"],
+  ["ShowCatalogStars", "chart_layer_catalog"],
+] as const;
 
 const leerPerfiles = (): Perfil[] => {
   try {
@@ -73,99 +85,115 @@ const grados = (l: number) => `${l.toFixed(1)}°`;
 
 export function crearPanelCarta(raiz: HTMLElement, opciones: OpcionesPanel): PanelCarta {
   const { estado, sesion, textos } = opciones;
-  const panel = document.createElement("aside");
-  panel.className = "panel-carta";
-  panel.hidden = true;
+  const panel = nodo("aside", "panel-carta");
+  textos.pintar(() => panel.setAttribute("aria-label", textos.t("web.c_title")));
   raiz.append(panel);
   const t = (clave: string) => textos.t(`web.${clave}`);
 
   let carta: Carta | null = null;
+  let pestanaLista: PestanaLista = "presets";
+  let pestanaCarta: PestanaCarta = "positions";
+  let filtro = "";
 
-  const cerrar = () => {
-    panel.hidden = true;
+  const hoja = crearHoja(panel, (abierto) => {
+    if (abierto) pintar();
+  });
+
+  /** Nombre del precargado en el idioma vigente; sin traducción, en inglés. */
+  const nombrePreajuste = (p: Preajuste) => {
+    if (textos.idioma === "es") return p.name_es || p.name_en;
+    const clave = `preset.${p.id}`;
+    const traducido = textos.idioma === "de" ? textos.t(clave) : clave;
+    return traducido === clave ? p.name_en || p.name_es : traducido;
   };
-  const abrir = () => {
-    panel.hidden = false;
-    if (carta) pintarCarta();
-    else pintarLista();
+
+  const nombre = () => {
+    const perfil = leerPerfiles().find((p) => p.id === estado.ChartProfileId);
+    const preajuste = opciones.preajustes.find((p) => p.id === estado.ChartProfileId);
+    return perfil?.name ?? (preajuste ? nombrePreajuste(preajuste) : t("chart"));
   };
 
-  const pintarLista = () => {
-    panel.innerHTML = "";
-    const cabeza = document.createElement("div");
-    cabeza.className = "panel-cabeza";
-    const titulo = document.createElement("h2");
-    titulo.textContent = t("c_title");
-    const cerrarBtn = document.createElement("button");
-    cerrarBtn.type = "button";
-    cerrarBtn.textContent = t("close");
-    cerrarBtn.addEventListener("click", cerrar);
-    cabeza.append(titulo, cerrarBtn);
+  const abrirCarta = (nueva: Carta | null) => {
+    if (!nueva) return;
+    carta = nueva;
+    pintar();
+    panel.scrollTop = 0;
+  };
 
-    const buscador = document.createElement("input");
+  const pestanas = <T extends string>(ids: readonly T[], actual: T, clave: (id: T) => string, alElegir: (id: T) => void) => {
+    const grupo = segmentado(ids, alElegir);
+    grupo.caja.classList.add("pestanas");
+    for (const id of ids) grupo.botones[id].textContent = textos.t(clave(id));
+    grupo.marcar(actual);
+    return grupo.caja;
+  };
+
+  const listaPreajustes = () => {
+    const buscador = nodo("input");
     buscador.type = "search";
+    buscador.value = filtro;
     buscador.placeholder = t("c_search");
     buscador.setAttribute("aria-label", t("c_search_label"));
 
-    const lista = document.createElement("ul");
-    lista.className = "lista-cartas";
+    const lista = nodo("ul", "lista-cartas");
     const pintarFilas = () => {
-      const filtro = buscador.value.toLowerCase();
-      lista.innerHTML = "";
+      const buscado = filtro.toLowerCase();
+      lista.replaceChildren();
       for (const p of opciones.preajustes) {
-        const nombre = textos.idioma === "en" ? p.name_en || p.name_es : p.name_es || p.name_en;
-        if (filtro && !`${nombre} ${p.date_text} ${p.place}`.toLowerCase().includes(filtro)) continue;
-        const li = document.createElement("li");
-        const b = document.createElement("button");
-        b.type = "button";
-        b.innerHTML = `<strong>${nombre}</strong><span>${p.date_text} · ${p.place}</span><em title="${t("c_reliability")}">${p.reliability}</em>`;
-        b.addEventListener("click", () => {
-          carta = sesion.abrirPreajuste(p.id);
-          pintarCarta();
-        });
+        const quien = nombrePreajuste(p);
+        if (buscado && !`${quien} ${p.date_text} ${p.place}`.toLowerCase().includes(buscado)) continue;
+        const b = boton();
+        const titulo = nodo("strong");
+        titulo.textContent = quien;
+        const datos = nodo("span");
+        datos.textContent = `${p.date_text} · ${p.place}`;
+        const fiabilidad = nodo("em");
+        fiabilidad.textContent = p.reliability;
+        fiabilidad.title = `${t("c_reliability")}: ${textos.t(`chart_rel_${p.reliability}`)}`;
+        b.append(titulo, datos, fiabilidad);
+        b.addEventListener("click", () => abrirCarta(sesion.abrirPreajuste(p.id)));
+        const li = nodo("li");
         li.append(b);
         lista.append(li);
       }
       if (lista.children.length === 0) {
-        const vacio = document.createElement("li");
-        vacio.className = "vacio";
+        const vacio = nodo("li", "vacio");
         vacio.textContent = t("c_no_results");
         lista.append(vacio);
       }
     };
-    buscador.addEventListener("input", pintarFilas);
+    buscador.addEventListener("input", () => {
+      filtro = buscador.value;
+      pintarFilas();
+    });
     pintarFilas();
+    return [buscador, lista];
+  };
 
-    // Perfiles propios.
-    const perfilCabeza = document.createElement("h3");
-    perfilCabeza.textContent = t("c_mine");
-    const perfiles = document.createElement("div");
-    perfiles.className = "perfiles";
+  const listaPerfiles = () => {
+    const perfiles = nodo("div", "perfiles");
     const guardados = leerPerfiles();
     if (guardados.length === 0) {
-      const vacio = document.createElement("p");
-      vacio.className = "vacio";
+      const vacio = nodo("p", "vacio");
       vacio.textContent = t("c_no_profiles");
       perfiles.append(vacio);
     }
     for (const perfil of guardados) {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.textContent = perfil.name;
+      const b = boton(perfil.name);
       b.addEventListener("click", async () => {
         b.disabled = true;
-        carta = await sesion.abrirPerfil(perfil);
+        const nueva = await sesion.abrirPerfil(perfil);
         b.disabled = false;
-        pintarCarta();
+        abrirCarta(nueva);
       });
       perfiles.append(b);
     }
+    return [perfiles];
+  };
 
-    // Alta de perfil.
-    const form = document.createElement("form");
-    form.className = "form-carta";
+  const formulario = () => {
+    const form = nodo("form", "form-carta");
     form.innerHTML = `
-      <h3>${t("c_new")}</h3>
       <label>${t("c_name")} <input name="name" required maxlength="40" autocomplete="off" /></label>
       <div class="fila">
         <label>${t("c_date")} <input name="date" type="date" required /></label>
@@ -208,91 +236,150 @@ export function crearPanelCarta(raiz: HTMLElement, opciones: OpcionesPanel): Pan
       void sesion.abrirPerfil(perfil).then((resultado) => {
         if (aviso) aviso.hidden = true;
         if (!resultado) return;
-        carta = resultado;
         guardarPerfiles([...leerPerfiles().filter((p) => p.name !== perfil.name), perfil]);
-        pintarCarta();
+        abrirCarta(resultado);
       });
     });
-
-    panel.append(cabeza, buscador, lista, perfilCabeza, perfiles, form);
+    return [form];
   };
 
-  const pintarCarta = () => {
-    if (!carta) {
-      pintarLista();
-      return;
-    }
-    panel.innerHTML = "";
-    const cabeza = document.createElement("div");
-    cabeza.className = "panel-cabeza";
-    const titulo = document.createElement("h2");
+  const pintarLista = () => {
+    const { cabeza, encabezado } = cabezaPanel(textos_, null, () => hoja.cerrar());
+    encabezado.textContent = t("c_title");
+    const contenido = nodo("div", "cuerpo-carta");
+    const vistas = { presets: listaPreajustes, mine: listaPerfiles, new: formulario };
+    contenido.append(...vistas[pestanaLista]());
+    panel.replaceChildren(
+      cabeza,
+      pestanas(PESTANAS_LISTA, pestanaLista, (id) => `web.c_tab_${id}`, (id) => {
+        pestanaLista = id;
+        pintar();
+      }),
+      contenido,
+    );
+  };
+
+  const pintarCarta = (actual: Carta) => {
+    const { cabeza, encabezado } = cabezaPanel(textos_, null, () => hoja.cerrar());
+    encabezado.textContent = nombre();
     const perfil = leerPerfiles().find((p) => p.id === estado.ChartProfileId);
     const preajuste = opciones.preajustes.find((p) => p.id === estado.ChartProfileId);
-    titulo.textContent =
-      perfil?.name ??
-      (preajuste ? (textos.idioma === "en" ? preajuste.name_en : preajuste.name_es) : t("chart"));
-    const acciones = document.createElement("div");
-    acciones.className = "acciones";
-    const volver = document.createElement("button");
-    volver.type = "button";
-    volver.textContent = t("c_other");
+
+    const ficha = nodo("p", "ficha-carta");
+    ficha.textContent = preajuste
+      ? `${preajuste.date_text} · ${preajuste.place}`
+      : perfil
+        ? `${perfil.year}-${perfil.month}-${perfil.day} · ${perfil.lat}°, ${perfil.lon}°`
+        : "";
+
+    const acciones = nodo("div", "acciones");
+    const volver = boton(t("c_other"));
     volver.addEventListener("click", () => {
       carta = null;
-      pintarLista();
+      pintar();
     });
-    const salir = document.createElement("button");
-    salir.type = "button";
+    const salir = boton(t("c_exit"));
     salir.className = "principal";
-    salir.textContent = t("c_exit");
     salir.addEventListener("click", () => {
-      sesion.salir();
       carta = null;
-      cerrar();
+      sesion.salir();
+      hoja.cerrar();
     });
     acciones.append(volver, salir);
-    cabeza.append(titulo, acciones);
 
-    const cuerpo = document.createElement("div");
-    cuerpo.className = "cuerpo-carta";
-    cuerpo.innerHTML = rueda(carta, textos) + tablaCuerpos(carta, textos) + tablaAspectos(carta, textos) + balance(carta, textos);
-    if (perfil?.name) cuerpo.append(gematria(perfil.name, opciones.cifrados, textos));
-    // Arco del aspecto bajo el puntero en la rueda (capa 3D chart_aspect).
-    for (const linea of cuerpo.querySelectorAll<SVGLineElement>(".aspecto")) {
+    // Las capas 3D de la carta son de la vista orbital.
+    const capas = nodo("div", "capas-carta");
+    capas.setAttribute("role", "group");
+    capas.setAttribute("aria-label", t("c_layers"));
+    for (const [clave, texto] of CAPAS_CARTA) {
+      const b = boton(t(texto));
+      b.setAttribute("aria-pressed", String(estado[clave]));
+      b.addEventListener("click", () => {
+        estado[clave] = !estado[clave];
+        b.setAttribute("aria-pressed", String(estado[clave]));
+        estado.update();
+      });
+      capas.append(b);
+    }
+    capas.hidden = estado.WalkMode;
+
+    const rueda_ = nodo("div");
+    rueda_.innerHTML = rueda(actual, textos);
+    for (const linea of rueda_.querySelectorAll<SVGLineElement>(".aspecto")) {
+      // Arco del aspecto bajo el puntero en la rueda (capa 3D chart_aspect).
       const a = linea.dataset.a ?? "";
       const b = linea.dataset.b ?? "";
       const kind = linea.dataset.kind ?? "";
-      const activar = () => {
+      linea.addEventListener("pointerenter", () => {
         estado.chartHover = { a, b, kind };
         estado.update();
-      };
-      const apagar = () => {
+      });
+      linea.addEventListener("pointerleave", () => {
         if (estado.chartHover?.a === a && estado.chartHover?.b === b) {
           estado.chartHover = null;
           estado.update();
         }
-      };
-      linea.addEventListener("pointerenter", activar);
-      linea.addEventListener("pointerleave", apagar);
+      });
     }
 
-    panel.append(cabeza, cuerpo);
+    // La gematría solo tiene sentido con un nombre propio.
+    const ids = PESTANAS_CARTA.filter((id) => id !== "gematria" || perfil);
+    if (!ids.includes(pestanaCarta)) pestanaCarta = "positions";
+    const contenido = nodo("div", "cuerpo-carta");
+    if (pestanaCarta === "gematria" && perfil) contenido.append(gematria(perfil.name, opciones.cifrados, textos));
+    else if (pestanaCarta === "aspects") contenido.innerHTML = tablaAspectos(actual, textos);
+    else if (pestanaCarta === "balance") contenido.innerHTML = balance(actual, textos);
+    else contenido.innerHTML = tablaCuerpos(actual, textos);
+
+    panel.replaceChildren(
+      cabeza,
+      ficha,
+      acciones,
+      capas,
+      rueda_,
+      pestanas(ids, pestanaCarta, (id) => `web.c_${id}`, (id) => {
+        pestanaCarta = id;
+        const desplazado = panel.scrollTop;
+        pintar();
+        panel.scrollTop = desplazado;
+      }),
+      contenido,
+    );
   };
 
+  const textos_ = sinRegistro(textos);
+  const pintar = () => (carta ? pintarCarta(carta) : pintarLista());
+
+  // Solo se repinta al entrar o salir del modo Carta o de Explorar: así no se
+  // pierde lo que se esté tecleando.
+  let modo = "";
   estado.on(() => {
-    if (!panel.hidden && estado.ChartMode && !carta) pintarLista();
-    if (!panel.hidden && !estado.ChartMode && carta) {
-      carta = null;
-      pintarLista();
-    }
+    const nuevo = `${estado.ChartMode}|${estado.WalkMode}`;
+    if (nuevo === modo) return;
+    modo = nuevo;
+    // Cambiar la fecha a mano saca del modo Carta.
+    if (!estado.ChartMode) carta = null;
+    if (hoja.abierto()) pintar();
   });
 
-  // Pinta la lista ahora y, al cambiar de idioma, lo que se esté viendo.
-  textos.pintar(() => (carta ? pintarCarta() : pintarLista()));
+  // Al cambiar de idioma se repinta lo que se esté viendo.
+  textos.pintar(pintar);
+  return { ...hoja, nombre };
+}
+
+/**
+ * El panel se rehace entero cada vez: sus piezas efímeras no deben quedarse
+ * apuntadas para repintarse.
+ */
+function sinRegistro(textos: Textos): Textos {
   return {
-    alternar: () => (panel.hidden ? abrir() : cerrar()),
-    abrir,
-    cerrar,
-    abierto: () => !panel.hidden,
+    get idioma() {
+      return textos.idioma;
+    },
+    t: (clave) => textos.t(clave),
+    cambiar: (idioma) => textos.cambiar(idioma),
+    pintar: (fn) => fn(),
+    repintar: () => textos.repintar(),
   };
 }
 
@@ -349,7 +436,7 @@ function rueda(carta: Carta, textos: Textos): string {
     })
     .join("");
 
-  return `<svg viewBox="0 0 320 320" class="rueda" role="img" aria-label="${textos.t("web.c_wheel")}">
+  return `<svg viewBox="-10 -10 340 340" class="rueda" role="img" aria-label="${textos.t("web.c_wheel")}">
     <circle cx="160" cy="160" r="${R}" class="aro"/><circle cx="160" cy="160" r="${R - 18}" class="aro"/>
     ${signos.join("")}${cuspides}${aspectos}${cuerpos}${marcas}
   </svg>`;
@@ -364,18 +451,18 @@ function tablaCuerpos(carta: Carta, textos: Textos): string {
         <td>${b.house || "—"}</td><td>${b.retrograde ? "℞" : ""}</td></tr>`;
     })
     .join("");
-  return `<section><h3>${textos.t("web.c_positions")}</h3><table class="tabla-carta"><thead><tr><th scope="col">${textos.t("web.c_body")}</th><th scope="col">${textos.t("web.c_position")}</th><th scope="col">${textos.t("web.c_house")}</th><th scope="col"></th></tr></thead><tbody>${filas}</tbody></table></section>`;
+  return `<section><table class="tabla-carta"><thead><tr><th scope="col">${textos.t("web.c_body")}</th><th scope="col">${textos.t("web.c_position")}</th><th scope="col">${textos.t("web.c_house")}</th><th scope="col"></th></tr></thead><tbody>${filas}</tbody></table></section>`;
 }
 
 function tablaAspectos(carta: Carta, textos: Textos): string {
-  if (carta.aspects.length === 0) return `<section><h3>${textos.t("web.c_aspects")}</h3><p class="vacio">${textos.t("web.c_no_aspects")}</p></section>`;
+  if (carta.aspects.length === 0) return `<section><p class="vacio">${textos.t("web.c_no_aspects")}</p></section>`;
   const filas = carta.aspects
     .map(
       (a) =>
         `<li><span class="glifo-inline">${GLIFO[a.a] ?? a.a}</span> ${ASPECTO[a.kind as keyof typeof ASPECTO] ?? a.kind} <span class="glifo-inline">${GLIFO[a.b] ?? a.b}</span> <span class="orbes">${a.orb.toFixed(1)}°</span></li>`,
     )
     .join("");
-  return `<section><h3>${textos.t("web.c_aspects")}</h3><p class="vacio">${textos.t("chart_aspect_hint")}</p><ul class="lista-aspectos">${filas}</ul></section>`;
+  return `<section><p class="vacio">${textos.t("chart_aspect_hint")}</p><ul class="lista-aspectos">${filas}</ul></section>`;
 }
 
 function balance(carta: Carta, textos: Textos): string {
@@ -386,15 +473,17 @@ function balance(carta: Carta, textos: Textos): string {
       celdas.push(`<div class="celda"><span>${textos.t(`chart_el_${el}`)} · ${textos.t(`chart_mod_${mo}`)}</span><b>${lista.length}</b></div>`);
     }
   }
-  return `<section><h3>${textos.t("web.c_balance")}</h3><div class="balance">${celdas.join("")}</div></section>`;
+  return `<section><div class="balance">${celdas.join("")}</div></section>`;
 }
 
 function gematria(nombre: string, cifrados: Cifrado[], textos: Textos): HTMLElement {
   const seccion = document.createElement("section");
   const valores = todosLosValores(nombre, cifrados);
-  seccion.innerHTML = `<h3>${textos.t("web.c_gematria")} «${nombre}»</h3><div class="balance">${valores
+  seccion.innerHTML = `<h3></h3><div class="balance">${valores
     .map((v) => `<div class="celda"><span>${v.name}</span><b>${v.total}</b></div>`)
     .join("")}</div>`;
+  // El nombre lo escribe el usuario: como texto, nunca como HTML.
+  seccion.querySelector("h3")!.textContent = `${textos.t("web.c_gematria")} «${nombre}»`;
   return seccion;
 }
 

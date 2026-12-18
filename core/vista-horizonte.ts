@@ -29,6 +29,8 @@ export const FOCAL_PRIMERA_MM = 28;
 export const FOCAL_PRISMATICOS_MM = 200;
 /** A partir de aquí la vista se enmarca como unos prismáticos. */
 export const FOCAL_MARCO_MM = 100;
+/** Con el ojo a ras de suelo la geometría degenera: se calcula a 10 cm. */
+const ALTURA_MIN_M = 0.1;
 /** Semidiagonal del fotograma de 35 mm (diagonal 43,2 mm, como la web). */
 const SEMIDIAGONAL_MM = 21.6;
 
@@ -55,7 +57,8 @@ export interface DatosVista {
   caida: number;
 }
 
-export function datosVista(altura: number, k: number): DatosVista {
+export function datosVista(alturaOjo: number, k: number): DatosVista {
+  const altura = Math.max(alturaOjo, ALTURA_MIN_M);
   const radio = RADIO_TIERRA_M / (1 - k);
   const geometrico = computeHorizonGeometry(RADIO_TIERRA_M, altura);
   const refractado = computeHorizonGeometry(radio, altura);

@@ -15,8 +15,11 @@ import {
   REFRACCIONES,
 } from "../core/vista-horizonte";
 import { RADIO_TIERRA_M } from "../core/physics";
+import { campoAltura, campoDistancia, textoAltura, textoDistancia, textoTemperatura } from "../core/unidades";
 import type { Estado } from "../sim/estado";
-import { ACIMUT_OBJETIVO } from "../world/vista-horizonte";
+import { ACIMUT_OBJETIVO } from "../world/paisaje";
+import { nodo } from "./dom";
+import type { Preferencias } from "./preferencias";
 import type { Textos } from "./textos";
 
 const OBJETIVOS = [
@@ -27,15 +30,15 @@ const OBJETIVOS = [
 const FUENTE = "https://walter.bislins.ch/bloge/index.asp?page=Advanced+Earth+Curvature+Calculator";
 
 const grados = (rad: number) => `${((rad * 180) / Math.PI).toFixed(3)}°`;
-const largo = (m: number) => (Math.abs(m) >= 1000 ? `${(m / 1000).toFixed(2)} km` : `${m.toFixed(2)} m`);
 
-function nodo<K extends keyof HTMLElementTagNameMap>(tipo: K, clase = ""): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tipo);
-  if (clase) e.className = clase;
-  return e;
-}
-
-export function crearPanelHorizonte(raiz: HTMLElement, estado: Estado, textos: Textos): void {
+export function crearPanelHorizonte(
+  raiz: HTMLElement,
+  estado: Estado,
+  textos: Textos,
+  preferencias: Preferencias,
+): void {
+  const altura = (m: number) => textoAltura(m, preferencias.unidades);
+  const largo = (m: number) => textoDistancia(m, preferencias.unidades);
   const t = (clave: string) => textos.t(`web.${clave}`);
   const rotular = (e: HTMLElement, clave: string) => textos.pintar(() => (e.textContent = t(clave)));
 
@@ -122,26 +125,25 @@ export function crearPanelHorizonte(raiz: HTMLElement, estado: Estado, textos: T
     const leyenda = nodo("legend");
     textos.pintar(() => (leyenda.textContent = `${t("hz_target")} ${i + 1}`));
 
-    const entrada = (clave: string, max: number, paso: string) => {
+    const entrada = (clave: string, campo: typeof campoDistancia) => {
       const etiqueta = nodo("label");
       const texto = nodo("span");
-      rotular(texto, clave);
+      textos.pintar(() => (texto.textContent = `${t(clave)} (${campo(preferencias.unidades).unidad})`));
       const control = nodo("input");
       control.type = "number";
       control.min = "0";
-      control.max = String(max);
-      control.step = paso;
+      control.step = "any";
       etiqueta.append(texto, control);
       return { etiqueta, control };
     };
-    const distancia = entrada("hz_distance", 500, "0.5");
-    const alto = entrada("hz_height", 9000, "1");
+    const distancia = entrada("hz_distance", campoDistancia);
+    const alto = entrada("hz_height", campoAltura);
     distancia.control.addEventListener("change", () => {
-      estado[claves.distancia] = Number(distancia.control.value) * 1000;
+      estado[claves.distancia] = Number(distancia.control.value) * campoDistancia(preferencias.unidades).metros;
       estado.update();
     });
     alto.control.addEventListener("change", () => {
-      estado[claves.alto] = Number(alto.control.value);
+      estado[claves.alto] = Number(alto.control.value) * campoAltura(preferencias.unidades).metros;
       estado.update();
     });
 
@@ -202,9 +204,10 @@ export function crearPanelHorizonte(raiz: HTMLElement, estado: Estado, textos: T
     refraccion.value = estado.Refraction;
 
     const filas: Array<[string, string]> = [
-      [t("hz_eye"), largo(v.altura)],
+      [t("hz_eye"), altura(estado.WalkAltitude)],
+      [t("p_temperature"), textoTemperatura(estado.Temperature, preferencias.temperatura)],
       ["k", v.k.toFixed(3)],
-      ["R′", `${(v.radio / 1000).toFixed(0)} km`],
+      ["R′", largo(v.radio)],
       [t("hz_dip"), `${grados(v.dipRefractado)} (${t("hz_geometric")} ${grados(v.dipGeometrico)})`],
       [t("hz_horizon_dist"), `${largo(v.distancia)} (${t("hz_geometric")} ${largo(v.distanciaGeometrica)})`],
       [t("hz_sight"), largo(v.visual)],
@@ -214,14 +217,17 @@ export function crearPanelHorizonte(raiz: HTMLElement, estado: Estado, textos: T
     for (const [i, campo] of campos.entries()) {
       const distancia = estado[campo.claves.distancia];
       const alto = estado[campo.claves.alto];
-      if (document.activeElement !== campo.distancia) campo.distancia.value = String(distancia / 1000);
-      if (document.activeElement !== campo.alto) campo.alto.value = String(alto);
+      const redondo = (x: number) => String(Math.round(x * 100) / 100);
+      if (document.activeElement !== campo.distancia) {
+        campo.distancia.value = redondo(distancia / campoDistancia(preferencias.unidades).metros);
+      }
+      if (document.activeElement !== campo.alto) campo.alto.value = redondo(alto / campoAltura(preferencias.unidades).metros);
       if (distancia <= 0) {
         campo.resultado.textContent = t("hz_no_target");
         continue;
       }
       const o = datosObjetivo(distancia, alto, v);
-      campo.resultado.textContent = `${t("hz_hidden")} ${largo(o.objHidden)} · ${t("hz_visible")} ${largo(alto - o.objHidden)}`;
+      campo.resultado.textContent = `${t("hz_hidden")} ${altura(o.objHidden)} · ${t("hz_visible")} ${altura(alto - o.objHidden)}`;
       filas.push(
         [`${i + 1} · ${t("hz_drop")}`, largo(o.objDropFromObsSurf)],
         [`${i + 1} · ${t("hz_bulge")}`, largo(o.bulge)],
@@ -239,11 +245,11 @@ export function crearPanelHorizonte(raiz: HTMLElement, estado: Estado, textos: T
       }),
     );
 
-    const R = RADIO_TIERRA_M / 1000;
+    const R = RADIO_TIERRA_M;
     lista.replaceChildren(
       ...[
         `k = 503 · P/T² · (0.0343 + dT/dh) = ${v.k.toFixed(3)}`,
-        `R′ = R / (1 − k) = ${R} / (1 − ${v.k.toFixed(3)}) = ${(v.radio / 1000).toFixed(0)} km`,
+        `R′ = R / (1 − k) = ${largo(R)} / (1 − ${v.k.toFixed(3)}) = ${largo(v.radio)}`,
         `${t("hz_dip")}: α = acos(R′ / (R′ + h)) = ${grados(v.dipRefractado)}`,
         `${t("hz_horizon_dist")}: s = R′ · α = ${largo(v.distancia)}`,
         `${t("hz_drop")}: R′ · (1 − cos(d / R′))`,

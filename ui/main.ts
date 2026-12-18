@@ -10,7 +10,7 @@
  *   ?capa=estrellas|domo       enciende una capa
  *   ?demo=N                    arranca la demo N (0..5)
  *   ?horizonte=1&altura=100    modo Horizonte, con la altura del ojo en metros
- *   ?lang=es|en                idioma de la interfaz
+ *   ?lang=es|en|de             idioma de la interfaz
  */
 
 import demoUrl from "../data/demos.json?url";
@@ -18,6 +18,7 @@ import cifradosUrl from "../data/ciphers.json?url";
 import deltaTUrl from "../data/delta_t.json?url";
 import estrellasUrl from "../data/stars.json?url";
 import preajustesUrl from "../data/historical.json?url";
+import csvAleman from "../i18n/de.csv?raw";
 import csvDemo from "../i18n/demo.csv?raw";
 import csvUi from "../i18n/ui.csv?raw";
 import csvWeb from "../i18n/web.csv?raw";
@@ -40,6 +41,8 @@ import { crearHud, type Hud } from "./hud";
 import { crearTextos, idiomaInicial, tablaTextos } from "./textos";
 import { crearPalanca } from "./palanca";
 import { crearAltitud } from "./altitud";
+import { medirMarco } from "./paneles";
+import { crearPreferencias } from "./preferencias";
 import { crearPanelHorizonte } from "./panel-horizonte";
 import { aplicarTokens, temaGuardado } from "./tokens";
 
@@ -97,7 +100,7 @@ if (!lienzo || !hudRaiz) throw new Error("faltan #lienzo o #hud en el documento"
 // partes. El binario completo (10,5 MB) no se descarga nunca en el navegador.
 const [demosJson, textos, preajustes, estrellas, deltaT, indiceShards, cifrados] = await Promise.all([
   fetch(demoUrl).then((r) => r.json() as Promise<{ demos: Demo[] }>),
-  Promise.resolve(crearTextos(tablaTextos([csvUi, csvDemo, csvWeb]), idiomaInicial(window.location.search, navigator.language))),
+  Promise.resolve(crearTextos(tablaTextos([csvUi, csvDemo, csvWeb, csvAleman]), idiomaInicial(window.location.search, navigator.language))),
   fetch(preajustesUrl).then((r) => r.json() as Promise<Preajuste[]>),
   fetch(estrellasUrl).then((r) => r.json() as Promise<EstrellaFija[]>),
   fetch(deltaTUrl).then((r) => r.json() as Promise<TablaDeltaT>),
@@ -116,7 +119,8 @@ const sesionCarta = new SesionCarta({
 
 let hud: Hud | null = null;
 let panel: PanelCarta | null = null;
-const panelParametros = crearPanelParametros(document.body, estado, textos);
+const preferencias = crearPreferencias(() => textos.repintar());
+const panelParametros = crearPanelParametros(document.body, estado, textos, preferencias);
 const tutorial = crearTutorial(document.body, textos);
 const textoDemo = (clave: string) => (clave.startsWith("demo.") ? textos.t(clave) : clave);
 
@@ -125,17 +129,20 @@ const escena = new Escena(lienzo, estado, { porFotograma: (dt) => reproductor.st
 hud = crearHud(hudRaiz, estado, {
   reproductor,
   textos,
+  preferencias,
   textoDemo,
+  nombreCarta: () => panel?.nombre() ?? "",
   alAbrirCarta: () => panel?.alternar(),
   alAbrirParametros: () => panelParametros.alternar(),
   alAbrirTutorial: () => tutorial.alternar(),
   alZoom: (factor) => escena.acercar(factor),
 });
-crearPalanca(hudRaiz.querySelector<HTMLElement>(".pie") ?? hudRaiz, estado, textos, (adelante, lateral) =>
+medirMarco(hud.barra, hud.pie);
+crearPalanca(hud.pie, estado, textos, (adelante, lateral) =>
   escena.empujar(adelante, lateral),
 );
-crearAltitud(hudRaiz, estado, textos);
-crearPanelHorizonte(hudRaiz, estado, textos);
+crearAltitud(hudRaiz, estado, textos, preferencias);
+crearPanelHorizonte(hudRaiz, estado, textos, preferencias);
 textos.pintar(() => {
   document.documentElement.lang = textos.idioma;
 });

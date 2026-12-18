@@ -6,14 +6,12 @@
  * estado: copiar y pegar el mismo JSON que «Copiar estado» de Godot.
  */
 
+import { textoKilometros, textoTemperatura } from "../core/unidades";
 import type { Estado } from "../sim/estado";
+import { cabezaPanel } from "./dom";
+import { crearHoja, type Hoja } from "./paneles";
+import type { Preferencias } from "./preferencias";
 import type { Textos } from "./textos";
-
-export interface PanelParametros {
-  alternar(): void;
-  abrir(): void;
-  cerrar(): void;
-}
 
 interface Control {
   clave: "DomeSize" | "DomeHeight" | "RadiusSphere" | "Pressure" | "Temperature";
@@ -21,35 +19,35 @@ interface Control {
   min: number;
   max: number;
   paso: number;
-  sufijo: string;
+  formato(valor: number, preferencias: Preferencias): string;
 }
 
+const enKm = (v: number, p: Preferencias) => textoKilometros(v, p.unidades);
+
 const CONTROLES: Control[] = [
-  { clave: "DomeSize", texto: "p_dome_size", min: 1, max: 5, paso: 0.1, sufijo: "×" },
-  { clave: "DomeHeight", texto: "p_dome_height", min: 2000, max: 20015, paso: 100, sufijo: " km" },
-  { clave: "RadiusSphere", texto: "layer_pdome", min: 2000, max: 5000, paso: 100, sufijo: " km" },
-  { clave: "Pressure", texto: "p_pressure", min: 500, max: 1100, paso: 1, sufijo: " mbar" },
-  { clave: "Temperature", texto: "p_temperature", min: 250, max: 310, paso: 0.5, sufijo: " K" },
+  { clave: "DomeSize", texto: "p_dome_size", min: 1, max: 5, paso: 0.1, formato: (v) => `${v.toFixed(1)}×` },
+  { clave: "DomeHeight", texto: "p_dome_height", min: 2000, max: 20015, paso: 100, formato: enKm },
+  { clave: "RadiusSphere", texto: "layer_pdome", min: 2000, max: 5000, paso: 100, formato: enKm },
+  { clave: "Pressure", texto: "p_pressure", min: 500, max: 1100, paso: 1, formato: (v) => `${v.toFixed(0)} mbar` },
+  { clave: "Temperature", texto: "p_temperature", min: 250, max: 310, paso: 0.5, formato: (v, p) => textoTemperatura(v, p.temperatura) },
 ];
 
-export function crearPanelParametros(raiz: HTMLElement, estado: Estado, textos: Textos): PanelParametros {
+export function crearPanelParametros(
+  raiz: HTMLElement,
+  estado: Estado,
+  textos: Textos,
+  preferencias: Preferencias,
+): Hoja {
   const t = (clave: string) => textos.t(`web.${clave}`);
   const rotular = (e: HTMLElement, clave: string) => textos.pintar(() => (e.textContent = t(clave)));
   const panel = document.createElement("section");
   panel.className = "panel-parametros";
-  panel.hidden = true;
   textos.pintar(() => panel.setAttribute("aria-label", t("params")));
 
-  const cabeza = document.createElement("div");
-  cabeza.className = "panel-cabeza";
-  const encabezado = document.createElement("h2");
-  rotular(encabezado, "params");
-  cabeza.append(encabezado);
-  const cerrar = document.createElement("button");
-  cerrar.type = "button";
-  rotular(cerrar, "close");
-  cerrar.addEventListener("click", () => (panel.hidden = true));
-  cabeza.append(cerrar);
+  const hoja = crearHoja(panel, (abierto) => {
+    if (abierto) pintar();
+  });
+  const { cabeza } = cabezaPanel(textos, "params", () => hoja.cerrar());
 
   const cuerpo = document.createElement("div");
   cuerpo.className = "cuerpo-parametros";
@@ -238,7 +236,7 @@ export function crearPanelParametros(raiz: HTMLElement, estado: Estado, textos: 
   const pintar = () => {
     for (const control of CONTROLES) {
       const salida = valores.get(control.clave);
-      if (salida) salida.textContent = `${Number(estado[control.clave]).toFixed(control.paso < 1 ? 1 : 0)}${control.sufijo}`;
+      if (salida) salida.textContent = control.formato(Number(estado[control.clave]), preferencias);
     }
     pintarRayos();
   };
@@ -248,15 +246,5 @@ export function crearPanelParametros(raiz: HTMLElement, estado: Estado, textos: 
     pintar();
   });
 
-  return {
-    alternar: () => {
-      panel.hidden = !panel.hidden;
-      if (!panel.hidden) pintar();
-    },
-    abrir: () => {
-      panel.hidden = false;
-      pintar();
-    },
-    cerrar: () => (panel.hidden = true),
-  };
+  return hoja;
 }

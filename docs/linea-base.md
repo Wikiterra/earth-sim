@@ -76,3 +76,10 @@ node bench/measure.mjs http://127.0.0.1:8800/ --label=godot-web --runs=3
 
 Los JSON con el detalle quedan en `bench/out/` (ignorado por git); la mediana es
 la de este documento.
+
+## 18 dic: unidades, alemán, línea de tiempo y paisaje único
+
+`dist` en local (`vite preview`), 1280×760, mediana de 3 corridas de 8 s: **259 KB**
+codificados (1.051 KB decodificados, 11 peticiones), FCP 1.240 ms, heap 7,4 MB y
+59,9 fps. El bundle son 204 KB con gzip. Mide la vista orbital al arrancar: el
+paseo, la subida a 12 km y la carta siguen sin medir.

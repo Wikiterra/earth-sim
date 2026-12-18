@@ -7,6 +7,7 @@ import {
   EYE_HEIGHT_M,
   fraccionDesdeAltura,
   MAX_ALTITUDE_M,
+  MIN_ALTITUDE_M,
   metrosRealesAKm,
   paso,
   PITCH_LIMIT,
@@ -45,12 +46,13 @@ describe("caminante", () => {
     expect(metrosRealesAKm(6371000)).toBeCloseTo(20015, 6);
   });
 
-  it("la altura del control táctil va del suelo al techo y es reversible", () => {
-    expect(alturaDesdeFraccion(0)).toBe(EYE_HEIGHT_M);
+  it("la altura va de 0 a 12 km, es reversible y prioriza las alturas bajas", () => {
+    expect(alturaDesdeFraccion(0)).toBe(MIN_ALTITUDE_M);
     expect(alturaDesdeFraccion(1)).toBe(MAX_ALTITUDE_M);
-    expect(alturaDesdeFraccion(0.5)).toBeCloseTo(EYE_HEIGHT_M + (MAX_ALTITUDE_M - EYE_HEIGHT_M) * 0.25, 9);
-    for (const a of [1.7, 5, 50, 250, 500]) expect(alturaDesdeFraccion(fraccionDesdeAltura(a))).toBeCloseTo(a, 9);
-    expect(fraccionDesdeAltura(1)).toBe(0);
+    expect(alturaDesdeFraccion(0.5)).toBeLessThan(200);
+    expect(alturaDesdeFraccion(0.75)).toBeLessThan(1500);
+    for (const a of [0, 1.7, 5, 50, 500, 12_000]) expect(alturaDesdeFraccion(fraccionDesdeAltura(a))).toBeCloseTo(a, 6);
+    expect(fraccionDesdeAltura(-5)).toBe(0);
     expect(fraccionDesdeAltura(99999)).toBe(1);
   });
 });

@@ -1,4 +1,4 @@
-/* Panel de carta natal: hoja lateral en escritorio, hoja inferior en móvil. */
+/* Contenido del panel de carta natal; la hoja en sí está en hud.css. */
 
 /* Glifos de signos y cuerpos. Solo se descargan al abrir la carta (OFL, los
    mismos de Godot); el resto de la interfaz no los necesita. */
@@ -32,51 +32,27 @@
   display: inline-block;
 }
 
-.panel-carta {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: min(560px, 100vw);
-  overflow-y: auto;
-  padding: var(--espacio-4);
-  background: var(--superficie);
-  border-left: 1px solid var(--borde);
-  box-shadow: -24px 0 60px rgb(0 0 0 / 35%);
-  z-index: 20;
-  color: var(--texto);
-}
-
-@media (max-width: 720px) {
-  .panel-carta {
-    top: auto;
-    left: 0;
-    width: 100%;
-    height: 76vh;
-    border-left: 0;
-    border-top: 1px solid var(--borde);
-    border-radius: var(--radio) var(--radio) 0 0;
-    box-shadow: 0 -20px 40px rgb(0 0 0 / 40%);
-  }
-}
-
-.panel-cabeza {
+.acciones,
+.capas-carta {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--espacio-3);
-  margin-bottom: var(--espacio-3);
-}
-
-.panel-cabeza h2 {
-  margin: 0;
-  font-size: 1.125rem;
-  letter-spacing: -0.01em;
-}
-
-.acciones {
-  display: flex;
+  flex-wrap: wrap;
   gap: var(--espacio-2);
+  margin-bottom: var(--espacio-2);
+}
+
+.capas-carta[hidden] {
+  display: none;
+}
+
+.capas-carta button {
+  border-radius: 999px;
+  font-size: 0.8125rem;
+}
+
+.ficha-carta {
+  margin: 0 0 var(--espacio-2);
+  font-size: 0.875rem;
+  color: var(--texto-suave);
 }
 
 .panel-carta h3 {
@@ -103,13 +79,12 @@
   list-style: none;
   margin: var(--espacio-2) 0 0;
   padding: 0;
-  max-height: 30vh;
-  overflow-y: auto;
 }
 
 .lista-cartas button {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+  white-space: normal;
   gap: 0 var(--espacio-2);
   width: 100%;
   margin-bottom: var(--espacio-1);
@@ -187,13 +162,15 @@
 
 .cuerpo-carta {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--espacio-2);
 }
 
 .rueda {
+  display: block;
   width: 100%;
-  max-width: 340px;
-  justify-self: center;
+  max-width: 320px;
+  margin: 0 auto var(--espacio-2);
 }
 
 .rueda .aro {

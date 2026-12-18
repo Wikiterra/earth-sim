@@ -19,10 +19,13 @@ export const EYE_HEIGHT_M = 1.7;
 export const WALK_FOV = 62;
 export const WALK_FOV_MIN = 40;
 export const WALK_FOV_MAX = 70;
-/** Techo de vuelo libre: una altura personal/local, no orbital. */
-export const MAX_ALTITUDE_M = 500;
-/** Velocidad vertical al volar. */
+/** Altura del ojo: del nivel del suelo a la de un vuelo de línea (12 km). */
+export const MIN_ALTITUDE_M = 0;
+export const MAX_ALTITUDE_M = 12_000;
+/** Velocidad vertical mínima al volar. */
 export const ASCENT_MPS = 5;
+/** Codo de la escala de altura: por debajo es casi lineal, por encima logarítmica. */
+const CODO_ALTURA_M = 2;
 /** Velocidad al andar, en m/s. */
 export const WALK_MPS = 1.5;
 /** Velocidad con Mayúsculas. */
@@ -82,21 +85,25 @@ export function alturaOjoKm(alturaM = EYE_HEIGHT_M): number {
 }
 
 /**
- * Altura (m) desde una fracción 0..1 del control de altura (port de
- * `altitude.gd`): arriba sube, abajo baja al suelo; escala cuadrática para que
- * cerca del suelo un píxel mueva decímetros y no metros.
+ * Altura (m) desde una fracción 0..1 del control de altura. Escala logarítmica:
+ * las alturas corrientes ocupan casi todo el recorrido (media barra ≈ 150 m,
+ * tres cuartos ≈ 1,4 km) y las grandes se comprimen arriba.
  */
 export function alturaDesdeFraccion(fraccion: number): number {
   const t = clamp(fraccion, 0, 1);
-  const span = MAX_ALTITUDE_M - EYE_HEIGHT_M;
-  return EYE_HEIGHT_M + span * t * t;
+  if (t >= 1) return MAX_ALTITUDE_M;
+  return CODO_ALTURA_M * ((1 + MAX_ALTITUDE_M / CODO_ALTURA_M) ** t - 1);
 }
 
 /** Inversa de `alturaDesdeFraccion`: altura en metros -> fracción 0..1. */
 export function fraccionDesdeAltura(alturaM: number): number {
-  const span = MAX_ALTITUDE_M - EYE_HEIGHT_M;
-  if (span <= 0) return 0;
-  return Math.sqrt((clamp(alturaM, EYE_HEIGHT_M, MAX_ALTITUDE_M) - EYE_HEIGHT_M) / span);
+  const h = clamp(alturaM, MIN_ALTITUDE_M, MAX_ALTITUDE_M);
+  return Math.log1p(h / CODO_ALTURA_M) / Math.log1p(MAX_ALTITUDE_M / CODO_ALTURA_M);
+}
+
+/** Metros por segundo al subir o bajar: proporcional a la altura, para no tardar minutos. */
+export function velocidadAscenso(alturaM: number): number {
+  return Math.max(ASCENT_MPS, alturaM * 0.7);
 }
 
 /** Dirección de la mirada en coordenadas del modelo, dada la base tangente. */

@@ -12,8 +12,8 @@
 
 import { compute, RADIUS_FE, type Derivado } from "../core/astro";
 import {
-  EYE_HEIGHT_M,
   MAX_ALTITUDE_M,
+  MIN_ALTITUDE_M,
   PITCH_LIMIT,
   WALK_FOV,
   WALK_FOV_MAX,
@@ -119,6 +119,7 @@ export class Estado {
   WalkMode = false;
   WalkHeading = 0;
   WalkPitch = 0;
+  /** Altura del ojo sobre el suelo, m (1,7 = de pie). */
   WalkAltitude = 1.7;
 
   /** Campo vertical de la cámara en tercera persona (no se guarda). */
@@ -187,7 +188,7 @@ export class Estado {
     // Se puede alejar por debajo de 1 para ver el mundo entero con aire alrededor.
     this.Zoom = clamp(this.Zoom, this.WorldShape === "sphere" ? 0.3 : 0.55, this.WorldShape === "sphere" ? 40 : 10);
 
-    this.WalkAltitude = clamp(this.WalkAltitude, EYE_HEIGHT_M, MAX_ALTITUDE_M);
+    this.WalkAltitude = clamp(this.WalkAltitude, MIN_ALTITUDE_M, MAX_ALTITUDE_M);
     this.WalkPitch = clamp(this.WalkPitch, -PITCH_LIMIT, PITCH_LIMIT);
     this.WalkFov = clamp(this.WalkFov, WALK_FOV_MIN, WALK_FOV_MAX);
     this.WalkHeading = ((this.WalkHeading % 360) + 360) % 360;

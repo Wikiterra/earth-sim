@@ -30,18 +30,18 @@ import {
   crearToro,
   crearAtmosferaDisco,
 } from "./cielo";
-import { Paseo } from "./paseo";
-import { VistaHorizonte } from "./vista-horizonte";
+import { Paisaje } from "./paisaje";
 import { CapasCarta } from "./capas-carta";
 import { CapasDiagrama } from "./capas-diagrama";
 import {
-  ASCENT_MPS,
   MAX_ALTITUDE_M,
+  MIN_ALTITUDE_M,
   RUN_MPS,
   WALK_FOV,
   WALK_FOV_MIN,
   WALK_MPS,
   paso,
+  velocidadAscenso,
 } from "../core/caminante";
 import { FOCAL_MARCO_MM, FOCAL_MIN_MM, FOCAL_PRIMERA_MM } from "../core/vista-horizonte";
 import { aRadianes, aThree, UNIDADES_POR_KM, vistaOrbital, zoomEfectivo } from "./espacio";
@@ -92,8 +92,7 @@ export class Escena {
 
   private animacion = 0;
   private primerFotograma = false;
-  private paseo: Paseo | null = null;
-  private vista: VistaHorizonte | null = null;
+  private paisaje: Paisaje | null = null;
   private reloj = 0;
   /** Zoom dibujado: persigue a `estado.Zoom` para que la rueda no dé saltos. */
   private zoomSuave = 1.4;
@@ -293,31 +292,20 @@ export class Escena {
     colocarLuminaria(this.luna, e.derived.MoonScenePos as number[]);
     this.luna.visible = e.ShowMoon;
 
-    // Modo Explorar: escena aparte, en metros y con luz real.
-    if (e.WalkMode && !this.paseo) {
-      this.paseo = new Paseo(e, this.renderer);
-      this.paseo.redimensionar(this.renderer.domElement.clientWidth || 1, this.renderer.domElement.clientHeight || 1);
-    }
+    // A pie: escena aparte, en metros; la misma con o sin prismáticos.
     this.horizonte.hidden = !e.WalkMode;
     this.prismaticos.toggleAttribute("hidden", !(e.HorizonMode && e.FocalMm >= FOCAL_MARCO_MM));
-    if (this.paseo) {
-      if (!e.WalkMode) {
-        this.paseo.dispose();
-        this.paseo = null;
-      } else {
-        this.paseo.actualizar();
+    // Las etiquetas de la carta son de la vista orbital.
+    this.etiquetas.domElement.hidden = e.WalkMode;
+    if (e.WalkMode) {
+      if (!this.paisaje) {
+        this.paisaje = new Paisaje(e, this.renderer);
+        this.paisaje.redimensionar(this.renderer.domElement.clientWidth || 1, this.renderer.domElement.clientHeight || 1);
       }
-    }
-
-    if (e.HorizonMode) {
-      if (!this.vista) {
-        this.vista = new VistaHorizonte(e);
-        this.vista.redimensionar(this.renderer.domElement.clientWidth || 1, this.renderer.domElement.clientHeight || 1);
-      }
-      this.vista.actualizar();
-    } else if (this.vista) {
-      this.vista.dispose();
-      this.vista = null;
+      this.paisaje.actualizar();
+    } else if (this.paisaje) {
+      this.paisaje.dispose();
+      this.paisaje = null;
     }
 
     this.colocarCamara();
@@ -359,8 +347,7 @@ export class Escena {
     this.etiquetas.setSize(ancho, alto);
     this.camara.aspect = ancho / alto;
     this.camara.updateProjectionMatrix();
-    this.paseo?.redimensionar(ancho, alto);
-    this.vista?.redimensionar(ancho, alto);
+    this.paisaje?.redimensionar(ancho, alto);
     this.colocarCamara();
   }
 
@@ -423,9 +410,9 @@ export class Escena {
       const alto = lienzo.clientHeight || 1;
       const dx = ev.clientX - previo.x;
       const dy = ev.clientY - previo.y;
-      if (this.vista) {
+      if (this.estado.HorizonMode && this.paisaje) {
         // Con telescopio el arrastre gira lo que abarca la vista, no 200°.
-        const vertical = this.vista.camara.fov;
+        const vertical = this.paisaje.camara.fov;
         this.estado.WalkHeading -= (dx / alto) * vertical;
         this.estado.WalkPitch -= (dy / alto) * vertical;
       } else if (this.estado.WalkMode) {
@@ -445,7 +432,7 @@ export class Escena {
       "wheel",
       (ev) => {
         const objetivo = ev.target as HTMLElement | null;
-        if (objetivo?.closest("input, select, textarea, .panel-carta, .panel-horizonte")) return;
+        if (objetivo?.closest("input, select, textarea, .hoja, .menu-panel, .panel-horizonte")) return;
         ev.preventDefault();
         // A pie la rueda es el telescopio (campo de visión), no el zoom orbital.
         const paso = this.estado.WalkMode ? 1.12 : WHEEL_ZOOM;
@@ -482,21 +469,13 @@ export class Escena {
     this.zoomSuave += (objetivo - this.zoomSuave) * Math.min(1, dt * 9);
     if (Math.abs(objetivo - this.zoomSuave) > 0.001) this.colocarCamara();
 
-    if (this.vista) {
-      this.moverCaminante(dt);
-      // `moverCaminante` puede haber salido del modo desde un suscriptor.
-      if (this.vista) {
-        this.renderer.render(this.vista.escena, this.vista.camara);
-        const ancho = this.renderer.domElement.clientWidth || 1;
-        const alto = this.renderer.domElement.clientHeight || 1;
-        this.vista.dibujarLineas(this.horizonte, ancho, alto, Math.min(window.devicePixelRatio, 2));
-      }
-    } else if (this.estado.WalkMode && this.paseo) {
-      this.moverCaminante(dt);
-      this.renderer.render(this.paseo.escena, this.paseo.camara);
+    // `moverCaminante` avisa a los suscriptores, que pueden salir del modo.
+    if (this.paisaje) this.moverCaminante(dt);
+    if (this.paisaje) {
+      this.paisaje.renderizar(this.renderer);
       const ancho = this.renderer.domElement.clientWidth || 1;
       const alto = this.renderer.domElement.clientHeight || 1;
-      this.paseo.dibujarHorizonte(this.horizonte, ancho, alto, Math.min(window.devicePixelRatio, 2));
+      this.paisaje.dibujarLineas(this.horizonte, ancho, alto, Math.min(window.devicePixelRatio, 2));
     } else {
       this.renderer.render(this.escena, this.camara);
       this.etiquetas.render(this.escena, this.camara);
@@ -525,7 +504,8 @@ export class Escena {
     const rapido = t.has("ShiftLeft") || t.has("ShiftRight");
 
     if (subir !== 0) {
-      this.estado.WalkAltitude = Math.min(Math.max(this.estado.WalkAltitude + subir * ASCENT_MPS * dt, 1.7), MAX_ALTITUDE_M);
+      const altura = this.estado.WalkAltitude;
+      this.estado.WalkAltitude = Math.min(Math.max(altura + subir * velocidadAscenso(altura) * dt, MIN_ALTITUDE_M), MAX_ALTITUDE_M);
     }
     if (adelante === 0 && lateral === 0) {
       if (subir !== 0) this.estado.update();

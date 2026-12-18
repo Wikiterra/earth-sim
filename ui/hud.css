@@ -259,24 +259,33 @@ button.principal:hover {
   color: var(--texto-suave);
 }
 
-/* Barra de tiempo: velocidad, hora del día y «Hoy» en una sola pieza. */
+/* Barra de tiempo: controles arriba y, debajo, el deslizador con sus tramos. */
 .linea-tiempo {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--espacio-2);
-  padding: 3px;
+  gap: 2px var(--espacio-2);
+  padding: 4px var(--espacio-2);
   border: 1px solid var(--borde);
-  border-radius: 999px;
+  border-radius: 22px;
   background: color-mix(in srgb, var(--superficie) 88%, transparent);
   backdrop-filter: blur(10px);
 }
 
-.velocidades {
+.tiempo-controles,
+.tiempo-deslizador {
   display: flex;
-  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--espacio-2);
 }
 
-.linea-tiempo button {
+.tiempo-deslizador {
+  flex: 1 1 420px;
+  min-width: 0;
+}
+
+.linea-tiempo button,
+.linea-tiempo select {
   min-height: 28px;
   padding: 0 var(--espacio-2);
   border: 0;
@@ -286,27 +295,80 @@ button.principal:hover {
   color: var(--texto-suave);
 }
 
+.linea-tiempo select {
+  background: var(--superficie);
+  font-family: inherit;
+  cursor: pointer;
+}
+
 .linea-tiempo button:hover {
   background: var(--superficie-alta);
-}
-
-.linea-dia {
-  flex: 1 1 120px;
-  min-width: 60px;
-  accent-color: var(--marca);
-}
-
-.hora-dia {
-  min-width: 40px;
-  font-size: 0.8125rem;
-  font-variant-numeric: tabular-nums;
-  color: var(--texto-suave);
 }
 
 .linea-tiempo button[aria-pressed="true"] {
   background: var(--marca-suave);
   color: var(--texto);
   font-weight: 600;
+}
+
+.linea-tiempo .paso {
+  min-width: 28px;
+  font-size: 1.125rem;
+}
+
+.pista-tiempo {
+  flex: 1 1 auto;
+  min-width: 60px;
+}
+
+.linea-dia {
+  display: block;
+  width: 100%;
+  margin: 0;
+  accent-color: var(--marca);
+}
+
+/* La regla comparte recorrido con el pomo: se mete medio pomo por cada lado. */
+.regla {
+  position: relative;
+  height: 18px;
+  margin: 0 8px;
+}
+
+.marca-tiempo {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  height: 4px;
+  background: var(--borde);
+}
+
+.marca-tiempo.mayor {
+  height: 7px;
+  background: var(--texto-suave);
+}
+
+.marca-tiempo.solo-rotulo {
+  background: transparent;
+}
+
+.marca-tiempo > span {
+  position: absolute;
+  top: 6px;
+  transform: translateX(-50%);
+  font-size: 0.625rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--texto-suave);
+  font-variant-numeric: tabular-nums;
+}
+
+.hora-dia {
+  min-width: 44px;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--texto-suave);
 }
 
 /* --- dock: una sola barra flotante, centrada --- */
@@ -384,6 +446,29 @@ button.principal:hover {
   min-height: 34px;
 }
 
+/* Fuera del dock: opciones de menús, paneles y barra de tiempo. */
+.menu-panel .segmentado,
+.pestanas,
+.vistas {
+  gap: 2px;
+}
+
+.menu-panel .segmentado button,
+.pestanas button {
+  flex: 1 1 auto;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+}
+
+.pestanas button[aria-pressed="true"],
+.capas-carta button[aria-pressed="true"],
+.dock .menu-panel .segmentado button[aria-pressed="true"] {
+  background: var(--marca-suave);
+  color: var(--texto);
+  font-weight: 600;
+}
+
 .menu {
   position: relative;
 }
@@ -425,6 +510,25 @@ button.principal:hover {
   min-height: 36px;
   border-radius: var(--radio);
   color: var(--texto);
+}
+
+.dock .menu-panel .segmentado button {
+  justify-content: center;
+  border-radius: 999px;
+}
+
+.ajustes {
+  min-width: 260px;
+  max-height: min(70vh, calc(100vh - var(--alto-barra, 60px) - 90px));
+}
+
+.ajustes h3 {
+  margin-bottom: 4px;
+}
+
+.acciones-ajustes {
+  padding-top: var(--espacio-2);
+  border-top: 1px solid var(--borde);
 }
 
 /* Interruptor: el estado se ve en la posición del mando, no solo en el color. */
@@ -479,19 +583,60 @@ button.principal:hover {
   max-width: 62ch;
 }
 
-/* --- parámetros --- */
+/* --- paneles: carta, parámetros y tutorial, entre la barra y el pie --- */
 
-.panel-parametros {
+.hoja {
   position: fixed;
+  top: calc(var(--alto-barra, 56px) + var(--espacio-2));
   right: var(--espacio-4);
-  bottom: 132px;
-  width: min(380px, calc(100vw - 2 * var(--espacio-4)));
+  max-height: calc(100vh - var(--alto-barra, 56px) - var(--alto-pie, 130px) - 2 * var(--espacio-2));
+  width: min(420px, calc(100vw - 2 * var(--espacio-4)));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: var(--espacio-3);
   background: var(--superficie);
+  color: var(--texto);
   border: 1px solid var(--borde);
-  border-radius: var(--radio);
+  border-radius: 14px;
   box-shadow: 0 24px 60px rgb(0 0 0 / 45%);
   z-index: 25;
+}
+
+.hoja[hidden] {
+  display: none;
+}
+
+.panel-cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-3);
+  margin-bottom: var(--espacio-2);
+}
+
+.panel-cabeza h2 {
+  margin: 0;
+  font-size: 1.125rem;
+  letter-spacing: -0.01em;
+}
+
+.panel-cabeza .cerrar {
+  flex: 0 0 auto;
+  width: 36px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.pestanas {
+  margin-bottom: var(--espacio-2);
+}
+
+.chip-carta {
+  min-height: 28px;
+  margin-top: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-color: var(--marca);
 }
 
 .cuerpo-parametros {
@@ -545,15 +690,6 @@ button.principal:hover {
   color: var(--texto-suave);
 }
 
-@media (max-width: 720px) {
-  .panel-parametros {
-    left: var(--espacio-2);
-    right: var(--espacio-2);
-    bottom: 160px;
-    width: auto;
-  }
-}
-
 @media (max-width: 900px) {
   .barra {
     grid-template-columns: auto 1fr auto;
@@ -580,21 +716,9 @@ button.principal:hover {
 }
 
 @media (max-width: 720px) {
+  /* En una fila: las demos se desplazan entre la marca y el reloj. */
   .barra {
-    flex-wrap: wrap;
-    row-gap: 6px;
-  }
-
-  /* Fila 1: marca y demos (se desplazan). Fila 2: Carta, reproducción y reloj. */
-  .barra-centro {
-    order: 1;
-    flex: 1 1 100%;
-  }
-
-  .barra-lado.derecha {
-    order: 2;
-    flex: 1 1 100%;
-    justify-content: space-between;
+    padding-inline: var(--espacio-2);
   }
 
   .reloj-texto {
@@ -671,6 +795,12 @@ button.principal:hover {
 }
 
 @media (max-width: 720px) {
+  .hoja {
+    left: var(--espacio-2);
+    right: var(--espacio-2);
+    width: auto;
+  }
+
   .pie {
     padding-inline: var(--espacio-2);
   }
@@ -706,12 +836,31 @@ button.principal:hover {
     right: var(--espacio-2);
   }
 
-  .linea-tiempo {
+  .tiempo-controles {
+    flex: 1 1 100%;
+    justify-content: space-between;
+    gap: 2px;
+  }
+
+  .tiempo-deslizador {
+    flex: 1 1 100%;
     gap: 4px;
   }
 
   .linea-tiempo button {
-    padding: 0 6px;
+    padding: 0 5px;
+  }
+
+  .vistas button {
+    font-size: 0.75rem;
+  }
+
+  .velocidad {
+    max-width: 64px;
+  }
+
+  .marca-tiempo > span {
+    font-size: 0.5625rem;
   }
 }
 
@@ -725,7 +874,7 @@ button.principal:hover {
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  padding: 8px 6px;
+  padding: 8px 6px 8px 44px;
   border: 1px solid var(--borde);
   border-radius: 22px;
   background: color-mix(in srgb, var(--superficie) 82%, transparent);
@@ -763,6 +912,18 @@ button.principal:hover {
   background: var(--borde);
 }
 
+/* Rótulos de la escala logarítmica, hacia dentro de la pantalla. */
+.altitud-escala span {
+  position: absolute;
+  right: calc(100% + 6px);
+  transform: translateY(-50%);
+  font-size: 0.625rem;
+  white-space: nowrap;
+  color: var(--texto);
+  text-shadow: 0 0 3px var(--fondo), 0 0 2px var(--fondo);
+  pointer-events: none;
+}
+
 .altitud-pomo {
   position: absolute;
   left: 50%;
@@ -792,37 +953,11 @@ button.principal:hover {
 
 /* --- tutorial --- */
 
-.panel-tutorial {
-  position: fixed;
-  top: 64px;
-  right: var(--espacio-4);
-  bottom: 132px;
-  width: min(460px, calc(100vw - 2 * var(--espacio-4)));
-  display: flex;
-  flex-direction: column;
-  padding: var(--espacio-3);
-  background: var(--superficie);
-  border: 1px solid var(--borde);
-  border-radius: var(--radio);
-  box-shadow: 0 24px 60px rgb(0 0 0 / 45%);
-  z-index: 26;
-}
-
-.panel-tutorial[hidden] {
-  display: none;
-}
-
 .tutorial-sub,
 .tutorial-pie {
   margin: 0;
   font-size: 0.8125rem;
   color: var(--texto-suave);
-}
-
-.cuerpo-tutorial {
-  flex: 1;
-  overflow-y: auto;
-  padding-right: var(--espacio-2);
 }
 
 .cuerpo-tutorial h3 {
@@ -855,24 +990,14 @@ button.principal:hover {
   margin-top: var(--espacio-2);
 }
 
-@media (max-width: 720px) {
-  .panel-tutorial {
-    left: var(--espacio-2);
-    right: var(--espacio-2);
-    top: 56px;
-    bottom: 160px;
-    width: auto;
-  }
-}
-
 /* --- modo Horizonte --- */
 
 .panel-horizonte {
   position: fixed;
-  top: 64px;
+  top: calc(var(--alto-barra, 56px) + var(--espacio-2));
   left: var(--espacio-4);
   width: 300px;
-  max-height: calc(100vh - 200px);
+  max-height: calc(100vh - var(--alto-barra, 56px) - var(--alto-pie, 130px) - 2 * var(--espacio-2));
   overflow-y: auto;
   padding: var(--espacio-2) var(--espacio-3);
   background: color-mix(in srgb, var(--superficie) 90%, transparent);
@@ -991,7 +1116,7 @@ button.principal:hover {
     top: auto;
     left: var(--espacio-2);
     right: var(--espacio-2);
-    bottom: 176px;
+    bottom: calc(var(--alto-pie, 170px) + var(--espacio-1));
     width: auto;
     /* Acaba bajo el centro del lienzo: el horizonte sigue a la vista. */
     max-height: max(160px, calc(50vh - 200px));
