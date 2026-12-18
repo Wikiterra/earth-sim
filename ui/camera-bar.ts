@@ -18,6 +18,8 @@ export interface CameraInfo {
   altitude: number;
   surface: number;
   metersPerPixel: number;
+  /** A pie, la distancia a la que se mide la escala. */
+  at?: number;
 }
 
 const SCALE_MAX_PX = 110;
@@ -78,7 +80,7 @@ export function createCameraBar(
     scaleText.textContent = `${i18n.t("web.scale")} ${length(bar.meters)}`;
     ruler.style.width = `${bar.px.toFixed(0)}px`;
     // A pie la escala depende de la distancia: es la del horizonte.
-    scale.title = state.WalkMode ? i18n.t("web.scale_horizon") : "";
+    scale.title = c.at ? i18n.t("web.scale_at").replace("%s", length(c.at)) : "";
   };
   window.setInterval(refresh, REFRESH_MS);
   return box;

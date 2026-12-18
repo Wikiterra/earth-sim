@@ -14,6 +14,7 @@ import { createInstallEntry } from "./install";
 import { toParts } from "../core/dates";
 import { SHAPES, type Shape } from "../core/world-geometry";
 import { horizonData } from "../core/physics";
+import { shapeView } from "../core/shape-horizon";
 import { WALK_FOV } from "../core/walker";
 import { FOCAL_FRAME_MM, FOCAL_BINOCULARS_MM } from "../core/horizon-view";
 import type { SimState } from "../sim/state";
@@ -316,7 +317,9 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
       // Se mira donde ya miraba el personaje, a la altura del horizonte.
       state.HorizonMode = true;
       state.FocalMm = FOCAL_BINOCULARS_MM;
-      state.WalkPitch = -horizonData(state.Pressure, state.Temperature, state.WalkAltitude).refracted;
+      // En los planos el horizonte está a la altura del ojo.
+    state.WalkPitch =
+      state.WorldShape === "sphere" ? -horizonData(state.Pressure, state.Temperature, state.WalkAltitude).refracted : 0;
     }
     state.update();
   });
@@ -498,7 +501,17 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
       const h = horizonData(state.Pressure, state.Temperature, state.WalkAltitude);
       horizonReadout.textContent =
         state.WorldShape !== "sphere"
-          ? t("horizon_flat")
+          ? t("horizon_flat").replace(
+              "%s",
+              formatDistance(
+                shapeView(
+                  { shape: state.WorldShape, lat: state.ObserverLat, lng: state.ObserverLong, heading: state.WalkHeading },
+                  state.WalkAltitude,
+                  0,
+                ).distance,
+                options.preferences.units,
+              ),
+            )
           : t("horizon_line")
               .replace("%s", formatDistance(h.distance, options.preferences.units))
               .replace("%s", h.geometric.toFixed(3))

@@ -8,12 +8,12 @@
 import {
   refractionCoefficient,
   targetData,
-  viewData,
   frameTarget,
   FOCAL_MAX_MM,
   FOCAL_MIN_MM,
   REFRACTIONS,
 } from "../core/horizon-view";
+import { shapeView } from "../core/shape-horizon";
 import { heightField, distanceField, formatHeight, formatDistance, formatTemperature } from "../core/units";
 import type { SimState } from "../sim/state";
 import { TARGET_AZIMUTH } from "../world/landscape";
@@ -97,8 +97,13 @@ export function createHorizonPanel(
   horizonButton.type = "button";
   bindLabel(horizonButton, "hz_look");
 
+  const flat = () => state.WorldShape !== "sphere";
   const currentView = () =>
-    viewData(state.WalkAltitude, refractionCoefficient(state.Refraction, state.Pressure, state.Temperature));
+    shapeView(
+      { shape: state.WorldShape, lat: state.ObserverLat, lng: state.ObserverLong, heading: state.WalkHeading },
+      state.WalkAltitude,
+      refractionCoefficient(state.Refraction, state.Pressure, state.Temperature),
+    );
 
   horizonButton.addEventListener("click", () => {
     state.WalkPitch = (-currentView().refractedDip * 180) / Math.PI;
@@ -117,11 +122,9 @@ export function createHorizonPanel(
     legend.append(li);
   }
 
-  // En disco y rectángulo el suelo se dibuja plano; las cifras siguen siendo del globo.
+  // Disco y rectángulo tienen sus propias cuentas: suelo plano hasta el borde.
   const flatNote = node("p", "hz-flat");
   bindLabel(flatNote, "horizon_flat_note");
-  state.on(() => (flatNote.hidden = state.WorldShape === "sphere"));
-  flatNote.hidden = state.WorldShape === "sphere";
   body.append(flatNote, focalRow, refractionRow, horizonButton, legend);
 
   // --- objetivos ---
@@ -203,21 +206,30 @@ export function createHorizonPanel(
     document.body.classList.toggle("horizon-mode", state.HorizonMode);
     if (!state.HorizonMode) return;
     const v = currentView();
+    flatNote.hidden = !flat();
+    refractionRow.hidden = flat();
 
     focalOutput.textContent = `${Math.round(state.FocalMm)} mm`;
     focal.value = String((Math.log(state.FocalMm / FOCAL_MIN_MM) / Math.log(ratio)) * 1000);
     refraction.value = state.Refraction;
 
-    const rows: Array<[string, string]> = [
-      [t("hz_eye"), height(state.WalkAltitude)],
-      [t("p_temperature"), formatTemperature(state.Temperature, preferences.temperature)],
-      ["k", v.k.toFixed(3)],
-      ["R′", span(v.radius)],
-      [t("hz_dip"), `${degreesText(v.refractedDip)} (${t("hz_geometric")} ${degreesText(v.geometricDip)})`],
-      [t("hz_horizon_dist"), `${span(v.distance)} (${t("hz_geometric")} ${span(v.geometricDistance)})`],
-      [t("hz_sight"), span(v.sightDrop)],
-      [t("hz_horizon_drop"), span(v.drop)],
-    ];
+    const rows: Array<[string, string]> = flat()
+      ? [
+          [t("hz_eye"), height(state.WalkAltitude)],
+          [t("hz_edge"), span(v.distance)],
+          [t("hz_dip"), `${v.refractedDip.toExponential(2)} rad`],
+          [t("hz_sight"), span(v.sightDrop)],
+        ]
+      : [
+          [t("hz_eye"), height(state.WalkAltitude)],
+          [t("p_temperature"), formatTemperature(state.Temperature, preferences.temperature)],
+          ["k", v.k.toFixed(3)],
+          ["R′", span(v.radius)],
+          [t("hz_dip"), `${degreesText(v.refractedDip)} (${t("hz_geometric")} ${degreesText(v.geometricDip)})`],
+          [t("hz_horizon_dist"), `${span(v.distance)} (${t("hz_geometric")} ${span(v.geometricDistance)})`],
+          [t("hz_sight"), span(v.sightDrop)],
+          [t("hz_horizon_drop"), span(v.drop)],
+        ];
 
     for (const [i, field] of fields.entries()) {
       const distance = state[field.keys.distance];
@@ -233,7 +245,7 @@ export function createHorizonPanel(
       }
       const o = targetData(distance, high, v);
       field.result.textContent = `${t("hz_hidden")} ${height(o.objHidden)} · ${t("hz_visible")} ${height(high - o.objHidden)}`;
-      rows.push(
+      if (!flat()) rows.push(
         [`${i + 1} · ${t("hz_drop")}`, span(o.objDropFromObsSurf)],
         [`${i + 1} · ${t("hz_bulge")}`, span(o.bulge)],
         [`${i + 1} · ${t("hz_lift")}`, span(o.objLiftAbs)],
@@ -254,7 +266,13 @@ export function createHorizonPanel(
     const Rr = "R′";
     /** α o d/R′ dentro de un coseno, con su paréntesis. */
     const cos = (...of: Term[]) => row("cos", "(", ...of, ")");
-    const formulas: Array<[string, MathMLElement]> = [
+    const alpha = [t("hz_dip"), math("α", "=", "arctan", frac("h", "D"))] as [string, MathMLElement];
+    // D: del observador al borde con rumbo A (r, distancia al polo norte; R, radio).
+    const edge: Array<[string, MathMLElement]> =
+      state.WorldShape === "disc"
+        ? [[t("hz_edge"), math("D", "=", "r", "·", "cos", "A", "+", sqrt(sup("R", "2"), "−", sup("r", "2"), sup("sin", "2"), "A"))]]
+        : [[t("hz_edge"), math("D", "=", "min", "(", frac(row("X", "−", "x"), row("sin", "A")), words(", "), frac(row("Z", "−", "z"), row("cos", "A")), ")")]];
+    const globe: Array<[string, MathMLElement]> = [
       ["", math("k", "=", "503", "·", frac("P", sup("T", "2")), "·", "(", "0.0343", "+", frac("dT", "dh"), ")", "=", k)],
       ["", math(Rr, "=", frac("R", row("1", "−", "k")), "=", words(span(v.radius)))],
       [t("hz_dip"), math("α", "=", "arccos", frac(Rr, row(Rr, "+", "h")), "=", words(degreesText(v.refractedDip)))],
@@ -263,6 +281,7 @@ export function createHorizonPanel(
       [t("hz_bulge"), math(Rr, "·", "(", "1", "−", sqrt("1", "−", sup("sin", "2"), frac("d", row("2", Rr))), ")")],
       [t("hz_hidden"), math(Rr, "·", frac(row("1", "−", cos("β")), cos("β")), words(", "), "β", "=", frac("d", Rr), "−", "α")],
     ];
+    const formulas = flat() ? [...edge, alpha] : globe;
     list.replaceChildren(
       ...formulas.map(([label, formula]) => {
         const li = node("li");

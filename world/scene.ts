@@ -467,7 +467,7 @@ export class OrbitalScene {
    * desde la que una cámara de 30° vería lo mismo (la cámara real no se mueve, se
    * estrecha su ángulo).
    */
-  cameraInfo(): { lat: number; lng: number; altitude: number; surface: number; metersPerPixel: number } {
+  cameraInfo(): { lat: number; lng: number; altitude: number; surface: number; metersPerPixel: number; at?: number } {
     const e = this.state;
     const high = this.renderer.domElement.clientHeight || 1;
     const at = e.WalkMode ? { lat: e.ObserverLat, lng: e.ObserverLong } : this.centre();
@@ -477,7 +477,7 @@ export class OrbitalScene {
     if (e.WalkMode) {
       const horizon = horizonData(e.Pressure, e.Temperature, Math.max(e.WalkAltitude, 1.7)).distance;
       const fov = e.HorizonMode ? verticalFov(e.FocalMm, this.renderer.domElement.clientWidth / high) : e.WalkFov;
-      return { ...where, altitude: e.WalkAltitude, surface, metersPerPixel: (2 * horizon * Math.tan(toRadians(fov) / 2)) / high };
+      return { ...where, altitude: e.WalkAltitude, surface, metersPerPixel: (2 * horizon * Math.tan(toRadians(fov) / 2)) / high, at: horizon };
     }
     // El globo del modelo mide π veces la Tierra.
     const metersPerPixel = (e.WorldShape === "sphere" ? this.kmPerPixel / Math.PI : this.kmPerPixel) * 1000;

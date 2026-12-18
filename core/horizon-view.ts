@@ -31,6 +31,8 @@ export const FOCAL_BINOCULARS_MM = 200;
 export const FOCAL_FRAME_MM = 100;
 /** Con el ojo a ras de suelo la geometría degenera: se calcula a 10 cm. */
 const MIN_VIEW_HEIGHT_M = 0.1;
+/** Radio con el que la curvatura no se aprecia: el suelo de disco y rectángulo. */
+const FLAT_EARTH_RADIUS_M = 1e12;
 /** Semidiagonal del fotograma de 35 mm (diagonal 43,2 mm, como la web). */
 const HALF_DIAGONAL_MM = 21.6;
 
@@ -88,6 +90,8 @@ export function surfacePoint(distance: number, radius: number): { ahead: number;
 
 /** Parte visible y oculta de un objetivo vertical de `size` metros. */
 export function targetData(distance: number, size: number, view: ViewData): ObjectGeometry {
+  // En suelo plano no hay nada que tape: la base queda donde está.
+  if (view.radius >= FLAT_EARTH_RADIUS_M) return { objHidden: 0, objDropFromObsSurf: 0, bulge: 0, objLiftAbs: 0 } as ObjectGeometry;
   const refractionAngle = computeHorizonRefractionAngle(
     EARTH_RADIUS_M,
     view.radius,
@@ -143,9 +147,6 @@ export function frameTarget(
   const focal = HALF_DIAGONAL_MM / (tangent * Math.sqrt(1 + aspect * aspect));
   return { pitchAngle: (middle * 180) / Math.PI, focal: Math.min(Math.max(focal, FOCAL_MIN_MM), FOCAL_MAX_MM) };
 }
-
-/** Radio con el que la curvatura no se aprecia: el suelo de disco y rectángulo. */
-const FLAT_EARTH_RADIUS_M = 1e12;
 
 /**
  * La misma vista sobre un suelo plano: sin caída ni horizonte que se hunda. La
