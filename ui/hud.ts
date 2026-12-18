@@ -295,6 +295,17 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
   botonForma.className = "forma";
   const botonPaseo = boton("", "");
   rotular(botonPaseo, null, "explore_tip");
+  const botonHorizonte = boton("", "");
+  rotular(botonHorizonte, "horizon_mode", "horizon_mode_tip");
+  botonHorizonte.addEventListener("click", () => {
+    estado.HorizonMode = !estado.HorizonMode;
+    // Se entra mirando al horizonte, hacia los objetivos; al salir, al frente.
+    estado.WalkHeading = 0;
+    estado.WalkPitch = estado.HorizonMode
+      ? -datosHorizonte(estado.Pressure, estado.Temperature, estado.WalkAltitude).refracted
+      : 0;
+    estado.update();
+  });
   // En móvil el botón Carta vive en el pie: en la barra no cabe con el reloj.
   const botonCartaPie = boton("", "");
   rotular(botonCartaPie, "chart", "chart_tip");
@@ -314,15 +325,18 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
   const botonTutorial = boton("", "");
   rotular(botonTutorial, "tutorial", "tutorial_tip");
   botonTutorial.addEventListener("click", () => opciones.alAbrirTutorial?.());
-  cuerpoApp.append(botonForma, botonPaseo, botonCartaPie, botonParametros, botonTutorial, botonIdioma, botonTema);
+  cuerpoApp.append(botonForma, botonPaseo, botonHorizonte, botonCartaPie, botonParametros, botonTutorial, botonIdioma, botonTema);
 
+  const grupoApp = grupo(cuerpoApp, (h) => rotular(h, "group_app"));
+  grupoApp.classList.add("grupo-app");
   const grupoCarta = grupo(cuerpoCarta, (h) => rotular(h, "group_chart"));
   grupoCarta.hidden = true;
+  const grupoCapas = grupo(cuerpoCapas, (h) => rotular(h, "group_layers"));
   grupos.append(
-    grupo(cuerpoCapas, (h) => rotular(h, "group_layers")),
+    grupoCapas,
     grupo(cuerpoAstros, (h) => rotular(h, "group_bodies")),
     grupoCarta,
-    grupo(cuerpoApp, (h) => rotular(h, "group_app")),
+    grupoApp,
   );
 
   const descripcion = document.createElement("p");
@@ -432,7 +446,9 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
     horaSalida.textContent = `${dd(p.hour)}:${dd(p.minute)}`;
 
     botonForma.textContent = `${iconoForma(estado.WorldShape)} ${t(`shape_${estado.WorldShape}`)}`;
-    zoomValor.textContent = `${estado.Zoom.toFixed(1)}×`;
+    zoomValor.textContent = estado.HorizonMode ? `${Math.round(estado.FocalMm)} mm` : `${estado.Zoom.toFixed(1)}×`;
+    botonHorizonte.hidden = !estado.WalkMode;
+    botonHorizonte.setAttribute("aria-pressed", String(estado.HorizonMode));
     pintarPlay();
     pintarVelocidad();
 
@@ -452,6 +468,8 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
         .replace("%s", h.refracted.toFixed(3));
     }
     grupoCarta.hidden = !estado.ChartMode;
+    // A pie las capas de la escena orbital no cambian nada.
+    grupoCapas.hidden = estado.WalkMode;
 
     botonPaseo.textContent = t(estado.WalkMode ? "leave" : "explore");
     botonPaseo.setAttribute("aria-pressed", String(estado.WalkMode));

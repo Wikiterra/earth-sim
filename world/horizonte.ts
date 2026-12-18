@@ -7,19 +7,22 @@
  * "herradura"). Los ángulos salen de `core/physics.ts` (oráculo physics.json).
  */
 
-import { datosHorizonte, horizonScreenOffset } from "../core/physics";
+import { horizonScreenOffset } from "../core/physics";
 
 const PASOS_CURVA = 160;
 const GEOMETRICO = "rgba(140, 204, 255, 0.85)";
 const REFRACTADO = "rgba(255, 217, 77, 0.9)";
+const NIVEL_OJO = "rgba(255, 255, 255, 0.75)";
 
 export interface OpcionesHorizonte {
   fovDeg: number;
   pitchRad: number;
   headingDeg: number;
-  pressure: number;
-  temperature: number;
-  eyeHeightM: number;
+  /** Caída del horizonte bajo el nivel del ojo, en radianes. */
+  dipGeometrico: number;
+  dipRefractado: number;
+  /** Rótulo de la línea de nivel del ojo; sin él no se dibuja. */
+  nivelOjo?: string;
   /** ¿Tapa el relieve la línea del horizonte en este acimut absoluto? */
   bloqueado?: (azimutDeg: number, dipRad: number) => boolean;
 }
@@ -33,13 +36,14 @@ export function dibujarHorizonte(
   ctx.clearRect(0, 0, ancho, alto);
   if (ancho <= 0 || alto <= 0) return;
   const focal = alto / 2 / Math.tan(((opciones.fovDeg * Math.PI) / 180) / 2);
-  const datos = datosHorizonte(opciones.pressure, opciones.temperature, opciones.eyeHeightM);
+  // Solo se muestrean los acimuts que caben: con el telescopio el campo es de
+  // décimas de grado y repartir los pasos en 162° no dejaría ningún punto.
+  const semiancho = Math.min(0.45 * Math.PI, Math.atan(ancho / 2 / focal) * 1.3);
   const cx = ancho / 2;
   const cy = alto / 2;
   const margen = 2;
 
-  const curva = (dipGrados: number, color: string) => {
-    const dip = (dipGrados * Math.PI) / 180;
+  const curva = (dip: number, color: string) => {
     ctx.strokeStyle = color;
     ctx.lineWidth = 1.5;
     ctx.lineJoin = "round";
@@ -53,7 +57,7 @@ export function dibujarHorizonte(
       puntos = [];
     };
     for (let i = 0; i <= PASOS_CURVA; i += 1) {
-      const phi = -0.45 * Math.PI + (0.9 * Math.PI * i) / PASOS_CURVA;
+      const phi = semiancho * ((2 * i) / PASOS_CURVA - 1);
       const phiGrados = (phi * 180) / Math.PI;
       const azimut = ((opciones.headingDeg + phiGrados) % 360 + 360) % 360;
       const offset = horizonScreenOffset(focal, opciones.pitchRad, dip, phi);
@@ -73,6 +77,18 @@ export function dibujarHorizonte(
     volcar();
   };
 
-  curva(datos.geometric, GEOMETRICO);
-  curva(datos.refracted, REFRACTADO);
+  if (opciones.nivelOjo) {
+    ctx.setLineDash([6, 5]);
+    curva(0, NIVEL_OJO);
+    ctx.setLineDash([]);
+    const y = cy + horizonScreenOffset(focal, opciones.pitchRad, 0, 0).y;
+    if (y > 12 && y < alto) {
+      ctx.fillStyle = NIVEL_OJO;
+      ctx.font = "12px system-ui, sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText(opciones.nivelOjo, ancho - 92, y - 5);
+    }
+  }
+  curva(opciones.dipGeometrico, GEOMETRICO);
+  curva(opciones.dipRefractado, REFRACTADO);
 }

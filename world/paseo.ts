@@ -44,7 +44,7 @@ import {
   type WebGLRenderer,
 } from "three";
 import { latLngToScene } from "../core/geometria-mundo";
-import { refraccionAparente } from "../core/physics";
+import { datosHorizonte, refraccionAparente } from "../core/physics";
 import { EYE_HEIGHT_M } from "../core/caminante";
 import { RADIUS_FE, moonLitFraction } from "../core/astro";
 import type { Estado } from "../sim/estado";
@@ -513,13 +513,13 @@ export class Paseo {
     const alturaOjo = this.alturaOjo();
     const skyline = this.obtenerSkyline(camX, camZ, this.camara.position.y);
     const bins = skyline.length || 1;
+    const datos = datosHorizonte(e.Pressure, e.Temperature, alturaOjo);
     dibujarHorizonte(ctx, ancho, alto, {
       fovDeg: this.camara.fov,
       pitchRad: pitch,
       headingDeg: heading,
-      pressure: e.Pressure,
-      temperature: e.Temperature,
-      eyeHeightM: alturaOjo,
+      dipGeometrico: (datos.geometric * Math.PI) / 180,
+      dipRefractado: (datos.refracted * Math.PI) / 180,
       bloqueado: (azimutDeg, dipRad) => {
         const idx = ((Math.round((azimutDeg / 360) * bins) % bins) + bins) % bins;
         return (skyline[idx] ?? -Infinity) > -Math.tan(dipRad);

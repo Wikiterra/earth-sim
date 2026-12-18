@@ -9,6 +9,7 @@
  *   ?lat=..&lng=..             observador
  *   ?capa=estrellas|domo       enciende una capa
  *   ?demo=N                    arranca la demo N (0..5)
+ *   ?horizonte=1&altura=100    modo Horizonte, con la altura del ojo en metros
  *   ?lang=es|en                idioma de la interfaz
  */
 
@@ -39,6 +40,7 @@ import { crearHud, type Hud } from "./hud";
 import { crearTextos, idiomaInicial, tablaTextos } from "./textos";
 import { crearPalanca } from "./palanca";
 import { crearAltitud } from "./altitud";
+import { crearPanelHorizonte } from "./panel-horizonte";
 import { aplicarTokens, temaGuardado } from "./tokens";
 
 function estadoDesdeUrl(): Estado {
@@ -73,6 +75,13 @@ function estadoDesdeUrl(): Estado {
   const capas = params.getAll("capa");
   if (capas.includes("estrellas")) inicial.ShowStars = true;
   if (capas.includes("domo")) inicial.ShowDomeGrid = true;
+
+  if (params.has("horizonte")) {
+    inicial.WalkMode = true;
+    inicial.HorizonMode = true;
+  }
+  const altura = Number(params.get("altura"));
+  if (Number.isFinite(altura) && params.has("altura")) inicial.WalkAltitude = altura;
 
   return new Estado(inicial);
 }
@@ -126,6 +135,7 @@ crearPalanca(hudRaiz.querySelector<HTMLElement>(".pie") ?? hudRaiz, estado, text
   escena.empujar(adelante, lateral),
 );
 crearAltitud(hudRaiz, estado, textos);
+crearPanelHorizonte(hudRaiz, estado, textos);
 textos.pintar(() => {
   document.documentElement.lang = textos.idioma;
 });

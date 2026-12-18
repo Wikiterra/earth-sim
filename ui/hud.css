@@ -731,3 +731,181 @@ button.tema {
     width: auto;
   }
 }
+
+/* --- modo Horizonte --- */
+
+.panel-horizonte {
+  position: fixed;
+  top: 64px;
+  left: var(--espacio-4);
+  width: 300px;
+  max-height: calc(100vh - 200px);
+  overflow-y: auto;
+  padding: var(--espacio-2) var(--espacio-3);
+  background: color-mix(in srgb, var(--superficie) 90%, transparent);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  backdrop-filter: blur(10px);
+  font-size: 0.8125rem;
+  z-index: 16;
+}
+
+.panel-horizonte[hidden],
+.hz-cuerpo[hidden] {
+  display: none;
+}
+
+.hz-cabeza {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font-weight: 600;
+  padding: 0;
+}
+
+.hz-cabeza::after {
+  content: " ▾";
+  color: var(--texto-suave);
+}
+
+.hz-cabeza[aria-expanded="false"]::after {
+  content: " ▸";
+}
+
+.hz-cuerpo {
+  display: grid;
+  gap: var(--espacio-2);
+  padding-top: var(--espacio-2);
+}
+
+.hz-objetivo {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: end;
+  gap: var(--espacio-1);
+  margin: 0;
+  padding: var(--espacio-2);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+}
+
+.hz-objetivo label {
+  display: grid;
+  gap: 2px;
+  color: var(--texto-suave);
+  font-size: 0.75rem;
+}
+
+.hz-objetivo input {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 var(--espacio-2);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--superficie-alta);
+  color: var(--texto);
+  font: inherit;
+}
+
+.hz-resultado {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.hz-detalle summary {
+  cursor: pointer;
+  padding: var(--espacio-1) 0;
+  font-weight: 600;
+}
+
+.hz-datos {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px var(--espacio-2);
+  margin: 0;
+}
+
+.hz-datos dt {
+  color: var(--texto-suave);
+}
+
+.hz-datos dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.hz-formulas {
+  margin: 0;
+  padding-left: var(--espacio-3);
+}
+
+.hz-credito {
+  margin: var(--espacio-2) 0 0;
+  color: var(--texto-suave);
+  font-size: 0.75rem;
+}
+
+.hz-credito a {
+  color: inherit;
+}
+
+/* En el modo Horizonte sobra lo que no cambia la vista: capas, astros, lectura y
+   palanca. Quedan la hora (el color del cielo) y el grupo Aplicación. */
+.modo-horizonte .lectura,
+.modo-horizonte .palanca,
+.modo-horizonte .grupo-pie:not(.grupo-app),
+.modo-horizonte .demos {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .panel-horizonte {
+    top: auto;
+    left: var(--espacio-2);
+    right: var(--espacio-2);
+    bottom: 160px;
+    width: auto;
+    /* Acaba bajo el centro del lienzo: el horizonte sigue a la vista. */
+    max-height: max(180px, calc(50vh - 176px));
+  }
+}
+
+.hz-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--espacio-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--texto-suave);
+  font-size: 0.75rem;
+}
+
+/* Los mismos colores que las líneas de world/horizonte.ts. */
+.hz-leyenda li::before {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  margin-right: 4px;
+  vertical-align: middle;
+  border-top: 2px solid rgb(140 204 255);
+}
+
+.hz-leyenda .ojo::before {
+  border-top: 2px dashed var(--texto);
+}
+
+.hz-leyenda .refractado::before {
+  border-top-color: rgb(255 217 77);
+}
+
+/* En estrecho el zoom caería sobre el panel: quedan el pellizco y su control. */
+@media (max-width: 720px) {
+  .modo-horizonte .zoom-flotante {
+    display: none;
+  }
+}

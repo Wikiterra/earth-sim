@@ -11,6 +11,8 @@
  */
 
 import { compute, RADIUS_FE, type Derivado } from "../core/astro";
+import { EYE_HEIGHT_M, MAX_ALTITUDE_M, PITCH_LIMIT } from "../core/caminante";
+import { FOCAL_MAX_MM, FOCAL_MIN_MM, REFRACCIONES } from "../core/vista-horizonte";
 import { esForma, wrapLng, type Forma } from "../core/geometria-mundo";
 import type { Carta, EstrellaFija } from "../core/natal";
 
@@ -48,6 +50,13 @@ export const GUARDABLES = [
   "WalkHeading",
   "WalkPitch",
   "WalkAltitude",
+  "HorizonMode",
+  "Refraction",
+  "FocalMm",
+  "TargetDistance",
+  "TargetHeight",
+  "Target2Distance",
+  "Target2Height",
   "ChartMode",
   "ChartProfileId",
   "ShowPlanets",
@@ -105,6 +114,18 @@ export class Estado {
   WalkPitch = 0;
   WalkAltitude = 1.7;
 
+  /** Submodo de Explorar: mar curvado del globo, objetivos y telescopio. */
+  HorizonMode = false;
+  /** "pt" (presión y temperatura) o un k fijo: "0", "0.13", "0.17". */
+  Refraction = "pt";
+  /** Focal del telescopio, mm equivalentes. */
+  FocalMm = 35;
+  /** Objetivos del modo Horizonte, en metros; distancia 0 = sin objetivo. */
+  TargetDistance = 12000;
+  TargetHeight = 10;
+  Target2Distance = 40000;
+  Target2Height = 300;
+
   ChartMode = false;
   ChartProfileId = "";
   ShowPlanets = true;
@@ -156,6 +177,17 @@ export class Estado {
     this.CameraDistance = Math.max(this.CameraDistance, 2 * this.DomeSize * RADIUS_FE);
     // Se puede alejar por debajo de 1 para ver el mundo entero con aire alrededor.
     this.Zoom = clamp(this.Zoom, this.WorldShape === "sphere" ? 0.3 : 0.55, this.WorldShape === "sphere" ? 40 : 10);
+
+    this.WalkAltitude = clamp(this.WalkAltitude, EYE_HEIGHT_M, MAX_ALTITUDE_M);
+    this.WalkPitch = clamp(this.WalkPitch, -PITCH_LIMIT, PITCH_LIMIT);
+    this.WalkHeading = ((this.WalkHeading % 360) + 360) % 360;
+    if (!this.WalkMode) this.HorizonMode = false;
+    if (!(REFRACCIONES as readonly string[]).includes(this.Refraction)) this.Refraction = "pt";
+    this.FocalMm = clamp(this.FocalMm, FOCAL_MIN_MM, FOCAL_MAX_MM);
+    this.TargetDistance = clamp(this.TargetDistance, 0, 500_000);
+    this.Target2Distance = clamp(this.Target2Distance, 0, 500_000);
+    this.TargetHeight = clamp(this.TargetHeight, 1, 9000);
+    this.Target2Height = clamp(this.Target2Height, 1, 9000);
 
     this.derived = compute(
       this.DateTime,

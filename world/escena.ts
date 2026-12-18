@@ -31,6 +31,7 @@ import {
   crearAtmosferaDisco,
 } from "./cielo";
 import { Paseo } from "./paseo";
+import { VistaHorizonte } from "./vista-horizonte";
 import { CapasCarta } from "./capas-carta";
 import { CapasDiagrama } from "./capas-diagrama";
 import { ASCENT_MPS, MAX_ALTITUDE_M, RUN_MPS, WALK_MPS, paso } from "../core/caminante";
@@ -82,6 +83,7 @@ export class Escena {
   private animacion = 0;
   private primerFotograma = false;
   private paseo: Paseo | null = null;
+  private vista: VistaHorizonte | null = null;
   private reloj = 0;
   /** Zoom dibujado: persigue a `estado.Zoom` para que la rueda no dé saltos. */
   private zoomSuave = 1.4;
@@ -296,6 +298,17 @@ export class Escena {
       }
     }
 
+    if (e.HorizonMode) {
+      if (!this.vista) {
+        this.vista = new VistaHorizonte(e);
+        this.vista.redimensionar(this.renderer.domElement.clientWidth || 1, this.renderer.domElement.clientHeight || 1);
+      }
+      this.vista.actualizar();
+    } else if (this.vista) {
+      this.vista.dispose();
+      this.vista = null;
+    }
+
     this.colocarCamara();
   }
 
@@ -334,6 +347,7 @@ export class Escena {
     this.camara.aspect = ancho / alto;
     this.camara.updateProjectionMatrix();
     this.paseo?.redimensionar(ancho, alto);
+    this.vista?.redimensionar(ancho, alto);
     this.colocarCamara();
   }
 
@@ -343,6 +357,11 @@ export class Escena {
 
   /** La rueda, el pellizco o los botones +/−: telescopio a pie, zoom orbital en el resto. */
   acercar(factor: number): void {
+    if (this.estado.HorizonMode) {
+      this.estado.FocalMm *= factor;
+      this.estado.update();
+      return;
+    }
     if (this.estado.WalkMode) {
       this.paseo?.zoomTelescopio(factor);
       return;
@@ -384,7 +403,12 @@ export class Escena {
       const alto = lienzo.clientHeight || 1;
       const dx = ev.clientX - previo.x;
       const dy = ev.clientY - previo.y;
-      if (this.estado.WalkMode) {
+      if (this.vista) {
+        // Con telescopio el arrastre gira lo que abarca la vista, no 200°.
+        const vertical = this.vista.camara.fov;
+        this.estado.WalkHeading -= (dx / alto) * vertical;
+        this.estado.WalkPitch -= (dy / alto) * vertical;
+      } else if (this.estado.WalkMode) {
         // Mirar: el rumbo gira con el arrastre horizontal y el cabeceo con el vertical.
         this.estado.WalkHeading -= (dx / ancho) * ROTATE_DEG;
         this.estado.WalkPitch -= (dy / alto) * ROTATE_DEG * 0.6;
@@ -401,7 +425,7 @@ export class Escena {
       "wheel",
       (ev) => {
         const objetivo = ev.target as HTMLElement | null;
-        if (objetivo?.closest("input, select, textarea, .panel-carta")) return;
+        if (objetivo?.closest("input, select, textarea, .panel-carta, .panel-horizonte")) return;
         ev.preventDefault();
         // A pie la rueda es el telescopio (campo de visión), no el zoom orbital.
         const paso = this.estado.WalkMode ? 1.12 : WHEEL_ZOOM;
@@ -431,7 +455,16 @@ export class Escena {
     this.zoomSuave += (objetivo - this.zoomSuave) * Math.min(1, dt * 9);
     if (Math.abs(objetivo - this.zoomSuave) > 0.001) this.colocarCamara();
 
-    if (this.estado.WalkMode && this.paseo) {
+    if (this.vista) {
+      this.moverCaminante(dt);
+      // `moverCaminante` puede haber salido del modo desde un suscriptor.
+      if (this.vista) {
+        this.renderer.render(this.vista.escena, this.vista.camara);
+        const ancho = this.renderer.domElement.clientWidth || 1;
+        const alto = this.renderer.domElement.clientHeight || 1;
+        this.vista.dibujarLineas(this.horizonte, ancho, alto, Math.min(window.devicePixelRatio, 2));
+      }
+    } else if (this.estado.WalkMode && this.paseo) {
       this.moverCaminante(dt);
       this.renderer.render(this.paseo.escena, this.paseo.camara);
       const ancho = this.renderer.domElement.clientWidth || 1;
@@ -466,6 +499,11 @@ export class Escena {
 
     if (subir !== 0) {
       this.estado.WalkAltitude = Math.min(Math.max(this.estado.WalkAltitude + subir * ASCENT_MPS * dt, 1.7), MAX_ALTITUDE_M);
+    }
+    // En el modo Horizonte no se anda: los objetivos están a distancia fija.
+    if (this.estado.HorizonMode) {
+      if (subir !== 0) this.estado.update();
+      return;
     }
     if (adelante === 0 && lateral === 0 && subir === 0) return;
 
