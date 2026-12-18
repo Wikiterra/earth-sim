@@ -151,3 +151,26 @@ export function shiftWindow(view: View, days: number, direction: 1 | -1): number
   const day = p.month === 2 && p.day === 29 ? 28 : p.day;
   return fromParts(p.year + direction, p.month, day, p.hour, p.minute);
 }
+
+/** Velocidades de reproducción, en días por segundo, de tiempo real a un año. */
+export const SPEEDS = [
+  { key: "speed_real", days: 1 / 86_400 },
+  { key: "speed_min", days: MINUTE },
+  { key: "speed_10min", days: 10 * MINUTE },
+  { key: "speed_hour", days: HOUR },
+  { key: "speed_6h", days: 6 * HOUR },
+  { key: "speed_day", days: 1 },
+  { key: "speed_week", days: 7 },
+  { key: "speed_month", days: 30 },
+  { key: "speed_year", days: 365 },
+] as const;
+
+/** Con cada vista, una velocidad que la recorre en menos de un minuto o poco más. */
+export const DEFAULT_SPEED: Record<View, number> = { hour: 1, day: 3, week: 4, moon: 5, year: 6 };
+
+/** La fecha dentro de la ventana, dando la vuelta por el otro extremo si se sale. */
+export function wrapInWindow(v: TimeWindow, days: number): number {
+  const offset = days - v.start;
+  if (offset >= 0 && offset < v.duration) return days;
+  return v.start + (((offset % v.duration) + v.duration) % v.duration);
+}

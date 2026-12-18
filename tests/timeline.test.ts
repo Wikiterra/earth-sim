@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import { fromParts, toParts } from "../core/dates";
-import { shiftWindow, dateAtStep, lunation, newMoon, timeWindow, VIEWS, type Labels } from "../core/timeline";
+import { DEFAULT_SPEED, SPEEDS, shiftWindow, dateAtStep, lunation, newMoon, timeWindow, VIEWS, wrapInWindow, type Labels } from "../core/timeline";
 import { fromKelvin, formatHeight, formatDistance, formatTemperature } from "../core/units";
 
 const labels: Labels = { month: (m) => `m${m}`, weekday: (d) => `d${d}` };
@@ -75,5 +75,21 @@ describe("unidades", () => {
     expect(formatHeight(0.3048, "imperial")).toBe("1.0 ft");
     expect(formatDistance(1609.344 * 3, "imperial")).toBe("3.00 mi");
     expect(formatDistance(4700, "metric")).toBe("4.70 km");
+  });
+});
+
+describe("reproducción", () => {
+  const date = fromParts(2024, 3, 10, 12, 0);
+
+  it("las velocidades van de menor a mayor y cada vista tiene la suya", () => {
+    for (const [i, s] of SPEEDS.entries()) if (i > 0) expect(s.days).toBeGreaterThan(SPEEDS[i - 1]!.days);
+    for (const view of VIEWS) expect(SPEEDS[DEFAULT_SPEED[view]]).toBeDefined();
+  });
+
+  it("en bucle, salir por un extremo entra por el otro", () => {
+    const v = timeWindow("day", date, labels);
+    expect(wrapInWindow(v, date)).toBe(date);
+    expect(wrapInWindow(v, v.start + v.duration + 0.25)).toBeCloseTo(v.start + 0.25, 9);
+    expect(wrapInWindow(v, v.start - 0.25)).toBeCloseTo(v.start + 0.75, 9);
   });
 });

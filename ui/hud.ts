@@ -189,7 +189,7 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
   const footer = document.createElement("footer");
   footer.className = "footer";
 
-  const timelineBar = createTimeline(state, i18n, () => paintDemos());
+  const timelineBar = createTimeline(state, i18n, () => paintDemos(), () => clockButton.click());
 
   // --- dock: capas · forma · modos · más ---
   const dock = document.createElement("nav");

@@ -363,7 +363,44 @@ button.primary:hover {
   font-variant-numeric: tabular-nums;
 }
 
-.time-of-day {
+.time-track {
+  position: relative;
+}
+
+.now-mark {
+  position: absolute;
+  bottom: 16px;
+  width: 2px;
+  height: 8px;
+  transform: translateX(-1px);
+  background: var(--sun);
+}
+
+.time-bubble {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  padding: 2px var(--space-2);
+  transform: translateX(-50%);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.timeline .transport,
+.timeline .loop,
+.timeline .time-more {
+  min-width: 28px;
+  padding: 0;
+}
+
+.timeline .time-more {
+  display: none;
+}
+
+.timeline .time-of-day {
   min-width: 44px;
   font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
@@ -837,14 +874,38 @@ button.primary:hover {
   }
 
   .time-controls {
-    flex: 1 1 100%;
-    justify-content: space-between;
+    flex-wrap: wrap;
+    justify-content: flex-start;
     gap: 2px;
   }
 
-  .time-slider {
+  .time-controls > :not(.play, .time-more) {
+    display: none;
+  }
+
+  .timeline .time-more {
+    display: inline-block;
+  }
+
+  .timeline.expanded .time-controls {
     flex: 1 1 100%;
+  }
+
+  .timeline.expanded .time-controls > * {
+    display: revert;
+  }
+
+  .timeline.expanded .time-controls > .views {
+    display: flex;
+  }
+
+  .time-slider {
+    flex: 1 1 0;
     gap: 4px;
+  }
+
+  .timeline.expanded .time-slider {
+    flex: 1 1 100%;
   }
 
   .timeline button {
@@ -1166,4 +1227,9 @@ button.primary:hover {
 
 .binoculars[hidden] {
   display: none;
+}
+
+.timeline .transport,
+.timeline .loop {
+  font-size: 1.125rem;
 }
