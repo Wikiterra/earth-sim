@@ -16,10 +16,12 @@ describe("coordenadas", () => {
     expect(p.z).toBeCloseTo(10007.5, 0);
   });
 
-  it("disco: el polo norte es el origen y Greenwich queda abajo", () => {
-    expect(planeCoords("disc", 90, 0).z).toBeCloseTo(0, 6);
-    expect(planeCoords("disc", 0, 0).z).toBeCloseTo(-10007.5, 0);
+  it("disco: origen en 0°, 0° y el polo norte al norte de él", () => {
+    expect(planeCoords("disc", 0, 0).x).toBeCloseTo(0, 6);
+    expect(planeCoords("disc", 0, 0).z).toBeCloseTo(0, 6);
+    expect(planeCoords("disc", 90, 45).z).toBeCloseTo(10007.5, 0);
     expect(planeCoords("disc", 0, 90).x).toBeCloseTo(10007.5, 0);
+    expect(planeCoords("disc", 0, 90).z).toBeCloseTo(10007.5, 0);
   });
 });
 

@@ -69,8 +69,8 @@ posición, cota del terreno y escala; en órbita la altura es la equivalente a u
 cámara de 30°. La esfera usa latitud y longitud, y los planos usan km (x, z):
 
 - Rectángulo: origen en 0°, 0°; x al este, z al norte.
-- Disco: origen en el polo norte; x hacia 90° E, z hacia 180° (Greenwich
-  abajo). Las distancias solo son exactas a lo largo de los radios.
+- Disco: origen en 0°, 0°; x al este y z al norte por Greenwich (el polo norte
+  queda en 0, 10 008). Las distancias solo son exactas desde el polo.
 
 ## Carta natal
 

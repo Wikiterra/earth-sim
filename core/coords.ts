@@ -3,9 +3,9 @@
  *
  * En la esfera, latitud y longitud. En los mundos planos, kilómetros (x, z):
  * - `rect`: origen en (0°, 0°); x hacia el este, z hacia el norte.
- * - `disc`: origen en el polo norte (el centro); Greenwich queda abajo, x hacia
- *   90° E (derecha) y z hacia 180° (arriba). Las distancias solo son exactas
- *   a lo largo de los radios.
+ * - `disc`: origen también en (0°, 0°), con x hacia el este y z hacia el norte
+ *   por Greenwich; el polo norte, centro del disco, queda en (0, 10 008). Las
+ *   distancias solo son exactas a lo largo de los radios desde el polo.
  */
 
 import { RADIUS_FE } from "./astro";
@@ -17,7 +17,7 @@ export function planeCoords(shape: Exclude<Shape, "sphere">, lat: number, lng: n
   if (shape === "rect") return { x: lng * KM_PER_DEGREE, z: lat * KM_PER_DEGREE };
   const r = (90 - lat) * KM_PER_DEGREE;
   const a = (lng * Math.PI) / 180;
-  return { x: r * Math.sin(a), z: -r * Math.cos(a) };
+  return { x: r * Math.sin(a), z: 90 * KM_PER_DEGREE - r * Math.cos(a) };
 }
 
 /** `5°30'43.44"N` */
