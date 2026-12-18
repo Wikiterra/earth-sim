@@ -35,6 +35,7 @@ import {
   MeshStandardMaterial,
   PCFSoftShadowMap,
   PerspectiveCamera,
+  Raycaster,
   Scene,
   ShaderMaterial,
   ShadowMaterial,
@@ -597,6 +598,17 @@ export class Landscape {
       const up = new Vector3(Math.sin(az) * tilt, Math.cos(p.angle), -Math.cos(az) * tilt);
       group.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), up);
     });
+  }
+
+  /** Rumbo y distancia del punto del suelo que está bajo el puntero. */
+  pick(x: number, y: number): { bearing: number; distance: number } | null {
+    const ray = new Raycaster();
+    this.camera.updateMatrixWorld();
+    this.ground.updateMatrixWorld();
+    ray.setFromCamera(new Vector2(x, y), this.camera);
+    const hit = ray.intersectObject(this.ground)[0];
+    if (!hit) return null;
+    return { bearing: (Math.atan2(hit.point.x, -hit.point.z) * 180) / Math.PI, distance: Math.hypot(hit.point.x, hit.point.z) };
   }
 
   private placeCamera(point: Vector3): void {

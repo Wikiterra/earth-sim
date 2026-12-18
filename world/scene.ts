@@ -34,6 +34,7 @@ import {
   createDiscAtmosphere,
 } from "./sky";
 import { northDirection, orbitPose, panFlat } from "../core/camera";
+import { offsetPoint } from "../core/local-terrain";
 import { Landscape } from "./landscape";
 import { ChartLayers } from "./chart-layers";
 import { DiagramLayers } from "./diagram-layers";
@@ -52,6 +53,10 @@ import { toRadians, UNITS_PER_KM, orbitalView, effectiveZoom } from "./space";
 import { buildGeometry, createMaterial, createRim } from "./surface";
 
 /** Grados girados al arrastrar el ancho completo de la ventana (web: MouseViewRotationIncrement). */
+/** A pie: hasta dónde se anda con un clic, hasta dónde se salta y cuánto dura el paseo. */
+const MAX_STROLL_M = 60;
+const MAX_JUMP_M = 20_000;
+const STROLL_S = 0.7;
 const ROTATE_DEG = 200;
 const WHEEL_ZOOM = 1.15;
 
@@ -107,6 +112,8 @@ export class OrbitalScene {
   private readonly observer: ResizeObserver;
 
   private kmPerPixel = 1;
+  /** Paseo en curso tras un clic en el suelo. */
+  private stroll: { from: { lat: number; lng: number }; bearing: number; distance: number; progress: number } | null = null;
   /** Destino del vuelo en curso tras un doble clic. */
   private flight: Partial<Record<"ViewX" | "ViewZ" | "CameraDirection" | "CameraHeight", number>> | null = null;
 
@@ -432,6 +439,48 @@ export class OrbitalScene {
     } else this.flight = { ViewX: p.x, ViewZ: p.z };
   }
 
+  /** Suelta al personaje en el punto del mapa bajo el puntero. */
+  dropWalker(clientX: number, clientY: number): void {
+    if (!this.mesh) return;
+    const r = this.renderer.domElement.getBoundingClientRect();
+    const ray = new Raycaster();
+    ray.setFromCamera(new Vector2(((clientX - r.left) / r.width) * 2 - 1, 1 - ((clientY - r.top) / r.height) * 2), this.camera);
+    const hit = ray.intersectObject(this.mesh)[0];
+    if (!hit) return;
+    const p = hit.point;
+    const e = this.state;
+    // Inversa de la proyección de cada forma (modelo x = X, y = −Z).
+    const x = p.x / UNITS_PER_KM;
+    const y = -p.z / UNITS_PER_KM;
+    if (e.WorldShape === "sphere") e.explore(Math.asin(p.y / p.length()) / toRadians(1), Math.atan2(y, x) / toRadians(1));
+    else if (e.WorldShape === "rect") e.explore((-x * 180) / RADIUS_FE, (y * 180) / RADIUS_FE);
+    else e.explore(90 - (Math.hypot(x, y) * 180) / RADIUS_FE, Math.atan2(y, x) / toRadians(1));
+  }
+
+  /** Clic en el suelo: andar hasta allí si está cerca, o saltar si está lejos. */
+  private goTo(clientX: number, clientY: number): void {
+    if (!this.landscape) return;
+    const r = this.renderer.domElement.getBoundingClientRect();
+    const hit = this.landscape.pick(((clientX - r.left) / r.width) * 2 - 1, 1 - ((clientY - r.top) / r.height) * 2);
+    if (!hit || hit.distance > MAX_JUMP_M) return;
+    const from = { lat: this.state.ObserverLat, lng: this.state.ObserverLong };
+    this.stroll = { from, bearing: hit.bearing, distance: hit.distance, progress: hit.distance > MAX_STROLL_M ? 1 : 0 };
+    // Un salto largo se funde, como al pasar de una foto a otra.
+    if (hit.distance > MAX_STROLL_M) this.renderer.domElement.animate([{ opacity: 0.2 }, { opacity: 1 }], 350);
+  }
+
+  private advanceStroll(dt: number): void {
+    const s = this.stroll;
+    if (!s) return;
+    s.progress = Math.min(1, s.progress + dt / STROLL_S);
+    const eased = s.progress * s.progress * (3 - 2 * s.progress);
+    const p = offsetPoint(s.from.lat, s.from.lng, s.bearing, s.distance * eased);
+    this.state.ObserverLat = p.lat;
+    this.state.ObserverLong = p.lng;
+    if (s.progress >= 1) this.stroll = null;
+    this.state.update();
+  }
+
   /** Avanza el vuelo y las flechas mantenidas. */
   private steerCamera(dt: number): void {
     const e = this.state;
@@ -465,7 +514,8 @@ export class OrbitalScene {
   private resize(): void {
     const width = this.container.clientWidth || 1;
     const high = this.container.clientHeight || 1;
-    this.renderer.setSize(width, high, false);
+    // Con estilo: sin él, en pantallas densas el lienzo se vería al doble.
+    this.renderer.setSize(width, high);
     this.labelList.setSize(width, high);
     this.camera.aspect = width / high;
     this.camera.updateProjectionMatrix();
@@ -526,6 +576,17 @@ export class OrbitalScene {
       pointers.delete(ev.pointerId);
       if (canvasHost.hasPointerCapture(ev.pointerId)) canvasHost.releasePointerCapture(ev.pointerId);
     };
+    let pressedAt = { x: 0, y: 0 };
+    canvasHost.addEventListener("pointerdown", (ev) => {
+      pressedAt = { x: ev.clientX, y: ev.clientY };
+      this.stroll = null;
+    });
+    canvasHost.addEventListener("pointerup", (ev) => {
+      // Un toque sin arrastrar, a pie, es «ve allí».
+      if (this.state.WalkMode && pointers.size === 1 && Math.hypot(ev.clientX - pressedAt.x, ev.clientY - pressedAt.y) < 5) {
+        this.goTo(ev.clientX, ev.clientY);
+      }
+    });
     canvasHost.addEventListener("pointerup", release);
     canvasHost.addEventListener("pointercancel", release);
     canvasHost.addEventListener("pointermove", (ev) => {
@@ -616,6 +677,8 @@ export class OrbitalScene {
 
     // `moveWalker` avisa a los suscriptores, que pueden salir del modo.
     if (this.landscape) this.moveWalker(dt);
+    if (this.landscape) this.advanceStroll(dt);
+    else this.stroll = null;
     this.steerCamera(dt);
     if (this.landscape) {
       this.landscape.renderScene(this.renderer);

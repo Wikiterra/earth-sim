@@ -61,6 +61,8 @@ export async function loadMap(url = "earth_map.svg", width = 2048): Promise<Text
 let terrain: Terrain | null = null;
 
 export const currentTerrain = () => terrain;
+/** El mapa ya pintado, para el minimapa. */
+export const mapImage = (): HTMLCanvasElement | null => mapCanvas;
 
 /**
  * Carga la elevación y repinta con ella el lienzo del mapa; la textura que lo

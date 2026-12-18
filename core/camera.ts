@@ -4,7 +4,7 @@
  * volver la vista sin moverse. Coordenadas de escena: Y arriba, en km.
  */
 
-import type { Shape } from "./world-geometry";
+import { latLngToScene, type Shape } from "./world-geometry";
 
 export type V3 = readonly [number, number, number];
 
@@ -111,4 +111,12 @@ export function northAngle(shape: Shape, direction: number, viewX: number, viewZ
 /** Acimut de cámara que deja el norte arriba. */
 export function northDirection(shape: Shape, viewX: number, viewZ: number): number {
   return -northAngle(shape, 0, viewX, viewZ);
+}
+
+/** La vista orbital que deja ese lugar en el centro de la pantalla. */
+export function viewAt(shape: Shape, radius: number, lat: number, lng: number) {
+  if (shape === "sphere") return { CameraDirection: lng, CameraHeight: lat, ViewTilt: 0, ViewTwist: 0 };
+  // El punto del modelo (x, y) está en la escena en (x, −y).
+  const [x, y] = latLngToScene(shape, radius, lat, lng);
+  return { ViewX: x, ViewZ: -y };
 }

@@ -71,3 +71,13 @@ node tools/sync-from-godot.mjs --check  # falla si algo se desvía
   la exportación web de Godot, y el presupuesto que sale de ellas.
 - [`data/PROVENANCE.md`](data/PROVENANCE.md) — origen, commit y licencia de cada
   dato.
+
+## Controles
+
+| Dónde | Cómo |
+|---|---|
+| Mapa | arrastrar desplaza (o gira el globo); Mayús inclina y rota; Ctrl/Cmd mira alrededor; doble clic vuela; `N` norte arriba; `R` inicio; flechas mueven |
+| A pie | arrastrar el botón «Explorar» al mapa; WASD, flechas o clic en el suelo; `V` tercera persona; `Q`/`E` altura; minimapa y brújula |
+| Tiempo | espacio reproduce; `«` `»` hacia atrás o delante, más deprisa cada vez; `,` `.` ±1 día (Mayús ±1 hora) |
+
+El relieve del mapa y del suelo sale de `public/terrain/` (ver su `README.md`).

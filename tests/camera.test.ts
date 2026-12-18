@@ -1,7 +1,7 @@
 // La cámara orbital: desplazar, inclinar y girar.
 
 import { describe, expect, it } from "vitest";
-import { clampView, northAngle, northDirection, orbitPose, panFlat, type CameraInput } from "../core/camera";
+import { clampView, eyeDirection, northAngle, northDirection, orbitPose, panFlat, viewAt, type CameraInput } from "../core/camera";
 
 const base: CameraInput = { shape: "disc", radius: 100, direction: 0, height: 30, distance: 1000, viewX: 0, viewZ: 0, tilt: 0, twist: 0 };
 const length = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
@@ -55,5 +55,16 @@ describe("norte", () => {
     for (const [x, z] of [[0, 0], [30, -50], [-70, 10]] as const) {
       expect(northAngle("disc", northDirection("disc", x, z), x, z)).toBeCloseTo(0, 9);
     }
+  });
+});
+
+describe("volver a un lugar", () => {
+  it("deja el punto en el centro en las tres formas", () => {
+    const [x, y, z] = eyeDirection(viewAt("sphere", 100, 40, -3).CameraDirection!, viewAt("sphere", 100, 40, -3).CameraHeight!);
+    const rad = Math.PI / 180;
+    expect(x).toBeCloseTo(Math.cos(40 * rad) * Math.cos(-3 * rad), 9);
+    expect(y).toBeCloseTo(Math.sin(40 * rad), 9);
+    expect(z).toBeCloseTo(-Math.cos(40 * rad) * Math.sin(-3 * rad), 9);
+    expect(viewAt("rect", 180, 40, 90)).toEqual({ ViewX: -40, ViewZ: -90 });
   });
 });

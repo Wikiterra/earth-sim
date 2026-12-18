@@ -19,8 +19,8 @@ import {
   WALK_FOV_MAX,
   WALK_FOV_MIN,
 } from "../core/walker";
-import { clampView } from "../core/camera";
-import { FOCAL_MAX_MM, FOCAL_MIN_MM, REFRACTIONS } from "../core/horizon-view";
+import { clampView, viewAt } from "../core/camera";
+import { FOCAL_FIRST_PERSON_MM, FOCAL_MAX_MM, FOCAL_MIN_MM, REFRACTIONS } from "../core/horizon-view";
 import { isShape, wrapLng, type Shape } from "../core/world-geometry";
 import type { Chart, FixedStar } from "../core/natal";
 
@@ -271,6 +271,21 @@ export class SimState {
     this.WorldShape = order[(i + 1) % order.length] ?? "disc";
     this.update();
     return this.WorldShape;
+  }
+
+  /** Entra a pie en un lugar, mirando por los ojos del personaje. */
+  explore(lat = this.ObserverLat, lng = this.ObserverLong): void {
+    Object.assign(this, { ObserverLat: lat, ObserverLong: lng, WalkMode: true, HorizonMode: true, FocalMm: FOCAL_FIRST_PERSON_MM });
+    this.WalkFov = WALK_FOV;
+    this.WalkPitch = 0;
+    this.update();
+  }
+
+  /** Sale a la vista orbital centrada en donde se estaba. */
+  leaveExplore(): void {
+    this.WalkMode = false;
+    Object.assign(this, viewAt(this.WorldShape, RADIUS_FE, this.ObserverLat, this.ObserverLong));
+    this.update();
   }
 
   /** Vuelve a la vista de partida: centrada, sin inclinar y con el norte arriba. */

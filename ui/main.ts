@@ -40,6 +40,7 @@ import { createTutorial } from "./tutorial";
 import { createHud, type Hud } from "./hud";
 import { createI18n, initialLanguage, textTable } from "./i18n";
 import { createJoystick } from "./joystick";
+import { createMinimap } from "./minimap";
 import { createAltitudeBar } from "./altitude";
 import { measureChrome } from "./panels";
 import { createPreferences } from "./preferences";
@@ -145,8 +146,10 @@ hud = createHud(hudRoot, state, {
   onOpenTutorial: () => tutorial.toggle(),
   onZoom: (factor) => scene.zoomBy(factor),
   onNorthUp: () => scene.northUp(),
+  onDrop: (x, y) => scene.dropWalker(x, y),
 });
 measureChrome(hud.topBar, hud.footer);
+createMinimap(hudRoot, state, i18n);
 createJoystick(hud.footer, state, i18n, (forward, strafe) =>
   scene.push(forward, strafe),
 );

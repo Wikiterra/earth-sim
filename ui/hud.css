@@ -1259,3 +1259,52 @@ button.primary:hover {
 .compass span {
   display: inline-block;
 }
+
+.minimap {
+  position: fixed;
+  left: 16px;
+  bottom: calc(var(--footer-height, 130px) + var(--space-2));
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  cursor: crosshair;
+}
+
+.minimap canvas {
+  display: block;
+  width: 160px;
+  height: 160px;
+  border-radius: 11px;
+}
+
+.minimap[hidden] {
+  display: none;
+}
+
+/* Arrastrando el botón de explorar sobre el mapa. */
+.dropping,
+.dropping * {
+  cursor: crosshair !important;
+}
+
+@media (max-width: 720px) {
+  /* Abajo están la palanca y el panel: en estrecho va a media altura. */
+  .minimap {
+    top: 32%;
+    bottom: auto;
+    left: 8px;
+  }
+
+  .minimap canvas {
+    width: 96px;
+    height: 96px;
+  }
+}
+
+/* En estrecho el panel Horizonte va sobre la barra: la palanca se queda por encima. */
+@media (max-width: 720px) {
+  body.horizon-mode .joystick {
+    bottom: calc(100% + 76px);
+  }
+}

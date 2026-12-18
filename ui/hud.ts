@@ -115,6 +115,7 @@ export interface HudOptions {
   /** Zoom con los botones +/−: telescopio a pie u orbital según el modo. */
   onZoom?: (factor: number) => void;
   onNorthUp?: () => void;
+  onDrop?: (x: number, y: number) => void;
 }
 
 export function createHud(root: HTMLElement, state: SimState, options: HudOptions): Hud {
@@ -260,7 +261,11 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
   const needle = document.createElement("span");
   needle.textContent = "▲";
   compass.append(needle);
-  compass.addEventListener("click", () => options.onNorthUp?.());
+  compass.addEventListener("click", () => {
+    if (!state.WalkMode) return options.onNorthUp?.();
+    state.WalkHeading = 0;
+    state.update();
+  });
   bindLabel(compass, null, "compass_tip");
   floatingZoom.append(compass, zoomOutButton, zoomValue, zoomInButton);
 
@@ -304,9 +309,33 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
   root.append(topBar, readout, footer);
 
   // --- acciones ---
+  // Un toque entra o sale; arrastrarlo al mapa suelta allí al personaje.
+  let dragFrom: { x: number; y: number } | null = null;
+  let dropped = false;
+  const moved = (ev: PointerEvent) => dragFrom !== null && Math.hypot(ev.clientX - dragFrom.x, ev.clientY - dragFrom.y) > 12;
+  walkButton.addEventListener("pointerdown", (ev) => {
+    dropped = false;
+    if (state.WalkMode) return;
+    dragFrom = { x: ev.clientX, y: ev.clientY };
+    walkButton.setPointerCapture(ev.pointerId);
+  });
+  walkButton.addEventListener("pointermove", (ev) => document.body.classList.toggle("dropping", moved(ev)));
+  walkButton.addEventListener("pointerup", (ev) => {
+    if (moved(ev)) {
+      dropped = true;
+      options.onDrop?.(ev.clientX, ev.clientY);
+    }
+    dragFrom = null;
+    document.body.classList.remove("dropping");
+  });
+  walkButton.addEventListener("pointercancel", () => {
+    dragFrom = null;
+    document.body.classList.remove("dropping");
+  });
   walkButton.addEventListener("click", () => {
-    state.WalkMode = !state.WalkMode;
-    state.update();
+    if (dropped) return;
+    if (state.WalkMode) state.leaveExplore();
+    else state.explore();
   });
   clockButton.addEventListener("click", () => {
     clockInput.hidden = false;
@@ -367,8 +396,11 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
     timelineBar.refresh();
 
     SHAPES.forEach((forma, i) => shapeButtons[i]?.setAttribute("aria-pressed", String(state.WorldShape === forma)));
-    compass.hidden = state.WalkMode;
-    const north = state.WorldShape === "sphere" ? state.ViewTwist : northAngle(state.WorldShape, state.CameraDirection, state.ViewX, state.ViewZ);
+    const north = state.WalkMode
+      ? -state.WalkHeading
+      : state.WorldShape === "sphere"
+        ? state.ViewTwist
+        : northAngle(state.WorldShape, state.CameraDirection, state.ViewX, state.ViewZ);
     needle.style.transform = `rotate(${north.toFixed(1)}deg)`;
     compass.setAttribute("aria-label", i18n.t("web.compass_tip"));
     zoomValue.textContent = state.HorizonMode
