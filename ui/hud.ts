@@ -7,6 +7,7 @@
  * los prismáticos, la brújula y el zoom. La carta va en la tarjeta de datos.
  */
 
+import { straightSight } from "../core/flat-sight";
 import { greenwichNoon, nextEclipse, YEARS, type Eclipse } from "../core/solar";
 import { createInstallEntry } from "./install";
 import { toParts, fromParts } from "../core/dates";
@@ -191,6 +192,7 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
   const moonReadout = document.createElement("span");
   const placeReadout = document.createElement("span");
   const noonReadout = document.createElement("span");
+  const flatReadout = document.createElement("span");
   const rangeReadout = document.createElement("span");
   rangeReadout.className = "range-note";
   const eclipseButton = button("", "");
@@ -223,7 +225,7 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
   });
   readout.addEventListener("click", () => openReadout(true));
   i18n.paint(() => readoutToggle.setAttribute("aria-label", i18n.t("web.details")));
-  readout.append(readoutToggle, sunReadout, moonReadout, placeReadout, noonReadout, rangeReadout, horizonReadout, eclipseButton, chartReadout);
+  readout.append(readoutToggle, sunReadout, flatReadout, moonReadout, placeReadout, noonReadout, rangeReadout, horizonReadout, eclipseButton, chartReadout);
 
   // --- pie: línea de tiempo y grupos ---
   const footer = document.createElement("footer");
@@ -508,6 +510,18 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
     placeReadout.textContent = state.WalkMode
       ? t(window.matchMedia("(pointer: coarse)").matches ? "walk_hint_touch" : "walk_hint")
       : `${t("observer")} ${degreesText(state.ObserverLat, "N", "S")}, ${degreesText(state.ObserverLong, t("east"), t("west"))} · zoom ${state.Zoom.toFixed(1)}×`;
+    flatReadout.hidden = state.WorldShape !== "disc" || state.WalkMode;
+    if (!flatReadout.hidden) {
+      const sight = straightSight(
+        d.SunCelestLatLong as { lat: number; lng: number },
+        d.EarthRotAngle,
+        state.ObserverLat,
+        state.ObserverLong,
+        state.DomeSize,
+        state.DomeHeight,
+      );
+      flatReadout.textContent = `${t("flat_sight")} ${sight.azimuth.toFixed(0)}° az · ${sight.elevation.toFixed(0)}° alt`;
+    }
     const noon = clockSeconds(greenwichNoon(state.DateTime) + 0.5 / 86400);
     noonReadout.textContent = `${t("noon")} ${noon}`;
     rangeReadout.hidden = p.year >= YEARS.first && p.year <= YEARS.last;

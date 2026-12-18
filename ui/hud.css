@@ -1813,3 +1813,7 @@ button.primary:hover {
 .readout .eclipse-next {
   margin-top: var(--space-1);
 }
+
+.readout > span[hidden] {
+  display: none;
+}

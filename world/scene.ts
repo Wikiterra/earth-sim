@@ -44,6 +44,7 @@ import { utcHours } from "../core/dates";
 import { wrapLng } from "../core/world-geometry";
 import { DetailPatch } from "./detail-patch";
 import { UtcDial } from "./utc-dial";
+import { EclipseLine } from "./eclipse-line";
 import { Landscape } from "./landscape";
 import { ChartLayers } from "./chart-layers";
 import { DiagramLayers } from "./diagram-layers";
@@ -89,6 +90,7 @@ export class OrbitalScene {
   private readonly skyGroup = new Group();
   private readonly detail: DetailPatch;
   private readonly utc = new UtcDial(RADIUS_FE);
+  private readonly eclipseLine = new EclipseLine(RADIUS_FE);
   /** Paso a pie ya suavizado, como fracción del pedido. */
   private readonly pace = { forward: 0, strafe: 0 };
 
@@ -104,7 +106,6 @@ export class OrbitalScene {
   private torus: Mesh | null = null;
   private discHalo: Mesh | null = null;
   /** Grosor del terreno de los mundos planos, en km. */
-  private readonly thicknessOfGroundKm = 350;
   private readonly sunDirection: Points = createLuminary("sun");
   private readonly moonValue: Points = createLuminary("moon");
   private readonly diagramLayers = new DiagramLayers();
@@ -181,7 +182,7 @@ export class OrbitalScene {
       () => (this.mesh?.material as ShaderMaterial | undefined) ?? null,
       () => this.refresh(),
     );
-    this.scene.add(this.surfaceGroup, this.skyGroup, this.diagramLayers.group, this.chartLayers.group, this.detail.group, this.utc.group);
+    this.scene.add(this.surfaceGroup, this.skyGroup, this.diagramLayers.group, this.chartLayers.group, this.detail.group, this.utc.group, this.eclipseLine.group);
     this.skyGroup.add(this.sunDirection, this.moonValue);
 
     void loadMap()
@@ -281,7 +282,7 @@ export class OrbitalScene {
     }
 
     // Grosor del terreno: sin él los mundos planos son una hoja de papel.
-    this.rim = createRim(forma, RADIUS_FE, this.thicknessOfGroundKm);
+    this.rim = createRim(forma, RADIUS_FE);
     if (this.rim) this.surfaceGroup.add(this.rim);
 
     if (forma === "disc") {
@@ -302,6 +303,7 @@ export class OrbitalScene {
     const e = this.state;
     this.restyle();
     this.utc.show(e.ShowUtc && !e.WalkMode, e.WorldShape, utcHours(e.DateTime));
+    this.eclipseLine.show(!e.WalkMode, e.WorldShape, e.DateTime);
     if (e.WalkMode) {
       void loadFine(e.ObserverLat, e.ObserverLong).then((added) => {
         if (added) this.refresh();

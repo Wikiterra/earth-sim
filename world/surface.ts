@@ -9,18 +9,9 @@
  * rectángulo la malla comparte normal por cara y una luz no daría el terminador.
  */
 
+import { paintStrata, THICKNESS_KM } from "../core/strata";
 import type { Texture } from "three";
-import {
-  BufferGeometry,
-  Color,
-  Float32BufferAttribute,
-  Mesh,
-  MeshBasicMaterial,
-  RepeatWrapping,
-  ShaderMaterial,
-  Vector3,
-  Vector4,
-} from "three";
+import { BufferGeometry, Float32BufferAttribute, Mesh, MeshBasicMaterial, RepeatWrapping, ShaderMaterial, Vector3, Vector4, DataTexture, RGBAFormat, LinearFilter, LinearMipmapLinearFilter, SRGBColorSpace } from "three";
 import { GRID_LAT, GRID_LNG, latLngToScene, raisePoint, type Shape } from "../core/world-geometry";
 import { aThree } from "./space";
 import type { Terrain } from "../core/terrain";
@@ -169,17 +160,27 @@ export function createSurface(forma: Shape, radius: number, map: Texture | null)
 }
 
 /**
- * Canto del terreno: el grosor del disco y del rectángulo. Sin él, vistos de
+ * Canto del terreno: el corte de 500 km (ver `core/strata.ts`) del disco y del rectángulo. Sin él, vistos de
  * canto, los mundos planos son una hoja de papel sin profundidad. La esfera no
  * lo necesita (se ve como un globo macizo).
  */
-export function createRim(forma: Shape, radiusKm: number, thicknessOfGroundKm: number): Mesh | null {
+export function createRim(forma: Shape, radiusKm: number): Mesh | null {
   if (forma === "sphere") return null;
-  const material = new MeshBasicMaterial({ color: new Color("#241f18"), side: 2 });
+  const texture = new DataTexture(paintStrata(2048, 256), 2048, 256, RGBAFormat);
+  texture.colorSpace = SRGBColorSpace;
+  texture.wrapS = RepeatWrapping;
+  texture.magFilter = LinearFilter;
+  texture.minFilter = LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
+  texture.anisotropy = 8;
+  texture.needsUpdate = true;
+  const material = new MeshBasicMaterial({ map: texture, side: 2 });
   const R = radiusKm * 0.001;
-  const g = thicknessOfGroundKm * 0.001;
+  const g = THICKNESS_KM * 0.001;
   const positions: number[] = [];
   const indexList: number[] = [];
+  const uvs: number[] = [];
+  let along = 0;
 
   // Pared vertical por el borde: quads de (0) a (-g). Sin tapa superior, para
   // no pelear en profundidad con la superficie del mapa (que está en y = 0).
@@ -198,6 +199,10 @@ export function createRim(forma: Shape, radiusKm: number, thicknessOfGroundKm: n
   for (let i = 0; i < border.length; i += 1) {
     const [x, z] = border[i]!;
     positions.push(x, 0, z, x, -g, z);
+    const previous = border[i - 1];
+    if (previous) along += Math.hypot(x - previous[0], z - previous[1]);
+    // El corte se repite cada 8.000 km; la fila 0 de la textura es la superficie.
+    uvs.push(along / 8, 0, along / 8, 1);
     if (i > 0) {
       const base = i * 2;
       indexList.push(base - 2, base - 1, base, base, base - 1, base + 1);
@@ -206,6 +211,7 @@ export function createRim(forma: Shape, radiusKm: number, thicknessOfGroundKm: n
 
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
   geometry.setIndex(indexList);
   geometry.computeVertexNormals();
   const mesh = new Mesh(geometry, material);

@@ -52,6 +52,12 @@ La tarjeta de datos da el mediodía solar en Greenwich, salta al próximo eclips
 de Sol o de Luna y avisa fuera de 1850–2100. El domo personal es dorado y el
 grande, plateado.
 
+El disco y el rectángulo tienen 500 km de grosor con un corte en capas
+(densidades del modelo PREM; las capas someras van ampliadas y las cavidades son
+ilustrativas). En un eclipse de Sol se dibuja la trayectoria de la sombra
+(aproximada, a unos cientos de km) y en el disco la tarjeta compara el Sol visto
+con el que daría la luz en línea recta.
+
 ## Carta natal
 
 El botón **Carta** abre el panel, que comparte sitio con Parámetros y Tutorial. Al elegir un precargado o calcular un perfil, la

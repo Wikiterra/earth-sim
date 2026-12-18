@@ -30,7 +30,7 @@ const sin = (d: number) => Math.sin(rad(d));
 const cos = (d: number) => Math.cos(rad(d));
 
 const deltaTDays = (jdUT: number) => deltaTFromTable(deltaT, jdUT);
-const toTT = (dateTime: number) => simToJd(dateTime) + deltaTDays(simToJd(dateTime));
+export const toTT = (dateTime: number) => simToJd(dateTime) + deltaTDays(simToJd(dateTime));
 
 /** Longitud eclíptica aparente del Sol, grados. */
 export function sunLongitude(jdTT: number): number {
@@ -134,14 +134,23 @@ function syzygy(estimate: number, elongation: number): number {
   return t;
 }
 
-/** ¿Alcanza la sombra? Depende de la latitud de la Luna y de lo lejos que esté (su paralaje). */
-function eclipses(kind: Eclipse["kind"], time: number): boolean {
-  const jdTT = toTT(time);
+/** Paralaje horizontal de la Luna, grados (serie corta del Astronomical Almanac). */
+function moonParallax(jdTT: number): number {
   const t = (jdTT - J2000) / 36525;
   const d = 297.8501921 + 445267.1114034 * t;
   const mp = 134.9633964 + 477198.8675055 * t;
-  const parallax =
-    0.9508 + 0.0518 * cos(mp) + 0.0095 * cos(2 * d - mp) + 0.0078 * cos(2 * d) + 0.0028 * cos(2 * mp);
+  return 0.9508 + 0.0518 * cos(mp) + 0.0095 * cos(2 * d - mp) + 0.0078 * cos(2 * d) + 0.0028 * cos(2 * mp);
+}
+
+/** Distancia del centro de la Tierra al de la Luna, km. */
+export function moonDistanceKm(jdTT: number): number {
+  return 6378.14 / sin(moonParallax(jdTT));
+}
+
+/** ¿Alcanza la sombra? Depende de la latitud de la Luna y de lo lejos que esté (su paralaje). */
+function eclipses(kind: Eclipse["kind"], time: number): boolean {
+  const jdTT = toTT(time);
+  const parallax = moonParallax(jdTT);
   // Distancia mínima entre centros, en grados, con la órbita inclinada unos 5,7° sobre la sombra.
   const miss = Math.abs(moonPosition(jdTT).lat) * cos(5.7);
   const moonRadius = 0.2725 * parallax;
