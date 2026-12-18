@@ -22,6 +22,7 @@ import type { Shape } from "../core/world-geometry";
 import type { SimState } from "../sim/state";
 import {
   loadMap,
+  loadRelief,
   placeLuminary,
   createAtmosphere,
   createDome,
@@ -144,6 +145,11 @@ export class OrbitalScene {
         this.map = texture;
         if (this.surfaceUniforms) this.surfaceUniforms.map.value = texture;
         this.refresh();
+        // La elevación pesa más: llega después y repinta el mismo mapa.
+        return loadRelief().then(() => {
+          texture.needsUpdate = true;
+          this.refresh();
+        });
       })
       .catch(() => {
         /* sin mapa queda el material oscuro; el resto de la escena funciona */

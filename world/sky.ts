@@ -25,6 +25,8 @@ import {
   Vector3,
 } from "three";
 import { TorusGeometry, RingGeometry, MeshBasicMaterial } from "three";
+import { paintMap } from "../core/map-paint";
+import { loadTerrain, type Terrain } from "../core/terrain";
 import { latLngToScene, type Shape } from "../core/world-geometry";
 import { aThree, UNITS_PER_KM } from "./space";
 
@@ -56,8 +58,24 @@ export async function loadMap(url = "earth_map.svg", width = 2048): Promise<Text
   return texture;
 }
 
-/** ¿Es agua el punto geográfico? (el océano del mapa es más azul que verde). */
+let terrain: Terrain | null = null;
+
+export const currentTerrain = () => terrain;
+
+/**
+ * Carga la elevación y repinta con ella el lienzo del mapa; la textura que lo
+ * usa solo tiene que marcarse para subirse otra vez.
+ */
+export async function loadRelief(url = "terrain/elevation.dat", width = 2048): Promise<void> {
+  const loaded = await loadTerrain(url);
+  const ctx = mapCanvas?.getContext("2d", { willReadFrequently: true });
+  if (mapCanvas && ctx) ctx.putImageData(new ImageData(paintMap(loaded, width), width, width / 2), 0, 0);
+  terrain = loaded;
+}
+
+/** ¿Es agua el punto geográfico? (sin elevación aún: el azul del mapa). */
 export function isWaterAt(lat: number, lng: number): boolean {
+  if (terrain) return !terrain.isLand(lat, lng);
   const canvasHost = mapCanvas;
   if (!canvasHost) return false;
   const ctx = canvasHost.getContext("2d", { willReadFrequently: true });

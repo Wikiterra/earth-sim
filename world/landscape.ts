@@ -61,7 +61,8 @@ import {
 import { EYE_HEIGHT_M } from "../core/walker";
 import { apparentRefraction } from "../core/physics";
 import type { SimState } from "../sim/state";
-import { createLuminary, isWaterAt } from "./sky";
+import { groundAt, offsetPoint } from "../core/local-terrain";
+import { createLuminary, currentTerrain, isWaterAt } from "./sky";
 import { drawHorizon } from "./horizon";
 
 const RINGS = 220;
@@ -76,6 +77,9 @@ const CELL_M = 11;
 const CELL_RADIUS = 14;
 /** Andado mínimo (m) para volver a calcular el relieve. */
 const RELIEF_STEP_M = 0.05;
+/** Con elevación real: hasta dónde se dibuja y cuánto se anda antes de remuestrear. */
+const TERRAIN_REACH_M = 350_000;
+const RESAMPLE_M = 25;
 /** Distancia y altura de la cámara en tercera persona, en metros. */
 const CAMERA_DISTANCE = 8;
 const CAMERA_HEIGHT = 2.5;
@@ -111,7 +115,8 @@ const glsl = (x: number) => x.toFixed(6);
  * las piedras), con sus constantes.
  */
 const GROUND_VERTEX = /* glsl */ `
-attribute float dist;
+attribute vec2 surface;
+uniform vec2 shift;
 uniform vec2 walked;
 uniform float height;
 uniform float reach;
@@ -120,13 +125,18 @@ uniform float scale;
 varying float vDistance;
 varying float vShade;
 varying vec2 vWorld;
+varying vec2 vSurface;
+varying float vSlope;
 void main() {
-  float d = dist;
+  float d = length(position.xz - shift);
+  vSurface = surface;
+  // Luz de ladera del terreno real, desde el noroeste.
+  vSlope = clamp(-(normal.x + normal.z) * 1.6, -0.45, 0.45);
   vWorld = walked + position.xz;
   vDistance = d;
   float upTo = min(0.6 * reach, ${glsl(MAX_REACH_M)});
   float amplitude = 0.0;
-  if (d > 0.0 && d < upTo) {
+  if (d > 0.0 && d < upTo && surface.x < 0.5) {
     float sightDrop = (reach - d) * (reach - d) / (2.0 * radius);
     amplitude = min(${glsl(MAX_AMPLITUDE_M)}, min(0.5 * height, 0.5 * sightDrop))
       * smoothstep(0.0, ${glsl(FLAT_RADIUS_M)}, d) * (1.0 - smoothstep(0.35 * upTo, upTo, d)) * scale;
@@ -134,7 +144,7 @@ void main() {
   float high = 0.0;
   vec2 slope = vec2(0.0);
   if (amplitude > 0.0) {
-    vec2 p = walked + position.xz;
+    vec2 p = vWorld;
 ${OCTAVES.map(
   ({ wave, weight, twist }) => `    {
       float ve = ${glsl(weight)} * (1.0 - smoothstep(${glsl(12 * wave)}, ${glsl(30 * wave)}, d));
@@ -163,9 +173,14 @@ varying float vDistance;
 varying float vShade;
 uniform vec3 nearColor;
 uniform vec3 farColor;
+uniform vec3 seaNear;
+uniform vec3 seaFar;
 uniform float reach;
-uniform float grain;
+uniform float daylight;
+uniform float snowline;
 varying vec2 vWorld;
+varying vec2 vSurface;
+varying float vSlope;
 
 /** Azar por celda; el módulo va sobre cada esquina para que no haya costuras. */
 float hash(vec2 cell) {
@@ -183,11 +198,19 @@ void main() {
   // Manchas y motas ancladas al mundo: sin ellas, andar sobre llano no se ve.
   float specks = (noise(vWorld * 1.7) - 0.5) * (1.0 - smoothstep(10.0, 60.0, vDistance));
   float patches = (noise(vWorld * 0.11) - 0.5) * (1.0 - smoothstep(80.0, 600.0, vDistance));
-  float surfaceTone = 1.0 + grain * (specks + patches);
+  float water = step(0.5, vSurface.x);
+  float surfaceTone = 1.0 + mix(0.3, 0.12, water) * (specks + patches);
   float t = clamp(vDistance / reach, 0.0, 1.0);
   // La bruma se come el contraste del relieve antes que el color.
   float contrast = 1.0 - smoothstep(0.0, 0.25, t);
-  gl_FragColor = vec4(mix(nearColor * surfaceTone * (1.0 + vShade * contrast), farColor, t * t * 0.8), 1.0);
+  // Hierba, roca y nieve según la cota; el agua, con sus dos colores.
+  vec3 rock = vec3(0.19, 0.15, 0.11) * daylight;
+  vec3 snow = vec3(0.75, 0.79, 0.84) * daylight;
+  vec3 land = mix(nearColor, rock, smoothstep(1400.0, 3200.0, vSurface.y));
+  land = mix(land, snow, smoothstep(snowline - 300.0, snowline + 300.0, vSurface.y));
+  vec3 near = mix(land, seaNear, water) * surfaceTone * (1.0 + vShade * contrast + vSlope * (1.0 - water));
+  vec3 far = mix(mix(farColor, snow, 0.6 * smoothstep(snowline - 300.0, snowline + 300.0, vSurface.y)) * (1.0 + 0.6 * vSlope), seaFar, water);
+  gl_FragColor = vec4(mix(near, far, t * t * 0.8), 1.0);
   #include <colorspace_fragment>
 }
 `;
@@ -212,6 +235,11 @@ export class Landscape {
   private readonly ambient = new AmbientLight(0x8899bb, 1.1);
   private data: ViewData;
   private groundKey = "";
+  /** Malla lisa: caída por curvatura y posición de cada vértice sin el terreno. */
+  private smooth = new Float32Array(0);
+  private sampled = "";
+  /** Dónde estaba el personaje al muestrear el terreno (m, este y sur). */
+  private sampledAt = { x: 0, z: 0 };
   private targetsKey = "";
   private farthest = 0;
   private readonly rocks = new InstancedMesh(
@@ -253,6 +281,11 @@ export class Landscape {
         uniforms: {
           nearColor: { value: new Color() },
           farColor: { value: new Color() },
+          seaNear: { value: new Color() },
+          seaFar: { value: new Color() },
+          daylight: { value: 1 },
+          snowline: { value: 5000 },
+          shift: { value: new Vector2() },
           reach: { value: 1 },
           height: { value: 1.7 },
           grain: { value: 0 },
@@ -296,13 +329,20 @@ export class Landscape {
     (sky.zenith!.value as Color).lerpColors(new Color("#040814"), new Color("#2a63a8"), 0.08 + day * 0.92);
     (sky.horizonColor!.value as Color).lerpColors(new Color("#1b2741"), new Color("#cfe0f2"), 0.12 + day * 0.88);
     const ground = this.ground.material.uniforms;
-    // Mar o tierra según el píxel del mapa bajo el personaje; las dos son lisas.
+    // Cada vértice sabe si es tierra o agua; aquí van los colores de las dos.
     const water = isWaterAt(this.state.ObserverLat, this.state.ObserverLong);
-    const [near, far] = water ? ["#0f3a5c", "#4d7a9c"] : ["#3d5230", "#7d8f72"];
-    (ground.nearColor!.value as Color).lerpColors(new Color("#050b16"), new Color(near), 0.15 + day * 0.85);
-    (ground.farColor!.value as Color).lerpColors(new Color("#0c1426"), new Color(far), 0.15 + day * 0.85);
+    const light = 0.15 + day * 0.85;
+    for (const [uniform, dark, bright] of [
+      [ground.nearColor!, "#050b16", "#3d5230"],
+      [ground.farColor!, "#0c1426", "#7d8f72"],
+      [ground.seaNear!, "#050b16", "#0f3a5c"],
+      [ground.seaFar!, "#0c1426", "#4d7a9c"],
+    ] as const) {
+      (uniform.value as Color).lerpColors(new Color(dark), new Color(bright), light);
+    }
+    ground.daylight!.value = light;
+    ground.snowline!.value = Math.max(300, 5200 - 60 * Math.abs(this.state.ObserverLat));
     ground.reach!.value = this.data.distance;
-    ground.grain!.value = water ? 0.12 : 0.3;
 
     this.buildGround();
     this.applyRelief(water);
@@ -354,12 +394,12 @@ export class Landscape {
   private buildGround(): void {
     const { height, radius, distance } = this.data;
     // Al subir, la malla solo se rehace cada 1 % de altura.
-    const key = `${Math.round(Math.log(height) * 100)}|${radius.toFixed(0)}`;
+    const key = `${Math.round(Math.log(height) * 20)}|${radius.toFixed(0)}|${currentTerrain() ? 1 : 0}`;
     if (key === this.groundKey) return;
     this.groundKey = key;
 
     const first = height * 0.1;
-    const last = distance * 1.6 + 2000;
+    const last = Math.max(distance * 1.6 + 2000, currentTerrain() ? TERRAIN_REACH_M : 0);
     const ratio = (last / first) ** (1 / (RINGS - 1));
     const distanceList = [0, distance];
     for (let i = 0; i < RINGS; i += 1) distanceList.push(first * ratio ** i);
@@ -367,7 +407,6 @@ export class Landscape {
 
     const columns = SECTORS + 1;
     const positions = new Float32Array(distanceList.length * columns * 3);
-    const farthest = new Float32Array(distanceList.length * columns);
     const indexList: number[] = [];
     distanceList.forEach((d, i) => {
       const p = surfacePoint(d, radius);
@@ -375,7 +414,6 @@ export class Landscape {
         const a = (j / SECTORS) * Math.PI * 2;
         const v = i * columns + j;
         positions.set([p.ahead * Math.sin(a), -p.drop, -p.ahead * Math.cos(a)], v * 3);
-        farthest[v] = d;
         if (i > 0 && j > 0) {
           const before = v - columns;
           // Cara visible hacia arriba.
@@ -386,10 +424,67 @@ export class Landscape {
     this.ground.geometry.dispose();
     const geometry = new BufferGeometry();
     geometry.setAttribute("position", new BufferAttribute(positions, 3));
-    geometry.setAttribute("dist", new BufferAttribute(farthest, 1));
+    geometry.setAttribute("surface", new BufferAttribute(new Float32Array(positions.length / 3 * 2), 2));
     geometry.setIndex(indexList);
     this.ground.geometry = geometry;
+    this.smooth = positions.slice();
+    this.sampled = "";
     this.farthest = last;
+  }
+
+  /**
+   * Da a cada vértice la cota real de su latitud y longitud. Entre dos muestreos
+   * la malla se desplaza con lo andado, que es mucho más barato.
+   */
+  private sampleTerrain(water: boolean): void {
+    const terrain = currentTerrain();
+    const moved = Math.hypot(this.walked.x - this.sampledAt.x, this.walked.z - this.sampledAt.z);
+    const key = `${this.groundKey}|${terrain ? 1 : water}`;
+    if (key === this.sampled && moved < RESAMPLE_M) return;
+    this.sampled = key;
+    this.sampledAt = { ...this.walked };
+
+    const { ObserverLat: lat, ObserverLong: lng } = this.state;
+    const base = terrain ? groundAt(terrain, lat, lng).height : 0;
+    const geometry = this.ground.geometry;
+    const position = geometry.getAttribute("position") as BufferAttribute;
+    const surface = geometry.getAttribute("surface") as BufferAttribute;
+    // Se muestrea un sector de cada dos y el de en medio se interpola: la mitad
+    // de coste, y a esa separación el terreno no cambia tanto.
+    const columns = SECTORS + 1;
+    const water1 = water ? 1 : 0;
+    for (let start = 0; start < position.count; start += columns) {
+      for (let j = 0; j < columns; j += 2) {
+        const v = start + j;
+        const x = this.smooth[v * 3]!;
+        const z = this.smooth[v * 3 + 2]!;
+        if (!terrain) {
+          surface.setXY(v, water1, 0);
+          continue;
+        }
+        const p = offsetPoint(lat, lng, (Math.atan2(x, -z) * 180) / Math.PI, Math.hypot(x, z));
+        const g = groundAt(terrain, p.lat, p.lng);
+        position.setY(v, this.smooth[v * 3 + 1]! + g.height - base);
+        surface.setXY(v, g.water ? 1 : 0, g.height);
+      }
+      for (let j = 1; j < columns; j += 2) {
+        const v = start + j;
+        if (terrain) position.setY(v, (position.getY(v - 1) + position.getY(v + 1)) / 2);
+        surface.setXY(v, (surface.getX(v - 1) + surface.getX(v + 1)) / 2, (surface.getY(v - 1) + surface.getY(v + 1)) / 2);
+      }
+    }
+    position.needsUpdate = true;
+    surface.needsUpdate = true;
+    geometry.computeVertexNormals();
+  }
+
+  /** Cota bajo un punto a `x` m al este y `z` al sur, respecto al personaje. */
+  private rise(x: number, z: number): number {
+    const terrain = currentTerrain();
+    if (!terrain) return 0;
+    const { ObserverLat: lat, ObserverLong: lng } = this.state;
+    const p = offsetPoint(lat, lng, (Math.atan2(x, -z) * 180) / Math.PI, Math.hypot(x, z));
+    return groundAt(terrain, p.lat, p.lng).height - groundAt(terrain, lat, lng).height;
   }
 
   /** Cuenta lo andado y mueve con ello el relieve y las piedras. */
@@ -403,8 +498,13 @@ export class Landscape {
       this.walked.z -= north;
       this.last = { lat: e.ObserverLat, lng: e.ObserverLong };
     }
+    this.sampleTerrain(water);
+    const shift = { x: this.walked.x - this.sampledAt.x, z: this.walked.z - this.sampledAt.z };
+    // El suelo bajo los pies queda siempre a cota cero.
+    this.ground.position.set(-shift.x, -this.rise(-shift.x, -shift.z), -shift.z);
     const u = this.ground.material.uniforms;
-    (u.walked!.value as Vector2).set(this.walked.x, this.walked.z);
+    (u.walked!.value as Vector2).set(this.sampledAt.x, this.sampledAt.z);
+    (u.shift!.value as Vector2).set(shift.x, shift.z);
     u.height!.value = this.data.height;
     u.radius!.value = this.data.radius;
     // En el mar, oleaje bajo.
@@ -442,7 +542,7 @@ export class Landscape {
         const floorValue = amplitude * reliefShape(this.walked.x + x, this.walked.z + z, d).high;
         matrix.makeRotationY(random(4) * Math.PI * 2);
         matrix.scale(new Vector3(side, side * 0.7, side));
-        matrix.setPosition(x, -surfacePoint(d, radius).drop + floorValue, z);
+        matrix.setPosition(x, -surfacePoint(d, radius).drop + floorValue + this.rise(x, z), z);
         this.rocks.setMatrixAt(n, matrix);
         n += 1;
       }
