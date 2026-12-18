@@ -441,7 +441,8 @@ export class Landscape {
     const terrain = currentTerrain();
     const moved = Math.hypot(this.walked.x - this.sampledAt.x, this.walked.z - this.sampledAt.z);
     const key = `${this.groundKey}|${terrain ? terrainVersion() : water}`;
-    if (key === this.sampled && moved < RESAMPLE_M) return;
+    // Desde lo alto y deprisa no hace falta repetir el muestreo tan a menudo.
+    if (key === this.sampled && moved < Math.max(RESAMPLE_M, this.state.WalkAltitude)) return;
     this.sampled = key;
     this.sampledAt = { ...this.walked };
 

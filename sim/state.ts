@@ -63,6 +63,7 @@ export const SAVABLE = [
   "Temperature",
   "MapRelief",
   "MapStyle",
+  "ShowUtc",
   "WalkMode",
   "WalkHeading",
   "WalkPitch",
@@ -137,6 +138,8 @@ export class SimState {
   MapRelief = 15;
   /** Vista del mapa: realista o cartografía. */
   MapStyle: MapStyle = "real";
+  /** Los 24 husos sobre el mapa. */
+  ShowUtc = false;
 
   WalkMode = false;
   WalkHeading = 0;
@@ -217,7 +220,7 @@ export class SimState {
     this.LookYaw = clamp(this.LookYaw, -90, 90);
     this.LookPitch = clamp(this.LookPitch, -60, 60);
     // Se puede alejar por debajo de 1 para ver el mundo entero con aire alrededor.
-    this.Zoom = clamp(this.Zoom, this.WorldShape === "sphere" ? 0.3 : 0.55, this.WorldShape === "sphere" ? 40 : 10);
+    this.Zoom = clamp(this.Zoom, this.WorldShape === "sphere" ? 0.3 : 0.55, 100);
 
     this.WalkAltitude = clamp(this.WalkAltitude, MIN_ALTITUDE_M, MAX_ALTITUDE_M);
     this.WalkPitch = clamp(this.WalkPitch, -PITCH_LIMIT, PITCH_LIMIT);
@@ -295,6 +298,23 @@ export class SimState {
   leaveExplore(): void {
     this.WalkMode = false;
     Object.assign(this, viewAt(this.WorldShape, RADIUS_FE, this.ObserverLat, this.ObserverLong));
+    this.update();
+  }
+
+  /** Vista desde arriba con Greenwich en lo alto (en el plano, norte arriba). */
+  faceGreenwich(): void {
+    Object.assign(this, {
+      WalkMode: false,
+      CameraDirection: this.WorldShape === "rect" ? 0 : 180,
+      CameraHeight: 89.9,
+      ViewX: 0,
+      ViewZ: 0,
+      ViewTilt: 0,
+      ViewTwist: 0,
+      LookYaw: 0,
+      LookPitch: 0,
+      Zoom: 1,
+    });
     this.update();
   }
 

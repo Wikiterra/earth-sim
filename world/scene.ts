@@ -14,6 +14,7 @@ import {
   PerspectiveCamera,
   Scene,
   Raycaster,
+  type ShaderMaterial,
   Vector2,
   Vector3,
   WebGLRenderer,
@@ -26,6 +27,7 @@ import {
   loadMap,
   currentTerrain,
   loadDetail,
+  loadFine,
   loadRelief,
   paintStyle,
   placeLuminary,
@@ -38,16 +40,18 @@ import {
 } from "./sky";
 import { northDirection, orbitPose, panFlat } from "../core/camera";
 import { offsetPoint } from "../core/local-terrain";
+import { wrapLng } from "../core/world-geometry";
+import { DetailPatch } from "./detail-patch";
+import { UtcDial } from "./utc-dial";
 import { Landscape } from "./landscape";
 import { ChartLayers } from "./chart-layers";
 import { DiagramLayers } from "./diagram-layers";
 import {
   MAX_ALTITUDE_M,
   MIN_ALTITUDE_M,
-  RUN_MPS,
+  walkSpeed,
   WALK_FOV,
   WALK_FOV_MIN,
-  WALK_MPS,
   step,
   climbSpeed,
 } from "../core/walker";
@@ -56,6 +60,8 @@ import { toRadians, UNITS_PER_KM, orbitalView, effectiveZoom } from "./space";
 import { buildGeometry, createMaterial, createRim } from "./surface";
 
 /** Grados girados al arrastrar el ancho completo de la ventana (web: MouseViewRotationIncrement). */
+/** Por debajo de estos km por píxel el mapa general ya se ve borroso. */
+const DETAIL_KM_PER_PIXEL = 5;
 /** A pie: hasta dónde se anda con un clic, hasta dónde se salta y cuánto dura el paseo. */
 const MAX_STROLL_M = 60;
 const MAX_JUMP_M = 20_000;
@@ -80,6 +86,10 @@ export class OrbitalScene {
   private readonly state: SimState;
   private readonly surfaceGroup = new Group();
   private readonly skyGroup = new Group();
+  private readonly detail: DetailPatch;
+  private readonly utc = new UtcDial(RADIUS_FE);
+  /** Paso a pie ya suavizado, como fracción del pedido. */
+  private readonly pace = { forward: 0, strafe: 0 };
 
   private mesh: Mesh | null = null;
   private currentShape: Shape | null = null;
@@ -99,6 +109,8 @@ export class OrbitalScene {
   private readonly diagramLayers = new DiagramLayers();
   private readonly chartLayers = new ChartLayers();
   private readonly labelList = new CSS2DRenderer();
+  /** Atribución de la elevación detallada, cuando se está usando. */
+  private readonly credit = document.createElement("a");
   private readonly horizon = document.createElement("canvas");
   private readonly binocularMask = createBinocularMask();
   private map: Texture | null = null;
@@ -142,6 +154,13 @@ export class OrbitalScene {
     this.labelList.domElement.style.zIndex = "2";
     this.labelList.domElement.className = "chart-labels";
     container.append(this.labelList.domElement);
+    this.credit.className = "credit";
+    this.credit.href = "https://github.com/tilezen/joerd/blob/master/docs/attribution.md";
+    this.credit.target = "_blank";
+    this.credit.rel = "noreferrer";
+    this.credit.textContent = "Terrain Tiles · Mapzen / AWS";
+    this.credit.hidden = true;
+    container.append(this.credit);
 
     // Horizonte geométrico y refractado de la vista a pie, encima del WebGL.
     this.horizon.className = "horizon";
@@ -156,7 +175,12 @@ export class OrbitalScene {
 
     this.camera = new PerspectiveCamera(45, 1, 0.5, 2000);
     this.scene.background = new Color("#05070d");
-    this.scene.add(this.surfaceGroup, this.skyGroup, this.diagramLayers.group, this.chartLayers.group);
+    this.detail = new DetailPatch(
+      RADIUS_FE,
+      () => (this.mesh?.material as ShaderMaterial | undefined) ?? null,
+      () => this.refresh(),
+    );
+    this.scene.add(this.surfaceGroup, this.skyGroup, this.diagramLayers.group, this.chartLayers.group, this.detail.group, this.utc.group);
     this.skyGroup.add(this.sunDirection, this.moonValue);
 
     void loadMap()
@@ -194,7 +218,8 @@ export class OrbitalScene {
 
   private relief() {
     const terrain = currentTerrain();
-    const scale = this.state.MapRelief;
+    // Con parche de detalle el resto va liso: dos exageraciones no casan.
+    const scale = this.detail.active ? 0 : this.state.MapRelief;
     return terrain && scale > 0 ? { terrain, scale } : undefined;
   }
 
@@ -275,7 +300,11 @@ export class OrbitalScene {
   refresh(): void {
     const e = this.state;
     this.restyle();
+    this.utc.show(e.ShowUtc && !e.WalkMode, e.WorldShape);
     if (e.WalkMode) {
+      void loadFine(e.ObserverLat, e.ObserverLong).then((added) => {
+        if (added) this.refresh();
+      });
       void loadDetail(e.ObserverLat, e.ObserverLong).then((added) => {
         if (added) this.refresh();
       });
@@ -365,6 +394,7 @@ export class OrbitalScene {
     }
 
     this.placeCamera();
+    this.updateDetail();
   }
 
   private placeCamera(): void {
@@ -376,12 +406,14 @@ export class OrbitalScene {
     this.camera.fov = view.fov;
 
     // Modelo z-arriba a three Y-arriba: (x, y, z) → (x, z, −y).
+    // En los mapas planos el zoom se quedaría parado en el radio: se acorta la distancia.
+    const nearer = e.WorldShape !== "sphere" && this.smoothZoom > 8 ? 8 / this.smoothZoom : 1;
     const pose = orbitPose({
       shape: e.WorldShape,
       radius: RADIUS_FE,
       direction: e.CameraDirection,
       height: e.CameraHeight,
-      distance: distance * view.scale,
+      distance: distance * view.scale * nearer,
       viewX: e.ViewX,
       viewZ: e.ViewZ,
       tilt: e.ViewTilt,
@@ -398,6 +430,39 @@ export class OrbitalScene {
     /** Km del mundo que caben en un píxel, a la distancia de lo mirado. */
     const gap = Math.hypot(pose.eye[0] - pose.target[0], pose.eye[1] - pose.target[1], pose.eye[2] - pose.target[2]);
     this.kmPerPixel = (2 * gap * Math.tan(toRadians(view.fov) / 2)) / high;
+    // Muy cerca, el plano de recorte tiene que acercarse también.
+    this.camera.near = Math.min(0.5, gap * UNITS_PER_KM * 0.15);
+    this.camera.updateProjectionMatrix();
+  }
+
+  /** Pide o retira el parche de detalle según lo cerca que se esté. */
+  private updateDetail(): void {
+    const e = this.state;
+    // El globo del modelo mide π veces la Tierra: las teselas van en km reales.
+    const km = e.WorldShape === "sphere" ? this.kmPerPixel / Math.PI : this.kmPerPixel;
+    if (e.WalkMode || !currentTerrain() || km > DETAIL_KM_PER_PIXEL) {
+      this.detail.clear();
+    } else {
+      // El punto del centro de la pantalla, según la forma.
+      let lat = e.CameraHeight;
+      let lng = e.CameraDirection;
+      if (e.WorldShape === "rect") {
+        lat = (e.ViewX * -180) / RADIUS_FE;
+        lng = (-e.ViewZ * 180) / RADIUS_FE;
+      } else if (e.WorldShape === "disc") {
+        lat = 90 - (Math.hypot(e.ViewX, e.ViewZ) * 180) / RADIUS_FE;
+        lng = Math.atan2(-e.ViewZ, e.ViewX) / toRadians(1);
+      }
+      const { clientWidth, clientHeight } = this.renderer.domElement;
+      // El parche (5 teselas, 1280 px) tiene que llenar la ventana: en las
+      // pantallas grandes se pide un punto más basto.
+      const cover = km * Math.SQRT2 * Math.max(1, Math.max(clientWidth, clientHeight) / (5 * 256));
+      this.detail.request({ lat, lng: wrapLng(lng), km: cover, shape: e.WorldShape, style: e.MapStyle, relief: e.MapRelief });
+    }
+    // De cerca, domos y halos estorban: la cámara queda dentro de ellos.
+    const close = this.detail.active;
+    for (const group of [this.skyGroup, this.diagramLayers.group, this.chartLayers.group]) group.visible = !close;
+    this.credit.hidden = !(close || e.WalkMode);
   }
 
   /** Desplaza el mapa (o gira el globo) para que siga al puntero `dx`, `dy` píxeles. */
@@ -731,6 +796,7 @@ export class OrbitalScene {
       this.landscape.drawLines(this.horizon, width, high, Math.min(window.devicePixelRatio, 2));
     } else {
       this.renderer.render(this.scene, this.camera);
+      this.utc.face(this.camera.position);
       this.labelList.render(this.scene, this.camera);
       this.chartLayers.updateCamera(this.camera, this.renderer.domElement.clientHeight || 1);
     }
@@ -751,16 +817,29 @@ export class OrbitalScene {
   private moveWalker(dt: number): void {
     if (dt <= 0) return;
     const t = this.pressedKeys;
-    const forward = (t.has("KeyW") || t.has("ArrowUp") ? 1 : 0) - (t.has("KeyS") || t.has("ArrowDown") ? 1 : 0) + this.thrust.forward;
-    const strafe = (t.has("KeyD") || t.has("ArrowRight") ? 1 : 0) - (t.has("KeyA") || t.has("ArrowLeft") ? 1 : 0) + this.thrust.strafe;
-    const climb = (t.has("KeyE") ? 1 : 0) - (t.has("KeyQ") ? 1 : 0);
-    const fast = t.has("ShiftLeft") || t.has("ShiftRight");
+    const axis = (plus: string[], minus: string[]) => (plus.some((k) => t.has(k)) ? 1 : 0) - (minus.some((k) => t.has(k)) ? 1 : 0);
+    const turbo = t.has("ShiftLeft") || t.has("ShiftRight");
+    const climb = axis(["KeyE"], ["KeyQ"]);
+    // Las flechas laterales giran, como en los mapas de calle; A y D van de lado.
+    const turn = axis(["ArrowRight"], ["ArrowLeft"]) * (turbo ? 150 : 80);
+    const goal = {
+      forward: axis(["KeyW", "ArrowUp"], ["KeyS", "ArrowDown"]) + this.thrust.forward,
+      strafe: axis(["KeyD"], ["KeyA"]) + this.thrust.strafe,
+    };
+    // Arranca y frena en un instante, sin tirones.
+    const blend = Math.min(1, dt * 8);
+    for (const side of ["forward", "strafe"] as const) {
+      this.pace[side] += (goal[side] - this.pace[side]) * blend;
+      if (Math.abs(this.pace[side]) < 0.02 && goal[side] === 0) this.pace[side] = 0;
+    }
+    const { forward, strafe } = this.pace;
 
     if (climb !== 0) {
       const height = this.state.WalkAltitude;
-      this.state.WalkAltitude = Math.min(Math.max(height + climb * climbSpeed(height) * dt, MIN_ALTITUDE_M), MAX_ALTITUDE_M);
+      const rate = climbSpeed(height) * (turbo ? 3 : 1);
+      this.state.WalkAltitude = Math.min(Math.max(height + climb * rate * dt, MIN_ALTITUDE_M), MAX_ALTITUDE_M);
     }
-    if (forward === 0 && strafe === 0) {
+    if (forward === 0 && strafe === 0 && turn === 0) {
       if (climb !== 0) this.state.update();
       return;
     }
@@ -771,9 +850,10 @@ export class OrbitalScene {
       heading: this.state.WalkHeading,
       pitch: this.state.WalkPitch,
     };
-    const next = step(current, forward, strafe, 0, 0, dt, fast ? RUN_MPS : WALK_MPS);
+    const next = step(current, forward, strafe, turn, 0, dt, walkSpeed(this.state.WalkAltitude, turbo));
     this.state.ObserverLat = next.lat;
     this.state.ObserverLong = next.lng;
+    this.state.WalkHeading = next.heading;
     this.state.update();
   }
 

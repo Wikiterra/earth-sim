@@ -240,7 +240,8 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
     const b = dockButton(shapeIcon(forma), `shape_${forma}`, `shape_${forma}`, bindLabel);
     b.addEventListener("click", () => {
       state.WorldShape = forma;
-      state.update();
+      if (state.ShowUtc) state.faceGreenwich();
+      else state.update();
       shapeMenu.close();
     });
     shapeMenu.panel.append(b);

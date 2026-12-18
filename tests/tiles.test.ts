@@ -1,0 +1,49 @@
+import { describe, expect, it } from "vitest";
+import { terrarium, tileBlock, tileLat, tileLng, tileX, tileY, zoomFor } from "../core/tiles";
+import { paintPatch } from "../core/map-paint";
+import { walkSpeed } from "../core/walker";
+
+describe("teselas", () => {
+  it("ida y vuelta, con Tenerife en su sitio", () => {
+    const [x, y] = [tileX(-16.6, 11), tileY(28.3, 11)];
+    expect([Math.floor(x), Math.floor(y)]).toEqual([929, 856]);
+    expect(tileLng(x, 11)).toBeCloseTo(-16.6, 9);
+    expect(tileLat(y, 11)).toBeCloseTo(28.3, 9);
+  });
+
+  it("elige zoom por el tamaño del píxel y no se sale del mundo", () => {
+    expect(zoomFor(0.07, 28)).toBe(11);
+    expect(zoomFor(1000, 0)).toBe(3);
+    expect(tileBlock(0, 179.9, 5, 5)).toEqual({ x: 27, y: 14, z: 5, side: 5 });
+  });
+
+  it("decodifica la elevación", () => {
+    expect(terrarium(128, 0, 0)).toBe(0);
+    expect(terrarium(142, 126, 0)).toBe(3710);
+  });
+});
+
+describe("parche de cerca", () => {
+  const paint = (tint: number[]) =>
+    paintPatch({
+      metresPerPixel: Float32Array.of(100),
+      elevation: Float32Array.of(500),
+      tint: Uint8ClampedArray.from(tint),
+      width: 1,
+      height: 1,
+      style: "real",
+    });
+
+  it("no se deja teñir por un píxel de mar mezclado en una isla", () => {
+    expect(paint([175, 205, 210, 255])).toEqual(paint([100, 160, 200, 255]));
+    expect(paint([200, 180, 120, 255])).not.toEqual(paint([100, 160, 200, 255]));
+  });
+});
+
+describe("velocidad a pie", () => {
+  it("crece con la altura y con el turbo", () => {
+    expect(walkSpeed(1.7, false)).toBe(4);
+    expect(walkSpeed(1000, false)).toBeGreaterThan(400);
+    expect(walkSpeed(1.7, true)).toBe(24);
+  });
+});

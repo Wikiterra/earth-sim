@@ -77,6 +77,11 @@ El relieve del mapa en volumen se ajusta en «Parámetros» → «Relieve del ma
 La miniatura de abajo a la izquierda cambia entre la vista realista y la
 cartografía.
 
+Al acercarse al mapa (y a pie) se baja elevación detallada de
+[Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen en AWS;
+[atribución](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)); sin red se
+queda con los datos del repo.
+
 El estado (fecha, lugar, forma, capas) queda escrito en la URL: copiarla comparte la vista.
 
 ## Controles

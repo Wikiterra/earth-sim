@@ -101,3 +101,10 @@ Una corrida de 3 s, 1280×760: **1.145 KB** codificados, FCP 1.124 ms, 59,9 fps
 y heap **23 MB** (antes 7: es la malla del relieve). Rehacer la malla al cambiar
 de forma o exageración cuesta 35-70 ms. A pie los mosaicos suman unos 5 KB cada
 uno; corriendo, 59 fps con algún fotograma de 50-67 ms.
+
+## 18 dic: detalle por teselas, husos y paseo
+
+`dist` local, 1280×760, 2 corridas: 1402 KB (13 peticiones), primer canvas 860 ms,
+59,9 fps, heap 11,0 MB (el objetivo era ≤ 10 MB). La vista inicial no pide teselas:
+la elevación detallada solo se baja al acercarse o a pie, y no entra en esa cifra.
+Andando: 59,5 fps.

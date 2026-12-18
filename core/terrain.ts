@@ -10,6 +10,8 @@ export interface Terrain {
   /** Metros sobre el nivel del mar; negativo en el agua. */
   elevationAt(lat: number, lng: number): number;
   isLand(lat: number, lng: number): boolean;
+  /** Una fuente más fina donde la haya; devuelve `undefined` fuera de ella. */
+  setFine(source: ((lat: number, lng: number) => number | undefined) | null): void;
   /** Suma un mosaico de detalle, ya descomprimido. */
   addTile(name: string, bytes: Uint8Array): void;
 }
@@ -83,7 +85,11 @@ export function parseTerrain(bytes: Uint8Array): Terrain {
 
   const coarse = (lat: number, lng: number) => sample(lat, lng, width, height, (x, y) => metres[codes[y * width + x]! + 128]!);
 
+  let fine: ((lat: number, lng: number) => number | undefined) | null = null;
+
   const elevationAt = (lat: number, lng: number): number => {
+    const near = fine?.(lat, lng);
+    if (near !== undefined) return near;
     if (tiles.size === 0) return coarse(lat, lng);
     let found = false;
     const value = sample(lat, lng, DETAIL_WIDTH, detailHeight, (x, y) => {
@@ -101,6 +107,9 @@ export function parseTerrain(bytes: Uint8Array): Terrain {
     height,
     elevationAt,
     isLand: (lat, lng) => elevationAt(lat, lng) > 0,
+    setFine: (source) => {
+      fine = source;
+    },
     addTile: (name, tileBytes) => {
       const [tx = 0, ty = 0] = name.split("_").map(Number);
       tiles.set(ty * tilesAcross + tx, decode(tileBytes).codes);

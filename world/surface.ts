@@ -19,6 +19,7 @@ import {
   RepeatWrapping,
   ShaderMaterial,
   Vector3,
+  Vector4,
 } from "three";
 import { GRID_LAT, GRID_LNG, latLngToScene, raisePoint, type Shape } from "../core/world-geometry";
 import { aThree } from "./space";
@@ -30,9 +31,12 @@ export const NIGHT_ALBEDO = 0.07;
 export const MOON_ALBEDO = 0.1;
 
 const VERTEX = /* glsl */ `
+attribute vec2 geoUv;
 varying vec2 vUv;
+varying vec2 vGeo;
 void main() {
   vUv = uv;
+  vGeo = geoUv;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }
 `;
@@ -42,6 +46,8 @@ void main() {
 // se ve es la atmósfera. `terminator` da esa banda y el halo la redondea.
 const FRAGMENT = /* glsl */ `
 varying vec2 vUv;
+varying vec2 vGeo;
+uniform vec4 hole;
 uniform sampler2D map;
 uniform vec3 sunDir;
 uniform vec3 moonDir;
@@ -56,12 +62,14 @@ const float TAU = 6.28318530718;
 const float PI = 3.141592653589793;
 
 void main() {
+  // Donde hay un parche de detalle, el mapa general no se dibuja.
+  if (vGeo.x > hole.x && vGeo.y > hole.y && vGeo.x < hole.z && vGeo.y < hole.w) discard;
   vec3 color = texture2D(map, vUv).rgb;
   float day = sunOn;
   float moon = 0.0;
   if (showShadow > 0.5 && sunOn > 0.5) {
-    float lng = (vUv.x - 0.5) * TAU;
-    float lat = (0.5 - vUv.y) * PI;
+    float lng = (vGeo.x - 0.5) * TAU;
+    float lat = (0.5 - vGeo.y) * PI;
     vec3 n = normalize(vec3(cos(lat) * cos(lng), cos(lat) * sin(lng), sin(lat)));
     day = smoothstep(-terminator, terminator, dot(n, sunDir));
     moon = moonLit * max(dot(n, moonDir), 0.0) * (1.0 - day);
@@ -125,6 +133,7 @@ export function buildGeometry(forma: Shape, radius: number, relief?: Relief): Bu
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
   geometry.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+  geometry.setAttribute("geoUv", new Float32BufferAttribute(uvs, 2));
   geometry.setIndex(indexList);
   geometry.computeBoundingSphere();
   return geometry;
@@ -139,6 +148,7 @@ export function createMaterial(map: Texture | null): ShaderMaterial {
   return new ShaderMaterial({
     uniforms: {
       map: { value: map },
+      hole: { value: new Vector4(2, 2, -1, -1) },
       sunDir: { value: new Vector3(1, 0, 0) },
       moonDir: { value: new Vector3(-1, 0, 0) },
       moonLit: { value: 0 },

@@ -109,3 +109,56 @@ export function paintCarto(terrain: Terrain, width: number): Uint8ClampedArray<A
   }
   return pixels;
 }
+
+export interface PatchInput {
+  /** Metros por píxel, fila a fila: en Mercator cambia con la latitud. */
+  metresPerPixel: Float32Array;
+  elevation: Float32Array;
+  /** Color regional (RGBA) del mapa del mundo, del mismo tamaño. */
+  tint: Uint8ClampedArray;
+  width: number;
+  height: number;
+  style: MapStyle;
+}
+
+/** Un trozo de mapa de cerca: color por altura y región, y sombra de ladera. */
+export function paintPatch({ metresPerPixel, elevation, tint, width, height, style }: PatchInput): Uint8ClampedArray<ArrayBuffer> {
+  const pixels = new Uint8ClampedArray(width * height * 4);
+  const at = (x: number, y: number) =>
+    Math.max(elevation[Math.min(Math.max(y, 0), height - 1) * width + Math.min(Math.max(x, 0), width - 1)]!, 0);
+  for (let y = 0; y < height; y += 1) {
+    const step = metresPerPixel[y]! * 2;
+    for (let x = 0; x < width; x += 1) {
+      const i = y * width + x;
+      const metres = elevation[i]!;
+      let color: Rgb;
+      if (metres <= 0) {
+        color = style === "carto" ? CARTO_SEA : ramp(SEA, -metres);
+      } else {
+        // Luz desde el noroeste; las pendientes se exageran para que se lean.
+        const slope = (at(x + 1, y) - at(x - 1, y) + at(x, y + 1) - at(x, y - 1)) / step;
+        const shade = Math.min(Math.max(1 + slope * (style === "carto" ? 0.5 : 1.1), 0.55), 1.4);
+        let base: Rgb = CARTO_LAND;
+        if (style === "real") {
+          const byHeight = ramp(LAND, metres);
+          const [r, g, b] = [tint[i * 4]!, tint[i * 4 + 1]!, tint[i * 4 + 2]!];
+          // Una isla o una orilla ocupan pocos píxeles del mapa del mundo y salen
+          // mezcladas con el mar: solo vale el color claramente de tierra, o el hielo.
+          const ice = Math.min(r, g, b) > 215;
+          const weight = ice ? 0.5 : Math.min(Math.max((g - b - 4) / 24, 0), 1) / 2;
+          base = [
+            byHeight[0] + (r - byHeight[0]) * weight,
+            byHeight[1] + (g - byHeight[1]) * weight,
+            byHeight[2] + (b - byHeight[2]) * weight,
+          ];
+        }
+        color = [base[0] * shade, base[1] * shade, base[2] * shade];
+      }
+      pixels[i * 4] = color[0];
+      pixels[i * 4 + 1] = color[1];
+      pixels[i * 4 + 2] = color[2];
+      pixels[i * 4 + 3] = 255;
+    }
+  }
+  return pixels;
+}

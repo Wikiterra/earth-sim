@@ -26,6 +26,8 @@ import {
 } from "three";
 import { TorusGeometry, RingGeometry, MeshBasicMaterial } from "three";
 import { paintCarto, paintMap, type MapStyle } from "../core/map-paint";
+import { TILE_PX, tileBlock, tileX, tileY } from "../core/tiles";
+import { fetchBlock } from "./elevation-tiles";
 import { fetchPacked, loadTerrain, tilesAround, type Terrain } from "../core/terrain";
 import { latLngToScene, type Shape } from "../core/world-geometry";
 import { aThree, UNITS_PER_KM } from "./space";
@@ -98,6 +100,42 @@ export async function loadDetail(lat: number, lng: number): Promise<boolean> {
       }),
   );
   if (!loaded.includes(true)) return false;
+  detailVersion += 1;
+  return true;
+}
+
+const FINE_ZOOM = 10;
+const FINE_SIDE = 5;
+let fineKey = "";
+
+/** A pie: elevación de unos 130 m por píxel en un cuadro de unos 170 km. */
+export async function loadFine(lat: number, lng: number): Promise<boolean> {
+  const target = terrain;
+  if (!target) return false;
+  // Se vuelve a pedir al cambiar la tesela central.
+  const block = tileBlock(lat, lng, FINE_ZOOM, FINE_SIDE);
+  const key = `${block.x}/${block.y}`;
+  if (key === fineKey) return false;
+  fineKey = key;
+  let grid: Float32Array;
+  try {
+    grid = await fetchBlock(block);
+  } catch {
+    fineKey = "";
+    return false;
+  }
+  if (key !== fineKey) return false;
+  const size = block.side * TILE_PX;
+  target.setFine((la, lo) => {
+    const x = (tileX(lo, FINE_ZOOM) - block.x) * TILE_PX - 0.5;
+    const y = (tileY(la, FINE_ZOOM) - block.y) * TILE_PX - 0.5;
+    if (x < 0 || y < 0 || x >= size - 1 || y >= size - 1) return undefined;
+    const [x0, y0] = [Math.floor(x), Math.floor(y)];
+    const at = (cx: number, cy: number) => grid[cy * size + cx]!;
+    const top = at(x0, y0) + (at(x0 + 1, y0) - at(x0, y0)) * (x - x0);
+    const bottom = at(x0, y0 + 1) + (at(x0 + 1, y0 + 1) - at(x0, y0 + 1)) * (x - x0);
+    return top + (bottom - top) * (y - y0);
+  });
   detailVersion += 1;
   return true;
 }
