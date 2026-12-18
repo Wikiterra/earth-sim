@@ -1,7 +1,7 @@
 /* Interfaz con la disposición de Godot: barra arriba (marca + demos al centro,
    controles a la derecha), lectura centrada y pie por grupos con rúbrica.
    Los colores son variables que publica tokens.ts; el contraste se comprueba en
-   tests/contraste.test.ts. */
+   tests/contrast.test.ts. */
 
 * {
   box-sizing: border-box;
@@ -12,13 +12,13 @@ body {
   margin: 0;
   height: 100%;
   overflow: hidden;
-  background: var(--fondo);
-  color: var(--texto);
+  background: var(--background);
+  color: var(--text);
   font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
-#lienzo {
+#canvas-host {
   position: fixed;
   inset: 0;
   /* Contexto propio: lo que va dentro del lienzo nunca tapa el HUD. */
@@ -26,7 +26,7 @@ body {
 }
 
 /* Viñeta: cierra los bordes de la escena sin posproceso (y sin coste de GPU). */
-#lienzo::after {
+#canvas-host::after {
   content: "";
   position: fixed;
   inset: 0;
@@ -49,55 +49,55 @@ body {
 
 /* --- barra superior --- */
 
-.barra {
+.topbar {
   display: flex;
   align-items: center;
-  gap: var(--espacio-3);
-  padding: var(--espacio-2) var(--espacio-4);
-  background: color-mix(in srgb, var(--superficie) 90%, transparent);
-  border-bottom: 1px solid var(--borde);
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  border-bottom: 1px solid var(--border);
   backdrop-filter: blur(12px);
 }
 
-.barra-lado {
+.topbar-side {
   flex: 0 1 auto;
   min-width: 0;
 }
 
-.barra-lado:first-child {
+.topbar-side:first-child {
   display: none;
 }
 
-.barra-lado.derecha {
+.topbar-side.right {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--espacio-3);
+  gap: var(--space-3);
   flex: 0 0 auto;
   margin-left: auto;
 }
 
-.barra-centro {
+.topbar-center {
   display: flex;
   align-items: center;
-  gap: var(--espacio-3);
+  gap: var(--space-3);
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
 }
 
-.marca {
+.brand {
   font-size: 1rem;
   font-weight: 650;
   letter-spacing: -0.01em;
-  color: var(--marca);
+  color: var(--brand);
   white-space: nowrap;
 }
 
-.separador {
+.divider {
   width: 1px;
   height: 20px;
-  background: var(--borde);
+  background: var(--border);
 }
 
 .demos {
@@ -120,24 +120,24 @@ body {
   background: transparent;
   border-radius: 999px;
   min-height: 32px;
-  padding: 0 var(--espacio-3);
-  color: var(--texto-suave);
+  padding: 0 var(--space-3);
+  color: var(--text-muted);
   font-size: 0.875rem;
   white-space: nowrap;
 }
 
 .demos button:hover {
-  background: var(--superficie-alta);
-  color: var(--texto);
+  background: var(--surface-high);
+  color: var(--text);
 }
 
 .demos button[aria-pressed="true"] {
-  background: var(--marca-suave);
-  color: var(--texto);
+  background: var(--brand-soft);
+  color: var(--text);
   font-weight: 600;
 }
 
-.demos button.atenuada:not([aria-pressed="true"]) {
+.demos button.dimmed:not([aria-pressed="true"]) {
   opacity: 0.55;
 }
 
@@ -146,11 +146,11 @@ body {
 button {
   white-space: nowrap;
   min-height: 36px;
-  padding: 0 var(--espacio-3);
-  border: 1px solid var(--borde);
-  border-radius: var(--radio);
-  background: var(--superficie);
-  color: var(--texto);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
   font: inherit;
   font-size: 0.875rem;
   cursor: pointer;
@@ -158,46 +158,46 @@ button {
 }
 
 button:hover {
-  background: var(--superficie-alta);
+  background: var(--surface-high);
 }
 
 button:focus-visible,
 input:focus-visible {
-  outline: 2px solid var(--marca);
+  outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
 
-button.principal {
-  background: var(--marca);
-  border-color: var(--marca);
-  color: var(--marca-texto);
+button.primary {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--brand-text);
   font-weight: 600;
 }
 
-button.principal:hover {
+button.primary:hover {
   filter: brightness(1.06);
 }
 
-.grupo {
+.group {
   display: flex;
-  gap: var(--espacio-1);
+  gap: var(--space-1);
 }
 
 /* --- reloj --- */
 
-.reloj {
+.clock {
   display: flex;
   align-items: center;
 }
 
-.reloj-texto,
-.reloj input {
+.clock-text,
+.clock input {
   min-height: 36px;
-  padding: 0 var(--espacio-3);
-  border: 1px solid var(--borde);
-  border-radius: var(--radio);
-  background: var(--superficie);
-  color: var(--texto);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
   font: inherit;
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
@@ -208,178 +208,178 @@ button.principal:hover {
 
 /* Lectura en tarjeta arriba a la derecha, como la ficha de Godot: no tapa el
    centro de la escena. */
-.lectura {
+.readout {
   position: absolute;
   top: 64px;
-  right: var(--espacio-4);
+  right: var(--space-4);
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: var(--espacio-2) var(--espacio-3);
-  border-radius: var(--radio);
-  background: color-mix(in srgb, var(--superficie) 86%, transparent);
-  border: 1px solid var(--borde);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+  border: 1px solid var(--border);
   font-size: 0.8125rem;
   line-height: 1.45;
-  color: var(--texto-suave);
+  color: var(--text-muted);
   backdrop-filter: blur(10px);
   max-width: 260px;
 }
 
-.lectura b {
-  color: var(--texto);
+.readout b {
+  color: var(--text);
   font-weight: 600;
 }
 
 /* --- pie --- */
 
 /* Los huecos del pie dejan pasar el arrastre a la escena. */
-#hud > .pie {
+#hud > .footer {
   pointer-events: none;
 }
 
-.pie > * {
+.footer > * {
   pointer-events: auto;
 }
 
-.pie {
+.footer {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-2);
-  padding: var(--espacio-2) var(--espacio-4) var(--espacio-3);
-  background: linear-gradient(to top, color-mix(in srgb, var(--fondo) 94%, transparent), transparent);
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4) var(--space-3);
+  background: linear-gradient(to top, color-mix(in srgb, var(--background) 94%, transparent), transparent);
 }
 
-.valor-zoom {
+.zoom-value {
   align-self: center;
   min-width: 44px;
   text-align: center;
   font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
-  color: var(--texto-suave);
+  color: var(--text-muted);
 }
 
 /* Barra de tiempo: controles arriba y, debajo, el deslizador con sus tramos. */
-.linea-tiempo {
+.timeline {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px var(--espacio-2);
-  padding: 4px var(--espacio-2);
-  border: 1px solid var(--borde);
+  gap: 2px var(--space-2);
+  padding: 4px var(--space-2);
+  border: 1px solid var(--border);
   border-radius: 22px;
-  background: color-mix(in srgb, var(--superficie) 88%, transparent);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
   backdrop-filter: blur(10px);
 }
 
-.tiempo-controles,
-.tiempo-deslizador {
+.time-controls,
+.time-slider {
   display: flex;
   align-items: center;
-  gap: var(--espacio-2);
+  gap: var(--space-2);
 }
 
-.tiempo-deslizador {
+.time-slider {
   flex: 1 1 420px;
   min-width: 0;
 }
 
-.linea-tiempo button,
-.linea-tiempo select {
+.timeline button,
+.timeline select {
   min-height: 28px;
-  padding: 0 var(--espacio-2);
+  padding: 0 var(--space-2);
   border: 0;
   border-radius: 999px;
   background: transparent;
   font-size: 0.8125rem;
-  color: var(--texto-suave);
+  color: var(--text-muted);
 }
 
-.linea-tiempo select {
-  background: var(--superficie);
+.timeline select {
+  background: var(--surface);
   font-family: inherit;
   cursor: pointer;
 }
 
-.linea-tiempo button:hover {
-  background: var(--superficie-alta);
+.timeline button:hover {
+  background: var(--surface-high);
 }
 
-.linea-tiempo button[aria-pressed="true"] {
-  background: var(--marca-suave);
-  color: var(--texto);
+.timeline button[aria-pressed="true"] {
+  background: var(--brand-soft);
+  color: var(--text);
   font-weight: 600;
 }
 
-.linea-tiempo .paso {
+.timeline .step {
   min-width: 28px;
   font-size: 1.125rem;
 }
 
-.pista-tiempo {
+.time-track {
   flex: 1 1 auto;
   min-width: 60px;
 }
 
-.linea-dia {
+.day-line {
   display: block;
   width: 100%;
   margin: 0;
-  accent-color: var(--marca);
+  accent-color: var(--brand);
 }
 
 /* La regla comparte recorrido con el pomo: se mete medio pomo por cada lado. */
-.regla {
+.ruler {
   position: relative;
   height: 18px;
   margin: 0 8px;
 }
 
-.marca-tiempo {
+.time-tick {
   position: absolute;
   top: 0;
   width: 1px;
   height: 4px;
-  background: var(--borde);
+  background: var(--border);
 }
 
-.marca-tiempo.mayor {
+.time-tick.major {
   height: 7px;
-  background: var(--texto-suave);
+  background: var(--text-muted);
 }
 
-.marca-tiempo.solo-rotulo {
+.time-tick.caption-only {
   background: transparent;
 }
 
-.marca-tiempo > span {
+.time-tick > span {
   position: absolute;
   top: 6px;
   transform: translateX(-50%);
   font-size: 0.625rem;
   line-height: 1.2;
   white-space: nowrap;
-  color: var(--texto-suave);
+  color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
 
-.hora-dia {
+.time-of-day {
   min-width: 44px;
   font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
   text-align: right;
-  color: var(--texto-suave);
+  color: var(--text-muted);
 }
 
 /* --- dock: una sola barra flotante, centrada --- */
 
-.rotulo {
+.caption {
   margin: 0;
   font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--texto-suave);
+  color: var(--text-muted);
 }
 
 .dock {
@@ -389,13 +389,13 @@ button.principal:hover {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--espacio-1);
+  gap: var(--space-1);
   align-self: center;
   max-width: 100%;
   padding: 4px;
-  border: 1px solid var(--borde);
+  border: 1px solid var(--border);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--superficie) 92%, transparent);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
   backdrop-filter: blur(12px);
   box-shadow: 0 8px 24px rgb(0 0 0 / 30%);
 }
@@ -414,19 +414,19 @@ button.principal:hover {
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: var(--texto-suave);
+  color: var(--text-muted);
   font-size: 0.875rem;
 }
 
 .dock button:hover {
-  background: var(--superficie-alta);
-  color: var(--texto);
+  background: var(--surface-high);
+  color: var(--text);
 }
 
 .dock button[aria-pressed="true"],
 .dock .menu > button[aria-expanded="true"] {
-  background: var(--marca-suave);
-  color: var(--texto);
+  background: var(--brand-soft);
+  color: var(--text);
   font-weight: 600;
 }
 
@@ -435,37 +435,37 @@ button.principal:hover {
   line-height: 1;
 }
 
-.segmentado {
+.segmented {
   display: flex;
   padding: 2px;
-  border: 1px solid var(--borde);
+  border: 1px solid var(--border);
   border-radius: 999px;
 }
 
-.segmentado button {
+.segmented button {
   min-height: 34px;
 }
 
 /* Fuera del dock: opciones de menús, paneles y barra de tiempo. */
-.menu-panel .segmentado,
-.pestanas,
-.vistas {
+.menu-panel .segmented,
+.tabs,
+.views {
   gap: 2px;
 }
 
-.menu-panel .segmentado button,
-.pestanas button {
+.menu-panel .segmented button,
+.tabs button {
   flex: 1 1 auto;
   border: 0;
   border-radius: 999px;
   background: transparent;
 }
 
-.pestanas button[aria-pressed="true"],
-.capas-carta button[aria-pressed="true"],
-.dock .menu-panel .segmentado button[aria-pressed="true"] {
-  background: var(--marca-suave);
-  color: var(--texto);
+.tabs button[aria-pressed="true"],
+.chart-layers button[aria-pressed="true"],
+.dock .menu-panel .segmented button[aria-pressed="true"] {
+  background: var(--brand-soft);
+  color: var(--text);
   font-weight: 600;
 }
 
@@ -479,14 +479,14 @@ button.principal:hover {
   left: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-2);
+  gap: var(--space-2);
   min-width: 220px;
   max-height: 55vh;
   overflow-y: auto;
-  padding: var(--espacio-2);
-  border: 1px solid var(--borde);
+  padding: var(--space-2);
+  border: 1px solid var(--border);
   border-radius: 14px;
-  background: var(--superficie);
+  background: var(--surface);
   box-shadow: 0 16px 40px rgb(0 0 0 / 40%);
   z-index: 30;
 }
@@ -502,234 +502,234 @@ button.principal:hover {
 }
 
 .menu-panel h3 {
-  padding: 2px var(--espacio-2);
+  padding: 2px var(--space-2);
 }
 
 .dock .menu-panel button {
   justify-content: flex-start;
   min-height: 36px;
-  border-radius: var(--radio);
-  color: var(--texto);
+  border-radius: var(--radius);
+  color: var(--text);
 }
 
-.dock .menu-panel .segmentado button {
+.dock .menu-panel .segmented button {
   justify-content: center;
   border-radius: 999px;
 }
 
-.ajustes {
+.settings {
   min-width: 260px;
-  max-height: min(70vh, calc(100vh - var(--alto-barra, 60px) - 90px));
+  max-height: min(70vh, calc(100vh - var(--topbar-height, 60px) - 90px));
 }
 
-.ajustes h3 {
+.settings h3 {
   margin-bottom: 4px;
 }
 
-.acciones-ajustes {
-  padding-top: var(--espacio-2);
-  border-top: 1px solid var(--borde);
+.settings-actions {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
 }
 
 /* Interruptor: el estado se ve en la posición del mando, no solo en el color. */
-.dock .menu-panel .interruptor {
+.dock .menu-panel .switch {
   justify-content: space-between;
-  gap: var(--espacio-3);
+  gap: var(--space-3);
   background: transparent;
   font-weight: 400;
 }
 
-.dock .menu-panel .interruptor:hover {
-  background: var(--superficie-alta);
+.dock .menu-panel .switch:hover {
+  background: var(--surface-high);
 }
 
-.interruptor::after {
+.switch::after {
   content: "";
   flex: 0 0 auto;
   width: 30px;
   height: 18px;
   border-radius: 999px;
   background:
-    radial-gradient(circle at 9px 9px, var(--superficie) 6px, transparent 7px),
-    var(--borde);
+    radial-gradient(circle at 9px 9px, var(--surface) 6px, transparent 7px),
+    var(--border);
 }
 
-.interruptor[aria-pressed="true"]::after {
+.switch[aria-pressed="true"]::after {
   background:
-    radial-gradient(circle at 21px 9px, var(--marca-texto) 6px, transparent 7px),
-    var(--marca);
+    radial-gradient(circle at 21px 9px, var(--brand-text) 6px, transparent 7px),
+    var(--brand);
 }
 
-.linea-tiempo .reproducir {
+.timeline .play {
   width: 32px;
   min-height: 32px;
   padding: 0;
-  background: var(--marca);
-  color: var(--marca-texto);
+  background: var(--brand);
+  color: var(--brand-text);
 }
 
-.linea-tiempo .reproducir:hover {
-  background: var(--marca);
+.timeline .play:hover {
+  background: var(--brand);
   filter: brightness(1.06);
 }
 
-.descripcion {
+.description {
   margin: 0;
-  padding: var(--espacio-2) var(--espacio-3);
-  border-left: 3px solid var(--marca);
-  background: color-mix(in srgb, var(--superficie) 82%, transparent);
-  border-radius: 0 var(--radio) var(--radio) 0;
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--brand);
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  border-radius: 0 var(--radius) var(--radius) 0;
   font-size: 0.875rem;
   max-width: 62ch;
 }
 
 /* --- paneles: carta, parámetros y tutorial, entre la barra y el pie --- */
 
-.hoja {
+.sheet {
   position: fixed;
-  top: calc(var(--alto-barra, 56px) + var(--espacio-2));
-  right: var(--espacio-4);
-  max-height: calc(100vh - var(--alto-barra, 56px) - var(--alto-pie, 130px) - 2 * var(--espacio-2));
-  width: min(420px, calc(100vw - 2 * var(--espacio-4)));
+  top: calc(var(--topbar-height, 56px) + var(--space-2));
+  right: var(--space-4);
+  max-height: calc(100vh - var(--topbar-height, 56px) - var(--footer-height, 130px) - 2 * var(--space-2));
+  width: min(420px, calc(100vw - 2 * var(--space-4)));
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--espacio-3);
-  background: var(--superficie);
-  color: var(--texto);
-  border: 1px solid var(--borde);
+  padding: var(--space-3);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
   border-radius: 14px;
   box-shadow: 0 24px 60px rgb(0 0 0 / 45%);
   z-index: 25;
 }
 
-.hoja[hidden] {
+.sheet[hidden] {
   display: none;
 }
 
-.panel-cabeza {
+.panel-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--espacio-3);
-  margin-bottom: var(--espacio-2);
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
 }
 
-.panel-cabeza h2 {
+.panel-header h2 {
   margin: 0;
   font-size: 1.125rem;
   letter-spacing: -0.01em;
 }
 
-.panel-cabeza .cerrar {
+.panel-header .close {
   flex: 0 0 auto;
   width: 36px;
   padding: 0;
   border-radius: 50%;
 }
 
-.pestanas {
-  margin-bottom: var(--espacio-2);
+.tabs {
+  margin-bottom: var(--space-2);
 }
 
-.chip-carta {
+.chart-chip {
   min-height: 28px;
   margin-top: 4px;
   overflow: hidden;
   text-overflow: ellipsis;
-  border-color: var(--marca);
+  border-color: var(--brand);
 }
 
-.cuerpo-parametros {
+.params-content {
   display: grid;
-  gap: var(--espacio-2);
+  gap: var(--space-2);
 }
 
-.fila-parametro {
+.param-row {
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
-  gap: 2px var(--espacio-2);
+  gap: 2px var(--space-2);
   font-size: 0.8125rem;
-  color: var(--texto-suave);
+  color: var(--text-muted);
 }
 
-.fila-parametro output {
-  color: var(--texto);
+.param-row output {
+  color: var(--text);
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
 
-.fila-parametro input[type="range"] {
+.param-row input[type="range"] {
   grid-column: 1 / -1;
   width: 100%;
-  accent-color: var(--marca);
+  accent-color: var(--brand);
 }
 
-.estado-acciones {
+.state-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--espacio-2);
-  margin-top: var(--espacio-2);
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 
-.panel-parametros textarea {
+.params-panel textarea {
   width: 100%;
-  padding: var(--espacio-2);
-  border: 1px solid var(--borde);
-  border-radius: var(--radio);
-  background: var(--superficie-alta);
-  color: var(--texto);
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-high);
+  color: var(--text);
   font: 0.75rem/1.4 ui-monospace, monospace;
   resize: vertical;
 }
 
-.aviso-parametros {
+.params-notice {
   margin: 0;
   min-height: 1.2em;
   font-size: 0.75rem;
-  color: var(--texto-suave);
+  color: var(--text-muted);
 }
 
 @media (max-width: 900px) {
-  .barra {
+  .topbar {
     grid-template-columns: auto 1fr auto;
-    gap: var(--espacio-2);
-    padding: var(--espacio-2) var(--espacio-3);
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
   }
 
-  .barra-lado:first-child {
+  .topbar-side:first-child {
     display: none;
   }
 
-  .separador {
+  .divider {
     display: none;
   }
 
   .demos button {
-    padding: 0 var(--espacio-2);
+    padding: 0 var(--space-2);
   }
 
-  .reloj-texto {
+  .clock-text {
     font-size: 0.8125rem;
-    padding: 0 var(--espacio-2);
+    padding: 0 var(--space-2);
   }
 }
 
 @media (max-width: 720px) {
   /* En una fila: las demos se desplazan entre la marca y el reloj. */
-  .barra {
-    padding-inline: var(--espacio-2);
+  .topbar {
+    padding-inline: var(--space-2);
   }
 
-  .reloj-texto {
+  .clock-text {
     font-size: 0.75rem;
-    padding: 0 var(--espacio-2);
+    padding: 0 var(--space-2);
   }
 
   /* En el flujo, debajo de la barra, que aquí ocupa dos filas. */
-  .lectura {
+  .readout {
     position: static;
-    margin: var(--espacio-2) var(--espacio-2) auto;
+    margin: var(--space-2) var(--space-2) auto;
     max-width: none;
     font-size: 0.8125rem;
   }
@@ -737,22 +737,22 @@ button.principal:hover {
 }
 
 /* Zoom dentro del lienzo, abajo a la derecha. */
-.zoom-flotante {
+.floating-zoom {
   position: absolute;
-  right: var(--espacio-4);
-  bottom: calc(100% + var(--espacio-1));
+  right: var(--space-4);
+  bottom: calc(100% + var(--space-1));
   display: flex;
   align-items: center;
   gap: 2px;
   padding: 4px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--superficie) 88%, transparent);
-  border: 1px solid var(--borde);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border: 1px solid var(--border);
   backdrop-filter: blur(10px);
   z-index: 12;
 }
 
-.zoom-flotante button {
+.floating-zoom button {
   width: 34px;
   min-height: 34px;
   padding: 0;
@@ -760,49 +760,49 @@ button.principal:hover {
 }
 
 /* Palanca para andar: solo a pie y con pantalla táctil, encima del pie. */
-.pie {
+.footer {
   position: relative;
 }
 
-.palanca {
+.joystick {
   position: absolute;
-  left: var(--espacio-4);
-  bottom: calc(100% + var(--espacio-3));
+  left: var(--space-4);
+  bottom: calc(100% + var(--space-3));
   display: none;
   width: 112px;
   height: 112px;
-  border: 1px solid var(--borde);
+  border: 1px solid var(--border);
   border-radius: 50%;
-  background: color-mix(in srgb, var(--superficie) 70%, transparent);
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
   pointer-events: auto;
   touch-action: none;
 }
 
-.palanca span {
+.joystick span {
   position: absolute;
   top: 32px;
   left: 32px;
   width: 46px;
   height: 46px;
   border-radius: 50%;
-  background: var(--marca);
+  background: var(--brand);
 }
 
 @media (pointer: coarse) {
-  .palanca.activa {
+  .joystick.is-active {
     display: block;
   }
 }
 
 @media (max-width: 720px) {
-  .hoja {
-    left: var(--espacio-2);
-    right: var(--espacio-2);
+  .sheet {
+    left: var(--space-2);
+    right: var(--space-2);
     width: auto;
   }
 
-  .pie {
-    padding-inline: var(--espacio-2);
+  .footer {
+    padding-inline: var(--space-2);
   }
 
   /* En estrecho el dock se queda en iconos, en una sola fila. */
@@ -812,7 +812,7 @@ button.principal:hover {
 
   .dock > button .txt,
   .dock > .menu > button .txt,
-  .segmentado .txt {
+  .segmented .txt {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -832,40 +832,40 @@ button.principal:hover {
 
   .menu-panel,
   .menu:last-child .menu-panel {
-    left: var(--espacio-2);
-    right: var(--espacio-2);
+    left: var(--space-2);
+    right: var(--space-2);
   }
 
-  .tiempo-controles {
+  .time-controls {
     flex: 1 1 100%;
     justify-content: space-between;
     gap: 2px;
   }
 
-  .tiempo-deslizador {
+  .time-slider {
     flex: 1 1 100%;
     gap: 4px;
   }
 
-  .linea-tiempo button {
+  .timeline button {
     padding: 0 5px;
   }
 
-  .vistas button {
+  .views button {
     font-size: 0.75rem;
   }
 
-  .velocidad {
+  .speed {
     max-width: 64px;
   }
 
-  .marca-tiempo > span {
+  .time-tick > span {
     font-size: 0.5625rem;
   }
 }
 
 /* Barra de altura de Explorar, en el borde derecho (port de AltitudeSliderView). */
-.altitud {
+.altitude {
   position: fixed;
   right: 18px;
   top: 50%;
@@ -875,25 +875,25 @@ button.principal:hover {
   align-items: center;
   gap: 6px;
   padding: 8px 6px 8px 44px;
-  border: 1px solid var(--borde);
+  border: 1px solid var(--border);
   border-radius: 22px;
-  background: color-mix(in srgb, var(--superficie) 82%, transparent);
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
   backdrop-filter: blur(8px);
   z-index: 14;
   touch-action: none;
 }
 
-.altitud[hidden] {
+.altitude[hidden] {
   display: none;
 }
 
-.altitud-valor {
+.altitude-value {
   font-size: 0.6875rem;
   font-variant-numeric: tabular-nums;
-  color: var(--texto);
+  color: var(--text);
 }
 
-.altitud-pista {
+.altitude-track {
   position: relative;
   width: 24px;
   height: 240px;
@@ -901,7 +901,7 @@ button.principal:hover {
   touch-action: none;
 }
 
-.altitud-pista::before {
+.altitude-track::before {
   content: "";
   position: absolute;
   left: 9px;
@@ -909,22 +909,22 @@ button.principal:hover {
   bottom: 6px;
   width: 6px;
   border-radius: 999px;
-  background: var(--borde);
+  background: var(--border);
 }
 
 /* Rótulos de la escala logarítmica, hacia dentro de la pantalla. */
-.altitud-escala span {
+.altitude-scale span {
   position: absolute;
   right: calc(100% + 6px);
   transform: translateY(-50%);
   font-size: 0.625rem;
   white-space: nowrap;
-  color: var(--texto);
-  text-shadow: 0 0 3px var(--fondo), 0 0 2px var(--fondo);
+  color: var(--text);
+  text-shadow: 0 0 3px var(--background), 0 0 2px var(--background);
   pointer-events: none;
 }
 
-.altitud-pomo {
+.altitude-knob {
   position: absolute;
   left: 50%;
   width: 18px;
@@ -932,88 +932,88 @@ button.principal:hover {
   margin-left: -9px;
   margin-top: -9px;
   border-radius: 50%;
-  background: var(--marca);
-  border: 2px solid var(--superficie);
+  background: var(--brand);
+  border: 2px solid var(--surface);
   box-shadow: 0 1px 4px rgb(0 0 0 / 35%);
   pointer-events: none;
 }
 
-.fila-check {
+.row-check {
   grid-template-columns: 1fr auto;
 }
 
-.fila-parametro select {
-  background: var(--superficie-alta);
-  color: var(--texto);
-  border: 1px solid var(--borde);
-  border-radius: var(--radio);
+.param-row select {
+  background: var(--surface-high);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
   padding: 2px 6px;
   font: inherit;
 }
 
 /* --- tutorial --- */
 
-.tutorial-sub,
-.tutorial-pie {
+.tutorial-subtitle,
+.tutorial-footer {
   margin: 0;
   font-size: 0.8125rem;
-  color: var(--texto-suave);
+  color: var(--text-muted);
 }
 
-.cuerpo-tutorial h3 {
-  margin: var(--espacio-3) 0 var(--espacio-1);
+.tutorial-content h3 {
+  margin: var(--space-3) 0 var(--space-1);
   font-size: 0.75rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--texto-suave);
+  color: var(--text-muted);
 }
 
-.cuerpo-tutorial dl {
+.tutorial-content dl {
   margin: 0;
 }
 
-.cuerpo-tutorial dt {
-  margin-top: var(--espacio-2);
+.tutorial-content dt {
+  margin-top: var(--space-2);
   font-weight: 600;
   font-size: 0.875rem;
-  color: var(--texto);
+  color: var(--text);
 }
 
-.cuerpo-tutorial dd {
+.tutorial-content dd {
   margin: 2px 0 0;
   font-size: 0.8125rem;
   line-height: 1.45;
-  color: var(--texto-suave);
+  color: var(--text-muted);
 }
 
-.tutorial-pie {
-  margin-top: var(--espacio-2);
+.tutorial-footer {
+  margin-top: var(--space-2);
 }
 
 /* --- modo Horizonte --- */
 
-.panel-horizonte {
+.horizon-panel {
   position: fixed;
-  top: calc(var(--alto-barra, 56px) + var(--espacio-2));
-  left: var(--espacio-4);
+  top: calc(var(--topbar-height, 56px) + var(--space-2));
+  left: var(--space-4);
   width: 300px;
-  max-height: calc(100vh - var(--alto-barra, 56px) - var(--alto-pie, 130px) - 2 * var(--espacio-2));
+  max-height: calc(100vh - var(--topbar-height, 56px) - var(--footer-height, 130px) - 2 * var(--space-2));
   overflow-y: auto;
-  padding: var(--espacio-2) var(--espacio-3);
-  background: color-mix(in srgb, var(--superficie) 90%, transparent);
-  border: 1px solid var(--borde);
-  border-radius: var(--radio);
+  padding: var(--space-2) var(--space-3);
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
   backdrop-filter: blur(10px);
   font-size: 0.8125rem;
   z-index: 16;
 }
 
-.panel-horizonte[hidden],
-.hz-cuerpo[hidden] {
+.horizon-panel[hidden],
+.hz-body[hidden] {
   display: none;
 }
 
-.hz-cabeza {
+.hz-head {
   width: 100%;
   border: 0;
   background: transparent;
@@ -1022,75 +1022,75 @@ button.principal:hover {
   padding: 0;
 }
 
-.hz-cabeza::after {
+.hz-head::after {
   content: " ▾";
-  color: var(--texto-suave);
+  color: var(--text-muted);
 }
 
-.hz-cabeza[aria-expanded="false"]::after {
+.hz-head[aria-expanded="false"]::after {
   content: " ▸";
 }
 
-.hz-cuerpo {
+.hz-body {
   display: grid;
-  gap: var(--espacio-2);
-  padding-top: var(--espacio-2);
+  gap: var(--space-2);
+  padding-top: var(--space-2);
 }
 
-.hz-objetivo {
+.hz-target {
   display: grid;
   grid-template-columns: 1fr 1fr auto;
   align-items: end;
-  gap: var(--espacio-1);
+  gap: var(--space-1);
   margin: 0;
-  padding: var(--espacio-2);
-  border: 1px solid var(--borde);
-  border-radius: var(--radio);
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
 }
 
-.hz-objetivo label {
+.hz-target label {
   display: grid;
   gap: 2px;
-  color: var(--texto-suave);
+  color: var(--text-muted);
   font-size: 0.75rem;
 }
 
-.hz-objetivo input {
+.hz-target input {
   width: 100%;
   min-width: 0;
   min-height: 36px;
-  padding: 0 var(--espacio-2);
-  border: 1px solid var(--borde);
-  border-radius: var(--radio);
-  background: var(--superficie-alta);
-  color: var(--texto);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-high);
+  color: var(--text);
   font: inherit;
 }
 
-.hz-resultado {
+.hz-result {
   grid-column: 1 / -1;
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
 
-.hz-detalle summary {
+.hz-details summary {
   cursor: pointer;
-  padding: var(--espacio-1) 0;
+  padding: var(--space-1) 0;
   font-weight: 600;
 }
 
-.hz-datos {
+.hz-data {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 2px var(--espacio-2);
+  gap: 2px var(--space-2);
   margin: 0;
 }
 
-.hz-datos dt {
-  color: var(--texto-suave);
+.hz-data dt {
+  color: var(--text-muted);
 }
 
-.hz-datos dd {
+.hz-data dd {
   margin: 0;
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -1098,44 +1098,44 @@ button.principal:hover {
 
 .hz-formulas {
   margin: 0;
-  padding-left: var(--espacio-3);
+  padding-left: var(--space-3);
 }
 
-.hz-credito {
-  margin: var(--espacio-2) 0 0;
-  color: var(--texto-suave);
+.hz-credit {
+  margin: var(--space-2) 0 0;
+  color: var(--text-muted);
   font-size: 0.75rem;
 }
 
-.hz-credito a {
+.hz-credit a {
   color: inherit;
 }
 
 @media (max-width: 720px) {
-  .panel-horizonte {
+  .horizon-panel {
     top: auto;
-    left: var(--espacio-2);
-    right: var(--espacio-2);
-    bottom: calc(var(--alto-pie, 170px) + var(--espacio-1));
+    left: var(--space-2);
+    right: var(--space-2);
+    bottom: calc(var(--footer-height, 170px) + var(--space-1));
     width: auto;
     /* Acaba bajo el centro del lienzo: el horizonte sigue a la vista. */
     max-height: max(160px, calc(50vh - 200px));
   }
 }
 
-.hz-leyenda {
+.hz-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px var(--espacio-2);
+  gap: 2px var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
-  color: var(--texto-suave);
+  color: var(--text-muted);
   font-size: 0.75rem;
 }
 
-/* Los mismos colores que las líneas de world/horizonte.ts. */
-.hz-leyenda li::before {
+/* Los mismos colores que las líneas de world/horizon.ts. */
+.hz-legend li::before {
   content: "";
   display: inline-block;
   width: 14px;
@@ -1144,17 +1144,17 @@ button.principal:hover {
   border-top: 2px solid rgb(140 204 255);
 }
 
-.hz-leyenda .ojo::before {
-  border-top: 2px dashed var(--texto);
+.hz-legend .eye::before {
+  border-top: 2px dashed var(--text);
 }
 
-.hz-leyenda .refractado::before {
+.hz-legend .refracted::before {
   border-top-color: rgb(255 217 77);
 }
 
 
-/* Marco de prismáticos: dentro de #lienzo, por debajo de todo el HUD. */
-.prismaticos {
+/* Marco de prismáticos: dentro de #canvas-host, por debajo de todo el HUD. */
+.binoculars {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -1164,6 +1164,6 @@ button.principal:hover {
   z-index: 2;
 }
 
-.prismaticos[hidden] {
+.binoculars[hidden] {
   display: none;
 }

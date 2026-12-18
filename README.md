@@ -67,7 +67,7 @@ node tools/sync-from-godot.mjs --check  # falla si algo se desvía
 ## Documentación
 
 - [`AGENTS.md`](AGENTS.md) — contrato para agentes: arquitectura y reglas.
-- [`docs/linea-base.md`](docs/linea-base.md) — medidas de la web publicada y de
+- [`docs/baseline.md`](docs/baseline.md) — medidas de la web publicada y de
   la exportación web de Godot, y el presupuesto que sale de ellas.
 - [`data/PROVENANCE.md`](data/PROVENANCE.md) — origen, commit y licencia de cada
   dato.

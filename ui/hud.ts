@@ -2,485 +2,485 @@
  * hud.ts — la interfaz, con la disposición de Godot.
  *
  * Arriba: marca, pestañas de demo y reloj. Abajo: la barra de tiempo
- * (`tiempo.ts`) y un dock con las capas en un menú, la forma del mundo, los
- * modos y «Más» (`ajustes.ts`). Todo sale del estado.
+ * (`timeline-bar.ts`) y un dock con las capas en un menú, la forma del mundo, los
+ * modos y «Más» (`settings.ts`). Todo sale del estado.
  */
 
-import { partes, desdePartes } from "../core/fechas";
-import { FORMAS, type Forma } from "../core/geometria-mundo";
-import { datosHorizonte } from "../core/physics";
-import { WALK_FOV } from "../core/caminante";
-import { FOCAL_MARCO_MM, FOCAL_PRISMATICOS_MM } from "../core/vista-horizonte";
-import type { Estado } from "../sim/estado";
-import type { Reproductor } from "../sim/reproductor";
-import { textoDistancia } from "../core/unidades";
-import { crearAjustes } from "./ajustes";
-import { boton, rotular as rotularCon } from "./dom";
-import type { Preferencias } from "./preferencias";
-import { crearTiempo } from "./tiempo";
-import type { Textos } from "./textos";
+import { toParts, fromParts } from "../core/dates";
+import { SHAPES, type Shape } from "../core/world-geometry";
+import { horizonData } from "../core/physics";
+import { WALK_FOV } from "../core/walker";
+import { FOCAL_FRAME_MM, FOCAL_BINOCULARS_MM } from "../core/horizon-view";
+import type { SimState } from "../sim/state";
+import type { DemoPlayer } from "../sim/demo-player";
+import { formatDistance } from "../core/units";
+import { createSettingsMenu } from "./settings";
+import { button, bindLabel as rotularCon } from "./dom";
+import type { Preferences } from "./preferences";
+import { createTimeline } from "./timeline-bar";
+import type { I18n } from "./i18n";
 
 /** Iconos de los controles (glifos del sistema, sin fuentes extra). */
-const ICONO = {
-  sol: "☀",
-  luna: "☾",
-  rejilla: "▦",
-  sombra: "◐",
-  domo: "⌂",
-  domoPersonal: "◍",
-  estrellas: "★",
-  orbitas: "◎",
-  disco: "◉",
-  rectangulo: "▭",
-  esfera: "●",
-  capas: "▤",
+const ICONS = {
+  sunDirection: "☀",
+  moonValue: "☾",
+  grid: "▦",
+  shadow: "◐",
+  dome: "⌂",
+  personalDome: "◍",
+  stars: "★",
+  orbits: "◎",
+  disc: "◉",
+  rectangle: "▭",
+  sphere: "●",
+  layers: "▤",
 } as const;
 
-interface Capa {
-  claves: Array<keyof Estado>;
-  etiqueta: string;
-  ayuda: string;
-  icono: string;
-  grupo: "capas" | "astros" | "carta";
+interface Layer {
+  keys: Array<keyof SimState>;
+  labelKey: string;
+  help: string;
+  icon: string;
+  group: "layers" | "bodies" | "chart";
 }
 
-const CAPAS: Capa[] = [
-  { claves: ["ShowFeGrid"], etiqueta: "layer_grid", ayuda: "layer_grid_tip", icono: ICONO.rejilla, grupo: "capas" },
-  { claves: ["ShowShadow"], etiqueta: "layer_shadow", ayuda: "layer_shadow_tip", icono: ICONO.sombra, grupo: "capas" },
-  { claves: ["ShowDomeGrid"], etiqueta: "layer_dome", ayuda: "layer_dome_tip", icono: ICONO.domo, grupo: "capas" },
-  { claves: ["ShowSphere"], etiqueta: "layer_pdome", ayuda: "layer_pdome_tip", icono: ICONO.domoPersonal, grupo: "capas" },
-  { claves: ["ShowStars"], etiqueta: "layer_stars", ayuda: "layer_stars_tip", icono: ICONO.estrellas, grupo: "capas" },
-  { claves: ["ShowSun"], etiqueta: "layer_sun", ayuda: "layer_sun_tip", icono: ICONO.sol, grupo: "astros" },
-  { claves: ["ShowMoon"], etiqueta: "layer_moon", ayuda: "layer_moon_tip", icono: ICONO.luna, grupo: "astros" },
+const LAYERS: Layer[] = [
+  { keys: ["ShowFeGrid"], labelKey: "layer_grid", help: "layer_grid_tip", icon: ICONS.grid, group: "layers" },
+  { keys: ["ShowShadow"], labelKey: "layer_shadow", help: "layer_shadow_tip", icon: ICONS.shadow, group: "layers" },
+  { keys: ["ShowDomeGrid"], labelKey: "layer_dome", help: "layer_dome_tip", icon: ICONS.dome, group: "layers" },
+  { keys: ["ShowSphere"], labelKey: "layer_pdome", help: "layer_pdome_tip", icon: ICONS.personalDome, group: "layers" },
+  { keys: ["ShowStars"], labelKey: "layer_stars", help: "layer_stars_tip", icon: ICONS.stars, group: "layers" },
+  { keys: ["ShowSun"], labelKey: "layer_sun", help: "layer_sun_tip", icon: ICONS.sunDirection, group: "bodies" },
+  { keys: ["ShowMoon"], labelKey: "layer_moon", help: "layer_moon_tip", icon: ICONS.moonValue, group: "bodies" },
   {
-    claves: ["ShowSunTrack", "ShowMoonTrack"],
-    etiqueta: "layer_orbits",
-    ayuda: "layer_orbits_tip",
-    icono: ICONO.orbitas,
-    grupo: "astros",
+    keys: ["ShowSunTrack", "ShowMoonTrack"],
+    labelKey: "layer_orbits",
+    help: "layer_orbits_tip",
+    icon: ICONS.orbits,
+    group: "bodies",
   },
   {
-    claves: ["ShowPlanets"],
-    etiqueta: "chart_layer_planets",
-    ayuda: "chart_layer_planets_tip",
-    icono: ICONO.sol,
-    grupo: "carta",
+    keys: ["ShowPlanets"],
+    labelKey: "chart_layer_planets",
+    help: "chart_layer_planets_tip",
+    icon: ICONS.sunDirection,
+    group: "chart",
   },
   {
-    claves: ["ShowZodiac"],
-    etiqueta: "chart_layer_zodiac",
-    ayuda: "chart_layer_zodiac_tip",
-    icono: ICONO.orbitas,
-    grupo: "carta",
+    keys: ["ShowZodiac"],
+    labelKey: "chart_layer_zodiac",
+    help: "chart_layer_zodiac_tip",
+    icon: ICONS.orbits,
+    group: "chart",
   },
   {
-    claves: ["ShowCatalogStars"],
-    etiqueta: "chart_layer_catalog",
-    ayuda: "chart_layer_catalog_tip",
-    icono: ICONO.estrellas,
-    grupo: "carta",
+    keys: ["ShowCatalogStars"],
+    labelKey: "chart_layer_catalog",
+    help: "chart_layer_catalog_tip",
+    icon: ICONS.stars,
+    group: "chart",
   },
 ];
 
 /** Grados con un decimal y hemisferio. */
-function grados(valor: number, positivo: string, negativo: string): string {
-  const signo = valor < 0 ? negativo : positivo;
-  return `${Math.abs(valor).toFixed(1)}°${signo}`;
+function degreesText(value: number, positive: string, negative: string): string {
+  const sign = value < 0 ? negative : positive;
+  return `${Math.abs(value).toFixed(1)}°${sign}`;
 }
 
 /** Texto `AAAA-MM-DD HH:MM UTC` a partir de días de simulación. */
-function textoFecha(dias: number): string {
-  const p = partes(dias);
+function dateText(days: number): string {
+  const p = toParts(days);
   const dd = (n: number) => String(n).padStart(2, "0");
   return `${p.year}-${dd(p.month)}-${dd(p.day)} ${dd(p.hour)}:${dd(p.minute)} UTC`;
 }
 
 export interface Hud {
-  actualizar(): void;
-  barra: HTMLElement;
-  pie: HTMLElement;
+  refresh(): void;
+  topBar: HTMLElement;
+  footer: HTMLElement;
 }
 
-export interface OpcionesHud {
-  reproductor?: Reproductor;
-  textos: Textos;
-  preferencias: Preferencias;
+export interface HudOptions {
+  player?: DemoPlayer;
+  i18n: I18n;
+  preferences: Preferences;
   /** Nombre de la carta abierta, para enseñarla en la lectura. */
-  nombreCarta?: () => string;
-  textoDemo?: (clave: string) => string;
-  alAbrirCarta?: () => void;
-  alAbrirParametros?: () => void;
-  alAbrirTutorial?: () => void;
+  chartName?: () => string;
+  demoText?: (key: string) => string;
+  onOpenChart?: () => void;
+  onOpenParams?: () => void;
+  onOpenTutorial?: () => void;
   /** Zoom con los botones +/−: telescopio a pie u orbital según el modo. */
-  alZoom?: (factor: number) => void;
+  onZoom?: (factor: number) => void;
 }
 
-export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHud): Hud {
-  raiz.innerHTML = "";
-  const { textos } = opciones;
-  const t = (clave: string) => textos.t(`web.${clave}`);
-  const rotular: Rotular = (b, texto, ayuda) => rotularCon(textos, b, texto, ayuda);
+export function createHud(root: HTMLElement, state: SimState, options: HudOptions): Hud {
+  root.innerHTML = "";
+  const { i18n } = options;
+  const t = (key: string) => i18n.t(`web.${key}`);
+  const bindLabel: BindLabel = (b, text, help) => rotularCon(i18n, b, text, help);
 
   // --- barra superior: izquierda (hueco) · centro (marca + demos) · derecha ---
-  const barra = document.createElement("header");
-  barra.className = "barra";
+  const topBar = document.createElement("header");
+  topBar.className = "topbar";
 
-  const izquierda = document.createElement("div");
-  izquierda.className = "barra-lado";
+  const leftSide = document.createElement("div");
+  leftSide.className = "topbar-side";
 
-  const centro = document.createElement("div");
-  centro.className = "barra-centro";
-  const marca = document.createElement("span");
-  marca.className = "marca";
-  marca.textContent = "Earth Sim";
-  const separador = document.createElement("span");
-  separador.className = "separador";
-  centro.append(marca, separador);
+  const middle = document.createElement("div");
+  middle.className = "topbar-center";
+  const brand = document.createElement("span");
+  brand.className = "brand";
+  brand.textContent = "Earth Sim";
+  const divider = document.createElement("span");
+  divider.className = "divider";
+  middle.append(brand, divider);
 
   const demos = document.createElement("nav");
   demos.className = "demos";
   demos.setAttribute("aria-label", "Demos");
-  const botonesDemo: HTMLButtonElement[] = [];
-  if (opciones.reproductor) {
-    const reproductor = opciones.reproductor;
-    reproductor.nombres.forEach((nombre, indice) => {
-      const b = boton(nombre, `Demo ${nombre}`);
+  const demoButtons: HTMLButtonElement[] = [];
+  if (options.player) {
+    const player = options.player;
+    player.names.forEach((label, index) => {
+      const b = button(label, `Demo ${label}`);
       b.addEventListener("click", () => {
-        if (reproductor.reproduciendo && reproductor.indice === indice) reproductor.stop();
-        else reproductor.start(indice);
+        if (player.isPlaying && player.index === index) player.stop();
+        else player.start(index);
       });
-      botonesDemo.push(b);
+      demoButtons.push(b);
       demos.append(b);
     });
   }
-  centro.append(demos);
+  middle.append(demos);
 
-  const derecha = document.createElement("div");
-  derecha.className = "barra-lado derecha";
-  const reloj = document.createElement("div");
-  reloj.className = "reloj";
-  const relojBoton = boton("", "");
-  rotular(relojBoton, null, "clock_tip");
-  relojBoton.className = "reloj-texto";
-  const relojEntrada = document.createElement("input");
-  relojEntrada.type = "datetime-local";
-  relojEntrada.hidden = true;
-  reloj.append(relojBoton, relojEntrada);
-  derecha.append(reloj);
+  const rightSide = document.createElement("div");
+  rightSide.className = "topbar-side right";
+  const clock = document.createElement("div");
+  clock.className = "clock";
+  const clockButton = button("", "");
+  bindLabel(clockButton, null, "clock_tip");
+  clockButton.className = "clock-text";
+  const clockInput = document.createElement("input");
+  clockInput.type = "datetime-local";
+  clockInput.hidden = true;
+  clock.append(clockButton, clockInput);
+  rightSide.append(clock);
 
-  barra.append(izquierda, centro, derecha);
+  topBar.append(leftSide, middle, rightSide);
 
   // --- lectura centrada (sol, luna, observador) ---
-  const lectura = document.createElement("div");
-  lectura.className = "lectura";
-  const lecturaSol = document.createElement("span");
-  const lecturaLuna = document.createElement("span");
-  const lecturaLugar = document.createElement("span");
-  const lecturaHorizonte = document.createElement("span");
-  lecturaHorizonte.hidden = true;
-  const lecturaCarta = boton();
-  lecturaCarta.className = "chip-carta";
-  lecturaCarta.hidden = true;
-  rotular(lecturaCarta, null, "chart_tip");
-  lecturaCarta.addEventListener("click", () => opciones.alAbrirCarta?.());
-  lectura.append(lecturaSol, lecturaLuna, lecturaLugar, lecturaHorizonte, lecturaCarta);
+  const readout = document.createElement("div");
+  readout.className = "readout";
+  const sunReadout = document.createElement("span");
+  const moonReadout = document.createElement("span");
+  const placeReadout = document.createElement("span");
+  const horizonReadout = document.createElement("span");
+  horizonReadout.hidden = true;
+  const chartReadout = button();
+  chartReadout.className = "chart-chip";
+  chartReadout.hidden = true;
+  bindLabel(chartReadout, null, "chart_tip");
+  chartReadout.addEventListener("click", () => options.onOpenChart?.());
+  readout.append(sunReadout, moonReadout, placeReadout, horizonReadout, chartReadout);
 
   // --- pie: línea de tiempo y grupos ---
-  const pie = document.createElement("footer");
-  pie.className = "pie";
+  const footer = document.createElement("footer");
+  footer.className = "footer";
 
-  const tiempo = crearTiempo(estado, textos, () => pintarDemos());
+  const timelineBar = createTimeline(state, i18n, () => paintDemos());
 
   // --- dock: capas · forma · modos · más ---
   const dock = document.createElement("nav");
   dock.className = "dock";
-  textos.pintar(() => dock.setAttribute("aria-label", t("group_app")));
+  i18n.paint(() => dock.setAttribute("aria-label", t("group_app")));
 
-  const botonCapas = botonDock(ICONO.capas, "group_layers", "layers_tip", rotular);
-  const menuCapas = crearMenu(botonCapas);
-  const botonesCapa: HTMLButtonElement[] = [];
-  const secciones = {
-    capas: seccionMenu("group_layers", rotular),
-    astros: seccionMenu("group_bodies", rotular),
-    carta: seccionMenu("group_chart", rotular),
+  const layersButton = dockButton(ICONS.layers, "group_layers", "layers_tip", bindLabel);
+  const layersMenu = createMenu(layersButton);
+  const layerButtons: HTMLButtonElement[] = [];
+  const menuSections = {
+    layers: menuSection("group_layers", bindLabel),
+    bodies: menuSection("group_bodies", bindLabel),
+    chart: menuSection("group_chart", bindLabel),
   };
-  menuCapas.panel.append(secciones.capas, secciones.astros, secciones.carta);
-  for (const capa of CAPAS) {
-    const b = boton("", "");
-    b.className = "interruptor";
-    textos.pintar(() => {
-      b.textContent = `${capa.icono} ${t(capa.etiqueta)}`;
-      b.title = t(capa.ayuda);
+  layersMenu.panel.append(menuSections.layers, menuSections.bodies, menuSections.chart);
+  for (const layer of LAYERS) {
+    const b = button("", "");
+    b.className = "switch";
+    i18n.paint(() => {
+      b.textContent = `${layer.icon} ${t(layer.labelKey)}`;
+      b.title = t(layer.help);
     });
     b.addEventListener("click", () => {
-      const todasActivas = capa.claves.every((clave) => Boolean(estado[clave]));
-      for (const clave of capa.claves) (estado[clave] as unknown as boolean) = !todasActivas;
-      estado.update();
+      const allOn = layer.keys.every((key) => Boolean(state[key]));
+      for (const key of layer.keys) (state[key] as unknown as boolean) = !allOn;
+      state.update();
     });
-    botonesCapa.push(b);
-    secciones[capa.grupo].append(b);
+    layerButtons.push(b);
+    menuSections[layer.group].append(b);
   }
 
-  const formas = document.createElement("div");
-  formas.className = "segmentado";
-  formas.setAttribute("role", "group");
-  textos.pintar(() => formas.setAttribute("aria-label", t("shape_tip")));
-  const botonesForma = FORMAS.map((forma) => {
-    const b = botonDock(iconoForma(forma), `shape_${forma}`, `shape_${forma}`, rotular);
+  const shapeGroup = document.createElement("div");
+  shapeGroup.className = "segmented";
+  shapeGroup.setAttribute("role", "group");
+  i18n.paint(() => shapeGroup.setAttribute("aria-label", t("shape_tip")));
+  const shapeButtons = SHAPES.map((forma) => {
+    const b = dockButton(shapeIcon(forma), `shape_${forma}`, `shape_${forma}`, bindLabel);
     b.addEventListener("click", () => {
-      estado.WorldShape = forma;
-      estado.update();
+      state.WorldShape = forma;
+      state.update();
     });
-    formas.append(b);
+    shapeGroup.append(b);
     return b;
   });
 
-  const botonAlejar = boton("−", "");
-  rotular(botonAlejar, null, "zoom_out");
-  const botonAcercar = boton("+", "");
-  rotular(botonAcercar, null, "zoom_in");
-  const zoomValor = document.createElement("span");
-  zoomValor.className = "valor-zoom";
-  const cambiarZoom = (factor: number) => {
-    if (opciones.alZoom) opciones.alZoom(factor);
+  const zoomOutButton = button("−", "");
+  bindLabel(zoomOutButton, null, "zoom_out");
+  const zoomInButton = button("+", "");
+  bindLabel(zoomInButton, null, "zoom_in");
+  const zoomValue = document.createElement("span");
+  zoomValue.className = "zoom-value";
+  const changeZoom = (factor: number) => {
+    if (options.onZoom) options.onZoom(factor);
     else {
-      estado.Zoom *= factor;
-      estado.update();
+      state.Zoom *= factor;
+      state.update();
     }
   };
-  botonAlejar.addEventListener("click", () => cambiarZoom(1 / 1.25));
-  botonAcercar.addEventListener("click", () => cambiarZoom(1.25));
-  const zoomFlotante = document.createElement("div");
-  zoomFlotante.className = "zoom-flotante";
-  zoomFlotante.append(botonAlejar, zoomValor, botonAcercar);
+  zoomOutButton.addEventListener("click", () => changeZoom(1 / 1.25));
+  zoomInButton.addEventListener("click", () => changeZoom(1.25));
+  const floatingZoom = document.createElement("div");
+  floatingZoom.className = "floating-zoom";
+  floatingZoom.append(zoomOutButton, zoomValue, zoomInButton);
 
-  const botonPaseo = botonDock("⌖", "explore", "explore_tip", rotular);
-  const botonHorizonte = botonDock("∞", "horizon_mode", "horizon_mode_tip", rotular);
-  botonHorizonte.addEventListener("click", () => {
-    if (estado.HorizonMode && estado.FocalMm >= FOCAL_MARCO_MM) {
-      estado.HorizonMode = false;
-      estado.WalkFov = WALK_FOV;
-      estado.WalkPitch = 0;
+  const walkButton = dockButton("⌖", "explore", "explore_tip", bindLabel);
+  const horizonButton = dockButton("∞", "horizon_mode", "horizon_mode_tip", bindLabel);
+  horizonButton.addEventListener("click", () => {
+    if (state.HorizonMode && state.FocalMm >= FOCAL_FRAME_MM) {
+      state.HorizonMode = false;
+      state.WalkFov = WALK_FOV;
+      state.WalkPitch = 0;
     } else {
       // Se mira donde ya miraba el personaje, a la altura del horizonte.
-      estado.HorizonMode = true;
-      estado.FocalMm = FOCAL_PRISMATICOS_MM;
-      estado.WalkPitch = -datosHorizonte(estado.Pressure, estado.Temperature, estado.WalkAltitude).refracted;
+      state.HorizonMode = true;
+      state.FocalMm = FOCAL_BINOCULARS_MM;
+      state.WalkPitch = -horizonData(state.Pressure, state.Temperature, state.WalkAltitude).refracted;
     }
-    estado.update();
+    state.update();
   });
-  const botonCarta = botonDock("✶", "chart", "chart_tip", rotular);
-  botonCarta.addEventListener("click", () => opciones.alAbrirCarta?.());
+  const chartButton = dockButton("✶", "chart", "chart_tip", bindLabel);
+  chartButton.addEventListener("click", () => options.onOpenChart?.());
 
-  const botonMas = botonDock("⋯", "more", "more_tip", rotular);
-  const menuMas = crearMenu(botonMas);
-  menuMas.panel.classList.add("ajustes");
-  crearAjustes(menuMas.panel, {
-    textos,
-    preferencias: opciones.preferencias,
-    alAbrirParametros: () => opciones.alAbrirParametros?.(),
-    alAbrirTutorial: () => opciones.alAbrirTutorial?.(),
-    cerrar: menuMas.cerrar,
+  const moreButton = dockButton("⋯", "more", "more_tip", bindLabel);
+  const moreMenu = createMenu(moreButton);
+  moreMenu.panel.classList.add("settings");
+  createSettingsMenu(moreMenu.panel, {
+    i18n,
+    preferences: options.preferences,
+    onOpenParams: () => options.onOpenParams?.(),
+    onOpenTutorial: () => options.onOpenTutorial?.(),
+    close: moreMenu.close,
   });
 
-  dock.append(menuCapas.caja, formas, botonPaseo, botonHorizonte, botonCarta, menuMas.caja);
+  dock.append(layersMenu.box, shapeGroup, walkButton, horizonButton, chartButton, moreMenu.box);
 
-  const descripcion = document.createElement("p");
-  descripcion.className = "descripcion";
-  descripcion.hidden = true;
+  const description = document.createElement("p");
+  description.className = "description";
+  description.hidden = true;
 
   // El zoom va colgado del pie: así nunca lo pisa, mida lo que mida.
-  pie.append(zoomFlotante, tiempo.caja, descripcion, dock);
-  raiz.append(barra, lectura, pie);
+  footer.append(floatingZoom, timelineBar.box, description, dock);
+  root.append(topBar, readout, footer);
 
   // --- acciones ---
-  botonPaseo.addEventListener("click", () => {
-    estado.WalkMode = !estado.WalkMode;
-    estado.update();
+  walkButton.addEventListener("click", () => {
+    state.WalkMode = !state.WalkMode;
+    state.update();
   });
-  relojBoton.addEventListener("click", () => {
-    relojEntrada.hidden = false;
-    relojBoton.hidden = true;
-    relojEntrada.focus();
-    relojEntrada.showPicker?.();
+  clockButton.addEventListener("click", () => {
+    clockInput.hidden = false;
+    clockButton.hidden = true;
+    clockInput.focus();
+    clockInput.showPicker?.();
   });
-  const cerrarReloj = () => {
-    relojEntrada.hidden = true;
-    relojBoton.hidden = false;
+  const closeClock = () => {
+    clockInput.hidden = true;
+    clockButton.hidden = false;
   };
-  relojEntrada.addEventListener("blur", cerrarReloj);
-  relojEntrada.addEventListener("change", () => {
-    const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(relojEntrada.value);
+  clockInput.addEventListener("blur", closeClock);
+  clockInput.addEventListener("change", () => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(clockInput.value);
     if (m) {
-      estado.DateTime = desdePartes(Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4]), Number(m[5]));
-      estado.update();
+      state.DateTime = fromParts(Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4]), Number(m[5]));
+      state.update();
     }
-    cerrarReloj();
+    closeClock();
   });
 
-  const pintarDemos = () => {
-    for (const b of botonesDemo) b.classList.toggle("atenuada", tiempo.jugando());
+  const paintDemos = () => {
+    for (const b of demoButtons) b.classList.toggle("dimmed", timelineBar.playing());
   };
 
-  const alTeclear = (ev: KeyboardEvent) => {
+  const onKey = (ev: KeyboardEvent) => {
     if (ev.target instanceof HTMLInputElement || ev.target instanceof HTMLSelectElement) return;
     if (ev.code === "Space" && !(ev.target instanceof HTMLButtonElement)) {
       ev.preventDefault();
-      tiempo.alternar();
-    } else if (estado.WalkMode) {
+      timelineBar.toggle();
+    } else if (state.WalkMode) {
       // A pie las flechas andan: no mueven la fecha.
       return;
     } else if (ev.code === "ArrowRight") {
-      estado.avanzar(ev.shiftKey ? 1 / 24 : 1);
+      state.advance(ev.shiftKey ? 1 / 24 : 1);
     } else if (ev.code === "ArrowLeft") {
-      estado.avanzar(ev.shiftKey ? -1 / 24 : -1);
+      state.advance(ev.shiftKey ? -1 / 24 : -1);
     }
   };
-  window.addEventListener("keydown", alTeclear);
+  window.addEventListener("keydown", onKey);
 
-  const actualizar = () => {
-    const d = estado.derived;
-    const sol = d.SunAnglesGlobe as { azimuth: number; elevation: number };
-    const luna = d.MoonAnglesGlobe as { azimuth: number; elevation: number };
-    const iluminada = iluminacion(
+  const refresh = () => {
+    const d = state.derived;
+    const sunDirection = d.SunAnglesGlobe as { azimuth: number; elevation: number };
+    const moonValue = d.MoonAnglesGlobe as { azimuth: number; elevation: number };
+    const litFraction = illumination(
       d.MoonCelestCoord as unknown as [number, number, number],
       d.SunCelestCoord as unknown as [number, number, number],
     );
 
-    const texto = textoFecha(estado.DateTime);
-    relojBoton.textContent = texto;
-    const p = partes(estado.DateTime);
+    const text = dateText(state.DateTime);
+    clockButton.textContent = text;
+    const p = toParts(state.DateTime);
     const dd = (n: number) => String(n).padStart(2, "0");
-    const valor = `${p.year}-${dd(p.month)}-${dd(p.day)}T${dd(p.hour)}:${dd(p.minute)}`;
-    if (relojEntrada.value !== valor) relojEntrada.value = valor;
+    const value = `${p.year}-${dd(p.month)}-${dd(p.day)}T${dd(p.hour)}:${dd(p.minute)}`;
+    if (clockInput.value !== value) clockInput.value = value;
 
-    tiempo.actualizar();
+    timelineBar.refresh();
 
-    FORMAS.forEach((forma, i) => botonesForma[i]?.setAttribute("aria-pressed", String(estado.WorldShape === forma)));
-    zoomValor.textContent = estado.HorizonMode
-      ? `${Math.round(estado.FocalMm)} mm`
-      : `${(estado.WalkMode ? WALK_FOV / estado.WalkFov : estado.Zoom).toFixed(1)}×`;
-    botonHorizonte.hidden = !estado.WalkMode;
-    botonHorizonte.setAttribute("aria-pressed", String(estado.HorizonMode && estado.FocalMm >= FOCAL_MARCO_MM));
-    pintarDemos();
-    botonCarta.setAttribute("aria-pressed", String(estado.ChartMode));
-    lecturaCarta.hidden = !estado.ChartMode;
-    if (estado.ChartMode) lecturaCarta.textContent = `✶ ${opciones.nombreCarta?.() ?? t("chart")}`;
+    SHAPES.forEach((forma, i) => shapeButtons[i]?.setAttribute("aria-pressed", String(state.WorldShape === forma)));
+    zoomValue.textContent = state.HorizonMode
+      ? `${Math.round(state.FocalMm)} mm`
+      : `${(state.WalkMode ? WALK_FOV / state.WalkFov : state.Zoom).toFixed(1)}×`;
+    horizonButton.hidden = !state.WalkMode;
+    horizonButton.setAttribute("aria-pressed", String(state.HorizonMode && state.FocalMm >= FOCAL_FRAME_MM));
+    paintDemos();
+    chartButton.setAttribute("aria-pressed", String(state.ChartMode));
+    chartReadout.hidden = !state.ChartMode;
+    if (state.ChartMode) chartReadout.textContent = `✶ ${options.chartName?.() ?? t("chart")}`;
 
-    lecturaSol.innerHTML = `<b>${t("layer_sun")}</b> ${sol.azimuth.toFixed(0)}° az · ${sol.elevation.toFixed(0)}° alt`;
-    lecturaLuna.innerHTML =
-      `<b>${t("layer_moon")}</b> ${luna.elevation < 0 ? t("below_horizon") : `${luna.azimuth.toFixed(0)}° az · ${luna.elevation.toFixed(0)}° alt`}` +
-      ` · ${(iluminada * 100).toFixed(0)} % ${t("lit")}`;
-    lecturaLugar.textContent = estado.WalkMode
+    sunReadout.innerHTML = `<b>${t("layer_sun")}</b> ${sunDirection.azimuth.toFixed(0)}° az · ${sunDirection.elevation.toFixed(0)}° alt`;
+    moonReadout.innerHTML =
+      `<b>${t("layer_moon")}</b> ${moonValue.elevation < 0 ? t("below_horizon") : `${moonValue.azimuth.toFixed(0)}° az · ${moonValue.elevation.toFixed(0)}° alt`}` +
+      ` · ${(litFraction * 100).toFixed(0)} % ${t("lit")}`;
+    placeReadout.textContent = state.WalkMode
       ? t(window.matchMedia("(pointer: coarse)").matches ? "walk_hint_touch" : "walk_hint")
-      : `${t("observer")} ${grados(estado.ObserverLat, "N", "S")}, ${grados(estado.ObserverLong, t("east"), t("west"))} · zoom ${estado.Zoom.toFixed(1)}×`;
+      : `${t("observer")} ${degreesText(state.ObserverLat, "N", "S")}, ${degreesText(state.ObserverLong, t("east"), t("west"))} · zoom ${state.Zoom.toFixed(1)}×`;
     // En primera persona las cifras son las del panel, con su refracción.
-    lecturaHorizonte.hidden = !estado.WalkMode || estado.HorizonMode;
-    if (estado.WalkMode) {
-      const h = datosHorizonte(estado.Pressure, estado.Temperature, estado.WalkAltitude);
-      lecturaHorizonte.textContent = t("horizon_line")
-        .replace("%s", textoDistancia(h.distance, opciones.preferencias.unidades))
+    horizonReadout.hidden = !state.WalkMode || state.HorizonMode;
+    if (state.WalkMode) {
+      const h = horizonData(state.Pressure, state.Temperature, state.WalkAltitude);
+      horizonReadout.textContent = t("horizon_line")
+        .replace("%s", formatDistance(h.distance, options.preferences.units))
         .replace("%s", h.geometric.toFixed(3))
         .replace("%s", h.refracted.toFixed(3));
     }
-    secciones.carta.hidden = !estado.ChartMode || estado.WalkMode;
+    menuSections.chart.hidden = !state.ChartMode || state.WalkMode;
     // A pie solo Sol y Luna cambian algo: el resto es de la escena orbital.
-    secciones.capas.hidden = estado.WalkMode;
+    menuSections.layers.hidden = state.WalkMode;
 
     // El texto de `explore` trae su icono en el CSV; aquí el icono va aparte.
-    const texto2 = botonPaseo.querySelector(".txt");
-    if (texto2) texto2.textContent = t(estado.WalkMode ? "leave" : "explore");
-    botonPaseo.title = t("explore_tip");
-    botonPaseo.setAttribute("aria-pressed", String(estado.WalkMode));
+    const labelNode = walkButton.querySelector(".txt");
+    if (labelNode) labelNode.textContent = t(state.WalkMode ? "leave" : "explore");
+    walkButton.title = t("explore_tip");
+    walkButton.setAttribute("aria-pressed", String(state.WalkMode));
 
-    const reproductor = opciones.reproductor;
-    for (let i = 0; i < botonesDemo.length; i += 1) {
-      botonesDemo[i]?.setAttribute("aria-pressed", String(reproductor?.reproduciendo === true && reproductor.indice === i));
+    const player = options.player;
+    for (let i = 0; i < demoButtons.length; i += 1) {
+      demoButtons[i]?.setAttribute("aria-pressed", String(player?.isPlaying === true && player.index === i));
     }
-    const textoDemo = String((estado as unknown as Record<string, unknown>).Description ?? "");
-    const traducido = textoDemo ? (opciones.textoDemo?.(textoDemo) ?? textoDemo) : "";
-    descripcion.textContent = traducido;
-    descripcion.hidden = traducido === "";
+    const demoText = String((state as unknown as Record<string, unknown>).Description ?? "");
+    const translated = demoText ? (options.demoText?.(demoText) ?? demoText) : "";
+    description.textContent = translated;
+    description.hidden = translated === "";
 
-    CAPAS.forEach((capa, i) => {
-      const b = botonesCapa[i];
+    LAYERS.forEach((layer, i) => {
+      const b = layerButtons[i];
       if (!b) return;
-      b.setAttribute("aria-pressed", String(capa.claves.every((clave) => Boolean(estado[clave]))));
-      b.hidden = estado.WalkMode && !(capa.claves[0] === "ShowSun" || capa.claves[0] === "ShowMoon");
+      b.setAttribute("aria-pressed", String(layer.keys.every((key) => Boolean(state[key]))));
+      b.hidden = state.WalkMode && !(layer.keys[0] === "ShowSun" || layer.keys[0] === "ShowMoon");
     });
   };
 
-  estado.on(actualizar);
-  textos.pintar(actualizar);
+  state.on(refresh);
+  i18n.paint(refresh);
 
-  return { actualizar, barra, pie };
+  return { refresh, topBar, footer };
 }
 
-type Rotular = (b: HTMLElement, texto: string | null, ayuda?: string) => void;
+type BindLabel = (b: HTMLElement, text: string | null, help?: string) => void;
 
 /** Botón del dock: icono y texto aparte, para quedarse en icono en estrecho. */
-function botonDock(icono: string, texto: string, ayuda: string, rotular: Rotular): HTMLButtonElement {
-  const b = boton("", "");
-  const ic = document.createElement("span");
-  ic.className = "ic";
-  ic.setAttribute("aria-hidden", "true");
-  ic.textContent = icono;
-  const txt = document.createElement("span");
-  txt.className = "txt";
-  rotular(txt, texto);
-  rotular(b, null, ayuda);
-  b.append(ic, txt);
+function dockButton(icon: string, text: string, help: string, bindLabel: BindLabel): HTMLButtonElement {
+  const b = button("", "");
+  const iconSpan = document.createElement("span");
+  iconSpan.className = "ic";
+  iconSpan.setAttribute("aria-hidden", "true");
+  iconSpan.textContent = icon;
+  const textSpan = document.createElement("span");
+  textSpan.className = "txt";
+  bindLabel(textSpan, text);
+  bindLabel(b, null, help);
+  b.append(iconSpan, textSpan);
   return b;
 }
 
 /** Menú emergente sobre su botón: se cierra con Esc o pulsando fuera. */
-function crearMenu(disparador: HTMLButtonElement): { caja: HTMLElement; panel: HTMLElement; cerrar(): void } {
-  const caja = document.createElement("div");
-  caja.className = "menu";
+function createMenu(trigger: HTMLButtonElement): { box: HTMLElement; panel: HTMLElement; close(): void } {
+  const box = document.createElement("div");
+  box.className = "menu";
   const panel = document.createElement("div");
   panel.className = "menu-panel";
   panel.hidden = true;
-  const abrir = (abierto: boolean) => {
-    panel.hidden = !abierto;
-    disparador.setAttribute("aria-expanded", String(abierto));
+  const openSheet = (isOpen: boolean) => {
+    panel.hidden = !isOpen;
+    trigger.setAttribute("aria-expanded", String(isOpen));
   };
-  abrir(false);
-  disparador.addEventListener("click", (ev) => {
-    abrir(panel.hidden === true);
+  openSheet(false);
+  trigger.addEventListener("click", (ev) => {
+    openSheet(panel.hidden === true);
     // Con teclado (clic sin ratón) el foco entra en el menú.
     if (!panel.hidden && ev.detail === 0) panel.querySelector("button")?.focus();
   });
   document.addEventListener("pointerdown", (ev) => {
-    if (!caja.contains(ev.target as Node)) abrir(false);
+    if (!box.contains(ev.target as Node)) openSheet(false);
   });
-  caja.addEventListener("keydown", (ev) => {
+  box.addEventListener("keydown", (ev) => {
     if (ev.key !== "Escape" || panel.hidden) return;
     ev.stopPropagation();
-    abrir(false);
-    disparador.focus();
+    openSheet(false);
+    trigger.focus();
   });
-  caja.append(disparador, panel);
-  return { caja, panel, cerrar: () => abrir(false) };
+  box.append(trigger, panel);
+  return { box, panel, close: () => openSheet(false) };
 }
 
 /** Bloque de un menú con su rúbrica. */
-function seccionMenu(rotulo: string, rotular: Rotular): HTMLElement {
-  const seccion = document.createElement("section");
-  const titulo = document.createElement("h3");
-  titulo.className = "rotulo";
-  rotular(titulo, rotulo);
-  seccion.append(titulo);
-  return seccion;
+function menuSection(label: string, bindLabel: BindLabel): HTMLElement {
+  const section = document.createElement("section");
+  const title = document.createElement("h3");
+  title.className = "caption";
+  bindLabel(title, label);
+  section.append(title);
+  return section;
 }
 
-function iconoForma(forma: Forma): string {
-  return forma === "rect" ? ICONO.rectangulo : forma === "sphere" ? ICONO.esfera : ICONO.disco;
+function shapeIcon(forma: Shape): string {
+  return forma === "rect" ? ICONS.rectangle : forma === "sphere" ? ICONS.sphere : ICONS.disc;
 }
 
 /** Fracción iluminada de la luna a partir de las direcciones celestes. */
-function iluminacion(luna: [number, number, number], sol: [number, number, number]): number {
-  const norma = (v: [number, number, number]) => Math.hypot(v[0], v[1], v[2]) || 1;
-  const producto = (luna[0] * sol[0] + luna[1] * sol[1] + luna[2] * sol[2]) / (norma(luna) * norma(sol));
-  return Math.min(Math.max((1 - producto) / 2, 0), 1);
+function illumination(moonValue: [number, number, number], sunDirection: [number, number, number]): number {
+  const norm = (v: [number, number, number]) => Math.hypot(v[0], v[1], v[2]) || 1;
+  const dotProduct = (moonValue[0] * sunDirection[0] + moonValue[1] * sunDirection[1] + moonValue[2] * sunDirection[2]) / (norm(moonValue) * norm(sunDirection));
+  return Math.min(Math.max((1 - dotProduct) / 2, 0), 1);
 }
 

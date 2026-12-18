@@ -6,7 +6,7 @@
  * fuente; ninguno viene de gematrinator.com.
  */
 
-export interface Cifrado {
+export interface Cipher {
   id: string;
   name: string;
   values: Record<string, number>;
@@ -14,13 +14,13 @@ export interface Cifrado {
   source: string;
 }
 
-export interface ResultadoGematria {
+export interface GematriaResult {
   total: number;
   words: Array<{ word: string; value: number }>;
 }
 
 /** Pares diacrítico → letra base (mayúsculas y minúsculas). */
-const PLIEGUES: Record<string, string> = {
+const FOLDS: Record<string, string> = {
   À: "A", Á: "A", Â: "A", Ã: "A", Ä: "A", Å: "A", Ā: "A", Ă: "A", Ą: "A",
   à: "A", á: "A", â: "A", ã: "A", ä: "A", å: "A", ā: "A", ă: "A", ą: "A",
   Ç: "C", Ć: "C", Ĉ: "C", Ċ: "C", Č: "C", ç: "C", ć: "C", ĉ: "C", ċ: "C", č: "C",
@@ -47,31 +47,31 @@ const PLIEGUES: Record<string, string> = {
 };
 
 /** Mayúsculas, sin diacríticos; solo A-Z y espacios simples. */
-export function normalizar(texto: string): string {
-  let salida = "";
-  for (const ch of texto) {
-    const plegado = PLIEGUES[ch];
-    if (plegado) {
-      salida += plegado;
+export function normalize(text: string): string {
+  let output = "";
+  for (const ch of text) {
+    const folded = FOLDS[ch];
+    if (folded) {
+      output += folded;
       continue;
     }
-    const arriba = ch.toUpperCase();
-    const codigo = arriba.codePointAt(0) ?? 0;
-    if ((codigo >= 65 && codigo <= 90) || arriba === " ") salida += arriba;
-    else if (ch === "\t" || ch === "\n" || ch === "\r") salida += " ";
+    const up = ch.toUpperCase();
+    const code = up.codePointAt(0) ?? 0;
+    if ((code >= 65 && code <= 90) || up === " ") output += up;
+    else if (ch === "\t" || ch === "\n" || ch === "\r") output += " ";
   }
-  return salida.split(" ").filter(Boolean).join(" ");
+  return output.split(" ").filter(Boolean).join(" ");
 }
 
-export function valor(texto: string, cifrado: Cifrado): ResultadoGematria {
-  const norm = normalizar(texto);
+export function value(text: string, cipher: Cipher): GematriaResult {
+  const norm = normalize(text);
   let total = 0;
   const words: Array<{ word: string; value: number }> = [];
   if (norm !== "") {
-    for (const palabra of norm.split(" ")) {
+    for (const word of norm.split(" ")) {
       let v = 0;
-      for (const ch of palabra) v += cifrado.values[ch] ?? 0;
-      words.push({ word: palabra, value: v });
+      for (const ch of word) v += cipher.values[ch] ?? 0;
+      words.push({ word: word, value: v });
       total += v;
     }
   }
@@ -79,6 +79,6 @@ export function valor(texto: string, cifrado: Cifrado): ResultadoGematria {
 }
 
 /** Un resultado por cifrado, en el orden de `data/ciphers.json`. */
-export function todosLosValores(texto: string, cifrados: Cifrado[]): Array<ResultadoGematria & { id: string; name: string }> {
-  return cifrados.map((c) => ({ ...valor(texto, c), id: c.id, name: c.name }));
+export function allValues(text: string, ciphers: Cipher[]): Array<GematriaResult & { id: string; name: string }> {
+  return ciphers.map((c) => ({ ...value(text, c), id: c.id, name: c.name }));
 }

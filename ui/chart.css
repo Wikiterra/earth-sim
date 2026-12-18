@@ -1,0 +1,332 @@
+/* Contenido del panel de carta natal; la hoja en sí está en hud.css. */
+
+/* Glifos de signos y cuerpos. Solo se descargan al abrir la carta (OFL, los
+   mismos de Godot); el resto de la interfaz no los necesita. */
+@font-face {
+  font-family: "Noto Symbols";
+  src: url("./fonts/NotoSansSymbols-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Noto Symbols 2";
+  src: url("./fonts/NotoSansSymbols2-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+
+/* Etiquetas DOM de la carta 3D (CSS2DRenderer): glifos y nombres de estrellas. */
+.chart-label {
+  pointer-events: none;
+  font-family: "Noto Symbols", "Noto Symbols 2", system-ui, sans-serif;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow:
+    0 0 3px #000,
+    0 0 2px #000,
+    0 0 1px #000;
+  text-align: center;
+}
+
+.chart-label span {
+  display: inline-block;
+}
+
+.actions,
+.chart-layers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.chart-layers[hidden] {
+  display: none;
+}
+
+.chart-layers button {
+  border-radius: 999px;
+  font-size: 0.8125rem;
+}
+
+.chart-summary {
+  margin: 0 0 var(--space-2);
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.chart-panel h3 {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.chart-panel input {
+  width: 100%;
+  min-height: 36px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-high);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.875rem;
+}
+
+.chart-list {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+}
+
+.chart-list button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  white-space: normal;
+  gap: 0 var(--space-2);
+  width: 100%;
+  margin-bottom: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+  border-radius: var(--radius);
+}
+
+.chart-list strong {
+  font-size: 0.9375rem;
+}
+
+.chart-list span {
+  grid-column: 1;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.chart-list em {
+  grid-row: 1;
+  grid-column: 2;
+  font-style: normal;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0 6px;
+  align-self: start;
+}
+
+.profiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.chart-form {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.chart-form .row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.chart-form label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.chart-form label.check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  align-self: end;
+  min-height: 36px;
+}
+
+.chart-form label.check input {
+  width: auto;
+  min-height: 0;
+}
+
+.calc-state {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+/* Rueda y tablas */
+
+.chart-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.wheel {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  margin: 0 auto var(--space-2);
+}
+
+.wheel .ring {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.wheel .line {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.wheel .sign {
+  font-family: "Noto Symbols", "Noto Symbols 2", "Segoe UI Symbol", system-ui, sans-serif;
+  fill: var(--text-muted);
+  font-size: 13px;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+
+.wheel .cusp {
+  stroke: var(--border);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.wheel .cusp.strong {
+  stroke: var(--text-muted);
+  stroke-width: 1.5;
+  stroke-dasharray: none;
+}
+
+.wheel .number {
+  fill: var(--text-muted);
+  font-size: 9px;
+  text-anchor: middle;
+}
+
+.wheel .glyph {
+  fill: var(--text);
+  font-size: 17px;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  font-family: "Noto Symbols", "Noto Symbols 2", "Segoe UI Symbol", system-ui, sans-serif;
+}
+
+.wheel .glyph.sun {
+  fill: var(--sun);
+}
+
+.wheel .glyph.moon {
+  fill: var(--moon);
+}
+
+.wheel .axis {
+  stroke: var(--brand);
+  stroke-width: 2;
+}
+
+.wheel .axis-label {
+  fill: var(--brand);
+  font-size: 10px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.wheel .aspect {
+  stroke-width: 1;
+  opacity: 0.65;
+}
+
+.wheel .aspect.harmonious {
+  stroke: #3f8f6b;
+}
+
+.wheel .aspect.tense {
+  stroke: #b0563f;
+}
+
+.wheel .aspect.conjunction {
+  stroke: var(--text-muted);
+}
+
+.chart-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.chart-table th,
+.chart-table td {
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.chart-table thead th {
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.glyph-inline {
+  font-family: "Noto Symbols", "Noto Symbols 2", "Segoe UI Symbol", system-ui, sans-serif;
+  font-size: 1.0625rem;
+}
+
+.sign-inline {
+  font-family: "Noto Symbols", "Noto Symbols 2", "Segoe UI Symbol", system-ui, sans-serif;
+  color: var(--text-muted);
+}
+
+.aspect-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--space-1) var(--space-3);
+  font-size: 0.875rem;
+}
+
+.orbs {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.balance {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--space-2);
+}
+
+.cell {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.cell b {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.empty {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+
+

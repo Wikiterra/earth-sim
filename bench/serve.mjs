@@ -17,18 +17,18 @@ import { createServer } from "node:http";
 import { extname, join, normalize, resolve } from "node:path";
 import { createGzip } from "node:zlib";
 
-const carpeta = process.argv[2];
-if (!carpeta) {
+const folder = process.argv[2];
+if (!folder) {
   console.error("uso: node bench/serve.mjs <carpeta> [--port=8080] [--coop] [--gzip]");
   process.exit(2);
 }
 
-const raiz = resolve(carpeta);
-const puerto = Number(process.argv.find((a) => a.startsWith("--port="))?.slice(7) ?? 8080);
+const root = resolve(folder);
+const port = Number(process.argv.find((a) => a.startsWith("--port="))?.slice(7) ?? 8080);
 const coop = process.argv.includes("--coop");
 const gzip = process.argv.includes("--gzip");
 
-const TIPOS = {
+const TYPES = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
   ".mjs": "text/javascript; charset=utf-8",
@@ -45,48 +45,48 @@ const TIPOS = {
   ".woff2": "font/woff2",
 };
 
-const YA_COMPRIMIDO = new Set([".png", ".jpg", ".webp", ".woff2", ".pck", ".gz", ".br"]);
+const ALREADY_COMPRESSED = new Set([".png", ".jpg", ".webp", ".woff2", ".pck", ".gz", ".br"]);
 
 createServer((req, res) => {
-  const ruta = normalize(decodeURIComponent((req.url ?? "/").split("?")[0]));
-  let archivo = join(raiz, ruta.endsWith("/") ? join(ruta, "index.html") : ruta);
-  if (!archivo.startsWith(raiz)) {
+  const urlPath = normalize(decodeURIComponent((req.url ?? "/").split("?")[0]));
+  let fileName = join(root, urlPath.endsWith("/") ? join(urlPath, "index.html") : urlPath);
+  if (!fileName.startsWith(root)) {
     res.writeHead(403).end("fuera de la carpeta");
     return;
   }
   let stats;
   try {
-    stats = statSync(archivo);
+    stats = statSync(fileName);
     if (stats.isDirectory()) {
-      archivo = join(archivo, "index.html");
-      stats = statSync(archivo);
+      fileName = join(fileName, "index.html");
+      stats = statSync(fileName);
     }
   } catch {
     res.writeHead(404).end("no encontrado");
     return;
   }
 
-  const extension = extname(archivo).toLowerCase();
-  const aceptaGzip = /\bgzip\b/.test(req.headers["accept-encoding"] ?? "");
-  const comprimir = gzip && aceptaGzip && !YA_COMPRIMIDO.has(extension);
+  const extension = extname(fileName).toLowerCase();
+  const acceptsGzip = /\bgzip\b/.test(req.headers["accept-encoding"] ?? "");
+  const shouldCompress = gzip && acceptsGzip && !ALREADY_COMPRESSED.has(extension);
 
-  const cabeceras = {
-    "Content-Type": TIPOS[extension] ?? "application/octet-stream",
+  const headers = {
+    "Content-Type": TYPES[extension] ?? "application/octet-stream",
     "Cache-Control": "no-store",
   };
-  if (comprimir) cabeceras["Content-Encoding"] = "gzip";
-  else cabeceras["Content-Length"] = String(stats.size);
+  if (shouldCompress) headers["Content-Encoding"] = "gzip";
+  else headers["Content-Length"] = String(stats.size);
   if (coop) {
-    cabeceras["Cross-Origin-Opener-Policy"] = "same-origin";
-    cabeceras["Cross-Origin-Embedder-Policy"] = "require-corp";
+    headers["Cross-Origin-Opener-Policy"] = "same-origin";
+    headers["Cross-Origin-Embedder-Policy"] = "require-corp";
   }
 
-  res.writeHead(200, cabeceras);
-  const flujo = createReadStream(archivo);
-  if (comprimir) flujo.pipe(createGzip()).pipe(res);
-  else flujo.pipe(res);
-}).listen(puerto, "127.0.0.1", () => {
+  res.writeHead(200, headers);
+  const stream = createReadStream(fileName);
+  if (shouldCompress) stream.pipe(createGzip()).pipe(res);
+  else stream.pipe(res);
+}).listen(port, "127.0.0.1", () => {
   console.log(
-    `sirviendo ${raiz} en http://127.0.0.1:${puerto}/${[coop && "COOP/COEP", gzip && "gzip"].filter(Boolean).join(" ") || ""}`,
+    `sirviendo ${root} en http://127.0.0.1:${port}/${[coop && "COOP/COEP", gzip && "gzip"].filter(Boolean).join(" ") || ""}`,
   );
 });

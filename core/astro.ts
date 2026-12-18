@@ -10,7 +10,7 @@
  * (`SunCelestCoord`, `MoonDomeCoord`, …) para comparar contra los golden.
  */
 
-import { latLngToScene, type Forma } from "./geometria-mundo";
+import { latLngToScene, type Shape } from "./world-geometry";
 import { type Vec3 } from "./vec3";
 
 /** Día sidéreo, en horas. */
@@ -37,21 +37,21 @@ const rad = (deg: number) => (deg * Math.PI) / 180;
 const deg = (r: number) => (r * 180) / Math.PI;
 const clamp = (x: number, min: number, max: number) => Math.min(Math.max(x, min), max);
 
-export function rotX(v: Vec3, anguloDeg: number): Vec3 {
-  const c = Math.cos(rad(anguloDeg));
-  const s = Math.sin(rad(anguloDeg));
+export function rotX(v: Vec3, angleDeg: number): Vec3 {
+  const c = Math.cos(rad(angleDeg));
+  const s = Math.sin(rad(angleDeg));
   return [v[0], c * v[1] - s * v[2], s * v[1] + c * v[2]];
 }
 
-export function rotY(v: Vec3, anguloDeg: number): Vec3 {
-  const c = Math.cos(rad(anguloDeg));
-  const s = Math.sin(rad(anguloDeg));
+export function rotY(v: Vec3, angleDeg: number): Vec3 {
+  const c = Math.cos(rad(angleDeg));
+  const s = Math.sin(rad(angleDeg));
   return [c * v[0] + s * v[2], v[1], -s * v[0] + c * v[2]];
 }
 
-export function rotZ(v: Vec3, anguloDeg: number): Vec3 {
-  const c = Math.cos(rad(anguloDeg));
-  const s = Math.sin(rad(anguloDeg));
+export function rotZ(v: Vec3, angleDeg: number): Vec3 {
+  const c = Math.cos(rad(angleDeg));
+  const s = Math.sin(rad(angleDeg));
   return [c * v[0] - s * v[1], s * v[0] + c * v[1], v[2]];
 }
 
@@ -83,13 +83,13 @@ export function moonToCelest(v: Vec3, dateTime: number): Vec3 {
 }
 
 /** Dirección celeste del sol para un ángulo sobre la eclíptica. */
-export function sunCelest(angulo: number): Vec3 {
-  return rotX([Math.cos(rad(angulo)), Math.sin(rad(angulo)), 0], AXIAL_TILT);
+export function sunCelest(angle: number): Vec3 {
+  return rotX([Math.cos(rad(angle)), Math.sin(rad(angle)), 0], AXIAL_TILT);
 }
 
 /** Dirección celeste de la luna para un ángulo sobre su órbita. */
-export function moonCelest(angulo: number, dateTime: number): Vec3 {
-  return moonToCelest([Math.cos(rad(angulo)), Math.sin(rad(angulo)), 0], dateTime);
+export function moonCelest(angle: number, dateTime: number): Vec3 {
+  return moonToCelest([Math.cos(rad(angle)), Math.sin(rad(angle)), 0], dateTime);
 }
 
 /** {lat, lng} en grados a vector de la longitud dada (inversa de coordToLatLng). */
@@ -172,7 +172,7 @@ export function bodySubPoint(celestLL: { lat: number; lng: number }, rot: number
  * esfera orbita.
  */
 export function luminaryScenePos(
-  forma: Forma,
+  forma: Shape,
   celestLL: { lat: number; lng: number },
   dome: Vec3,
   rot: number,
@@ -186,12 +186,12 @@ export function luminaryScenePos(
   return [p[0] * k, p[1] * k, p[2] * k];
 }
 
-export interface Derivado {
+export interface Derived {
   EarthRotAngle: number;
   MoonPrecessAngle: number;
   ObserverFeCoord: Vec3;
   MoonNorthCelestCoord: Vec3;
-  [clave: string]: number | Vec3 | { lat: number; lng: number } | { azimuth: number; elevation: number };
+  [key: string]: number | Vec3 | { lat: number; lng: number } | { azimuth: number; elevation: number };
 }
 
 /**
@@ -202,38 +202,38 @@ export function compute(
   dateTime: number,
   obsLat: number,
   obsLng: number,
-  forma: Forma,
+  forma: Shape,
   domeSize: number,
   domeHeight: number,
   radiusSphere: number,
-): Derivado {
+): Derived {
   const rot = earthRotAngle(dateTime);
   const obs = latLngToScene(forma, RADIUS_FE, obsLat, obsLng);
-  const d: Derivado = {
+  const d: Derived = {
     EarthRotAngle: rot,
     MoonPrecessAngle: moonPrecessAngle(dateTime),
     ObserverFeCoord: obs,
     MoonNorthCelestCoord: moonToCelest([0, 0, 1], dateTime),
   };
 
-  for (const cuerpo of ["Sun", "Moon"] as const) {
-    const esSol = cuerpo === "Sun";
-    const ang = esSol ? sunAngle(dateTime) : moonAngle(dateTime);
-    const celest = esSol ? sunCelest(ang) : moonCelest(ang, dateTime);
+  for (const body of ["Sun", "Moon"] as const) {
+    const isSun = body === "Sun";
+    const ang = isSun ? sunAngle(dateTime) : moonAngle(dateTime);
+    const celest = isSun ? sunCelest(ang) : moonCelest(ang, dateTime);
     const ll = coordToLatLng(celest);
     const local = celestToLocalGlobe(celest, obsLat, obsLng, rot);
     const dome = domeCoord(ll.lat, ll.lng, domeSize, domeHeight);
-    const enEsfera: Vec3 = [local[0] * radiusSphere, local[1] * radiusSphere, local[2] * radiusSphere];
+    const onSphere: Vec3 = [local[0] * radiusSphere, local[1] * radiusSphere, local[2] * radiusSphere];
 
-    d[`${cuerpo}CelestAngle`] = ang;
-    d[`${cuerpo}CelestCoord`] = celest;
-    d[`${cuerpo}CelestLatLong`] = ll;
-    d[`${cuerpo}DomeCoord`] = dome;
-    d[`${cuerpo}LocalGlobeCoord`] = local;
-    d[`${cuerpo}AnglesGlobe`] = localGlobeToAngles(local);
-    d[`${cuerpo}FeCelestSphereCoord`] = localGlobeToGlobalFe(enEsfera, obs, obsLng);
-    d[`${cuerpo}SubPoint`] = bodySubPoint(ll, rot);
-    d[`${cuerpo}ScenePos`] = luminaryScenePos(forma, ll, dome, rot, domeHeight);
+    d[`${body}CelestAngle`] = ang;
+    d[`${body}CelestCoord`] = celest;
+    d[`${body}CelestLatLong`] = ll;
+    d[`${body}DomeCoord`] = dome;
+    d[`${body}LocalGlobeCoord`] = local;
+    d[`${body}AnglesGlobe`] = localGlobeToAngles(local);
+    d[`${body}FeCelestSphereCoord`] = localGlobeToGlobalFe(onSphere, obs, obsLng);
+    d[`${body}SubPoint`] = bodySubPoint(ll, rot);
+    d[`${body}ScenePos`] = luminaryScenePos(forma, ll, dome, rot, domeHeight);
   }
 
   return d;

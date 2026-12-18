@@ -21,7 +21,7 @@ Mide, por corrida y con caché frío:
   interpretable.
 
 Cada corrida escribe `bench/out/<label>-<fecha>.json` (ignorado por git) y la
-mediana de las 5 va a la tabla de `docs/linea-base.md`. El JSON es la evidencia;
+mediana de las 5 va a la tabla de `docs/baseline.md`. El JSON es la evidencia;
 la tabla, el resumen.
 
 Notas:

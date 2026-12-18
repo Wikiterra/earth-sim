@@ -12,48 +12,48 @@ import {
   earthRotAngle,
   localGlobeToAngles,
   RADIUS_FE,
-  type Derivado,
+  type Derived,
 } from "../core/astro";
-import { FORMAS, latLngToScene } from "../core/geometria-mundo";
+import { SHAPES, latLngToScene } from "../core/world-geometry";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-interface Escenario {
-  archivo: string;
+interface Scenario {
+  fileName: string;
   lat: number;
   lng: number;
   dt: number;
   forma: "disc" | "rect" | "sphere";
 }
 
-const ESCENARIOS: Escenario[] = [
-  { archivo: "default-state-chromium-linux.json", lat: 0, lng: 15, dt: 360.5, forma: "disc" },
-  { archivo: "tfe-state-chromium-linux.json", lat: -79.78324896, lng: -83.33692904, dt: 2904.5, forma: "disc" },
-  { archivo: "world-rect-chromium-linux.json", lat: 0, lng: 15, dt: 360.5, forma: "rect" },
-  { archivo: "world-sphere-chromium-linux.json", lat: 0, lng: 15, dt: 360.5, forma: "sphere" },
+const SCENARIOS: Scenario[] = [
+  { fileName: "default-state-chromium-linux.json", lat: 0, lng: 15, dt: 360.5, forma: "disc" },
+  { fileName: "tfe-state-chromium-linux.json", lat: -79.78324896, lng: -83.33692904, dt: 2904.5, forma: "disc" },
+  { fileName: "world-rect-chromium-linux.json", lat: 0, lng: 15, dt: 360.5, forma: "rect" },
+  { fileName: "world-sphere-chromium-linux.json", lat: 0, lng: 15, dt: 360.5, forma: "sphere" },
 ];
 
 /** Los snapshots de la web guardan 10 cifras significativas. */
-const cerca = (a: number, b: number) => Math.abs(a - b) <= 1e-8 * Math.max(1, Math.abs(b));
+const near = (a: number, b: number) => Math.abs(a - b) <= 1e-8 * Math.max(1, Math.abs(b));
 
-function compara(got: unknown, want: unknown, donde: string): void {
+function compare(got: unknown, want: unknown, where: string): void {
   if (typeof want === "number") {
-    expect(cerca(got as number, want), `${donde}: ${got} != ${want}`).toBe(true);
+    expect(near(got as number, want), `${where}: ${got} != ${want}`).toBe(true);
     return;
   }
   if (Array.isArray(want)) {
     const g = got as number[];
-    expect(g.length, `${donde}: longitud`).toBe(want.length);
+    expect(g.length, `${where}: longitud`).toBe(want.length);
     want.forEach((w, i) => {
-      expect(cerca(g[i] ?? Number.NaN, w as number), `${donde}[${i}]: ${g[i]} != ${w}`).toBe(true);
+      expect(near(g[i] ?? Number.NaN, w as number), `${where}[${i}]: ${g[i]} != ${w}`).toBe(true);
     });
     return;
   }
   if (want && typeof want === "object") {
-    for (const clave of Object.keys(want as Record<string, unknown>)) {
-      const w = (want as Record<string, unknown>)[clave];
-      const g = (got as Record<string, unknown>)?.[clave];
-      compara(g, w, `${donde}.${clave}`);
+    for (const key of Object.keys(want as Record<string, unknown>)) {
+      const w = (want as Record<string, unknown>)[key];
+      const g = (got as Record<string, unknown>)?.[key];
+      compare(g, w, `${where}.${key}`);
     }
   }
 }
@@ -62,33 +62,33 @@ const json = async (rel: string) => JSON.parse(await readFile(join(ROOT, rel), "
 
 describe("astronomía del modelo", () => {
   it("reproduce los cuatro snapshots de la web", async () => {
-    for (const esc of ESCENARIOS) {
-      const golden = await json(`tests/golden/${esc.archivo}`);
+    for (const esc of SCENARIOS) {
+      const golden = await json(`tests/golden/${esc.fileName}`);
       const got = compute(esc.dt, esc.lat, esc.lng, esc.forma, 1, 9000, 5000) as unknown as Record<string, unknown>;
-      let comparadas = 0;
-      for (const clave of Object.keys(got)) {
-        if (!(clave in golden)) continue;
-        comparadas += 1;
-        compara(got[clave], golden[clave], `${esc.archivo}.${clave}`);
+      let compared = 0;
+      for (const key of Object.keys(got)) {
+        if (!(key in golden)) continue;
+        compared += 1;
+        compare(got[key], golden[key], `${esc.fileName}.${key}`);
       }
-      expect(comparadas, `${esc.archivo}: claves comparadas`).toBe(14);
+      expect(compared, `${esc.fileName}: claves comparadas`).toBe(14);
     }
   });
 
   it("el sol avanza ~15° por hora al oeste en las tres formas", () => {
-    const hora = 1 / 24;
-    for (const forma of FORMAS) {
+    const clockText = 1 / 24;
+    for (const forma of SHAPES) {
       const a = compute(360.5, 0, 15, forma, 1, 9000, 5000);
-      const b = compute(360.5 + hora, 0, 15, forma, 1, 9000, 5000);
+      const b = compute(360.5 + clockText, 0, 15, forma, 1, 9000, 5000);
       const lngA = (a.SunSubPoint as { lng: number }).lng;
       const lngB = (b.SunSubPoint as { lng: number }).lng;
-      const paso = (((lngB - lngA + 540) % 360) - 180) as number;
-      expect(Math.abs(paso + 15), `${forma}: ${paso}`).toBeLessThan(0.5);
+      const step = (((lngB - lngA + 540) % 360) - 180) as number;
+      expect(Math.abs(step + 15), `${forma}: ${step}`).toBeLessThan(0.5);
     }
   });
 
   it("el sol se coloca según la forma", () => {
-    for (const forma of FORMAS) {
+    for (const forma of SHAPES) {
       const d = compute(360.5, 0, 15, forma, 1, 9000, 5000);
       const pos = d.SunScenePos as number[];
       const sub = d.SunSubPoint as { lat: number; lng: number };
@@ -97,15 +97,15 @@ describe("astronomía del modelo", () => {
         const radial = Math.hypot(pos[0] ?? 0, pos[1] ?? 0, pos[2] ?? 0);
         expect(Math.abs(radial - (RADIUS_FE + 9000))).toBeLessThan(1e-6);
       } else if (forma === "rect") {
-        const suelo = latLngToScene("rect", RADIUS_FE, sub.lat, sub.lng);
+        const floorValue = latLngToScene("rect", RADIUS_FE, sub.lat, sub.lng);
         expect(Math.abs((pos[2] ?? 0) - 9000)).toBeLessThan(1e-9);
-        expect(Math.abs((pos[0] ?? 0) - suelo[0])).toBeLessThan(1e-9);
-        expect(Math.abs((pos[1] ?? 0) - suelo[1])).toBeLessThan(1e-9);
+        expect(Math.abs((pos[0] ?? 0) - floorValue[0])).toBeLessThan(1e-9);
+        expect(Math.abs((pos[1] ?? 0) - floorValue[1])).toBeLessThan(1e-9);
       } else {
         // En el disco el azimut del sol es su longitud subsolar.
         const az = (Math.atan2(pos[1] ?? 0, pos[0] ?? 0) * 180) / Math.PI;
-        const dif = ((az - sub.lng + 540) % 360) - 180;
-        expect(Math.abs(dif)).toBeLessThan(1e-6);
+        const delta = ((az - sub.lng + 540) % 360) - 180;
+        expect(Math.abs(delta)).toBeLessThan(1e-6);
       }
     }
   });
@@ -124,10 +124,10 @@ describe("astronomía del modelo", () => {
       expect(rot).toBeLessThan(360);
     }
     for (const lat of [90, -90]) {
-      for (const forma of FORMAS) {
-        const d = compute(360.5, lat, 0, forma, 1, 9000, 5000) as Derivado;
-        for (const clave of ["SunScenePos", "MoonScenePos", "SunFeCelestSphereCoord", "ObserverFeCoord"]) {
-          for (const c of d[clave] as number[]) expect(Number.isFinite(c), `${forma} ${lat} ${clave}`).toBe(true);
+      for (const forma of SHAPES) {
+        const d = compute(360.5, lat, 0, forma, 1, 9000, 5000) as Derived;
+        for (const key of ["SunScenePos", "MoonScenePos", "SunFeCelestSphereCoord", "ObserverFeCoord"]) {
+          for (const c of d[key] as number[]) expect(Number.isFinite(c), `${forma} ${lat} ${key}`).toBe(true);
         }
         expect(Number.isFinite((d.SunAnglesGlobe as { azimuth: number }).azimuth)).toBe(true);
       }
@@ -143,9 +143,9 @@ describe("astronomía del modelo", () => {
   });
 
   it("cenit, polo sur y domo bajo no rompen nada", () => {
-    const cenit = localGlobeToAngles([1, 0, 0]);
-    expect(cenit.azimuth).toBe(0);
-    expect(Math.abs(cenit.elevation - 90)).toBeLessThan(1e-9);
+    const zenith = localGlobeToAngles([1, 0, 0]);
+    expect(zenith.azimuth).toBe(0);
+    expect(Math.abs(zenith.elevation - 90)).toBeLessThan(1e-9);
     expect(coordToLatLng([0, 0, -1])).toEqual({ lat: -90, lng: 0 });
   });
 });

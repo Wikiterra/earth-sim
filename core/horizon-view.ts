@@ -1,0 +1,145 @@
+/**
+ * horizon-view.ts — números del modo Horizonte (globo): radio efectivo,
+ * horizonte, puntos de la superficie, objetivos y óptica del telescopio.
+ *
+ * Es la única fuente para la malla, las líneas y el panel: los tres salen de
+ * aquí con la misma altura del ojo y el mismo R'. Las fórmulas son las de
+ * `physics.ts` (las del Horizon Simulator); aquí solo se componen.
+ */
+
+import {
+  computeHorizonGeometry,
+  computeHorizonRefractionAngle,
+  computeObjectGeometry,
+  computeRefractionCoeff,
+  STANDARD_GRADIENT,
+  EARTH_RADIUS_M,
+  type ObjectGeometry,
+} from "./physics";
+
+/** Cómo se elige k: de la presión y temperatura, o un valor fijo. */
+export const REFRACTIONS = ["pt", "0", "0.13", "0.17"] as const;
+export type Refraction = (typeof REFRACTIONS)[number];
+
+/** Focal del telescopio, en mm equivalentes a 35 mm. */
+export const FOCAL_MIN_MM = 20;
+export const FOCAL_MAX_MM = 3000;
+/** Focal al entrar en primera persona y al coger los prismáticos. */
+export const FOCAL_FIRST_PERSON_MM = 28;
+export const FOCAL_BINOCULARS_MM = 200;
+/** A partir de aquí la vista se enmarca como unos prismáticos. */
+export const FOCAL_FRAME_MM = 100;
+/** Con el ojo a ras de suelo la geometría degenera: se calcula a 10 cm. */
+const MIN_VIEW_HEIGHT_M = 0.1;
+/** Semidiagonal del fotograma de 35 mm (diagonal 43,2 mm, como la web). */
+const HALF_DIAGONAL_MM = 21.6;
+
+export function refractionCoefficient(mode: string, pressureMbar: number, temperatureK: number): number {
+  const fixed = Number(mode);
+  if (mode !== "pt" && Number.isFinite(fixed)) return fixed;
+  return computeRefractionCoeff(pressureMbar, temperatureK, STANDARD_GRADIENT);
+}
+
+export interface ViewData {
+  height: number;
+  k: number;
+  /** R' = R / (1 − k) */
+  radius: number;
+  /** Caída del horizonte bajo el nivel del ojo, en radianes. */
+  geometricDip: number;
+  refractedDip: number;
+  /** Distancia al horizonte sobre la superficie, en metros. */
+  geometricDistance: number;
+  distance: number;
+  /** Visual recta del ojo al horizonte. */
+  sightDrop: number;
+  /** Caída del horizonte respecto al suelo del observador. */
+  drop: number;
+}
+
+export function viewData(eyeHeight: number, k: number): ViewData {
+  const height = Math.max(eyeHeight, MIN_VIEW_HEIGHT_M);
+  const radius = EARTH_RADIUS_M / (1 - k);
+  const geometricHorizon = computeHorizonGeometry(EARTH_RADIUS_M, height);
+  const refractedHorizon = computeHorizonGeometry(radius, height);
+  return {
+    height,
+    k,
+    radius,
+    geometricDip: geometricHorizon.horizDropAnglFromEyeLvl,
+    refractedDip: refractedHorizon.horizDropAnglFromEyeLvl,
+    geometricDistance: geometricHorizon.horizSurfDist,
+    distance: refractedHorizon.horizSurfDist,
+    sightDrop: refractedHorizon.horizDistLineOfSight,
+    drop: refractedHorizon.horizDropFromObsSurf,
+  };
+}
+
+/**
+ * Punto de la superficie a `distance` metros (por el arco) del pie del
+ * observador: cuánto avanza en horizontal y cuánto queda bajo su plano
+ * tangente. `2R·sin²` no pierde precisión a distancias cortas.
+ */
+export function surfacePoint(distance: number, radius: number): { ahead: number; drop: number; angle: number } {
+  const angle = distance / radius;
+  const s = Math.sin(angle / 2);
+  return { ahead: radius * Math.sin(angle), drop: 2 * radius * s * s, angle };
+}
+
+/** Parte visible y oculta de un objetivo vertical de `size` metros. */
+export function targetData(distance: number, size: number, view: ViewData): ObjectGeometry {
+  const refractionAngle = computeHorizonRefractionAngle(
+    EARTH_RADIUS_M,
+    view.radius,
+    view.height,
+    view.distance,
+    view.k,
+  );
+  const g = computeObjectGeometry(
+    distance,
+    0,
+    size,
+    view.radius,
+    EARTH_RADIUS_M,
+    view.height,
+    view.refractedDip,
+    refractionAngle,
+    view.k,
+  );
+  // Un objetivo entero bajo el horizonte oculta como mucho su propia altura.
+  return { ...g, objHidden: Math.min(g.objHidden, size) };
+}
+
+/** Campo vertical (grados) de una focal en un lienzo de la relación de aspecto dada. */
+export function verticalFov(focalMm: number, aspect: number): number {
+  const tangent = HALF_DIAGONAL_MM / focalMm / Math.sqrt(1 + aspect * aspect);
+  return (2 * Math.atan(tangent) * 180) / Math.PI;
+}
+
+/**
+ * Cabeceo (grados) y focal con los que el objetivo ocupa cerca de un tercio del
+ * alto del lienzo, centrado en su parte visible.
+ */
+export function frameTarget(
+  distance: number,
+  size: number,
+  view: ViewData,
+  aspect: number,
+): { pitchAngle: number; focal: number } {
+  const elevationOf = (heightAboveBase: number) => {
+    const p = surfacePoint(distance, view.radius);
+    const ahead = p.ahead + heightAboveBase * Math.sin(p.angle);
+    const rise = -p.drop + heightAboveBase * Math.cos(p.angle) - view.height;
+    return Math.atan2(rise, ahead);
+  };
+  const hiddenPart = targetData(distance, size, view).objHidden;
+  const low = elevationOf(hiddenPart);
+  const up = elevationOf(size);
+  // Si no se ve nada, se encuadra el punto del horizonte tras el que está.
+  const middle = hiddenPart >= size ? -view.refractedDip : (low + up) / 2;
+  const angular = Math.max(elevationOf(size) - elevationOf(0), 1e-6);
+  const fov = (Math.min(angular * 3, Math.PI / 3) * 180) / Math.PI;
+  const tangent = Math.tan((fov * Math.PI) / 360);
+  const focal = HALF_DIAGONAL_MM / (tangent * Math.sqrt(1 + aspect * aspect));
+  return { pitchAngle: (middle * 180) / Math.PI, focal: Math.min(Math.max(focal, FOCAL_MIN_MM), FOCAL_MAX_MM) };
+}

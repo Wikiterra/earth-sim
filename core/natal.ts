@@ -7,7 +7,7 @@
  * Puro: grados, longitudes este positivas, y las efemérides entran como dato.
  */
 
-import { type Efemerides, type Posicion } from "./efemerides";
+import { type Ephemeris, type Position } from "./ephemeris";
 
 export const BODIES = [
   "sun",
@@ -25,12 +25,12 @@ export const BODIES = [
 ] as const;
 
 export const ASPECTOS: Record<string, number> = { conj: 0, opp: 180, tri: 120, sq: 90, sext: 60 };
-const ORBE_MAYOR = 8;
-const ORBE_SEXTIL = 6;
-const ORBE_LUMINARIA = 2;
-export const ELEMENTOS = ["fire", "earth", "air", "water"] as const;
-export const MODALIDADES = ["cardinal", "fixed", "mutable"] as const;
-const CUERPOS_ELEMENTO: readonly string[] = [
+const ORB_MAJOR = 8;
+const ORB_SEXTILE = 6;
+const ORB_LUMINARY = 2;
+export const ELEMENTS = ["fire", "earth", "air", "water"] as const;
+export const MODALITIES = ["cardinal", "fixed", "mutable"] as const;
+const ELEMENT_BODIES: readonly string[] = [
   "sun",
   "moon",
   "mercury",
@@ -45,7 +45,7 @@ const CUERPOS_ELEMENTO: readonly string[] = [
 const J2000 = 2451545.0;
 const PLACIDUS_MAX_ITER = 50;
 const PLACIDUS_TOL = 1e-7;
-const ORBE_ESTRELLA = 1;
+const ORB_STAR = 1;
 /** JD UT del 1.1.2017 0h UT (fecha cero de la simulación). */
 export const SIM_EPOCH_JD = 2457754.5;
 
@@ -55,7 +55,7 @@ const clamp = (x: number, min: number, max: number) => Math.min(Math.max(x, min)
 const posMod = (a: number, b: number) => ((a % b) + b) % b;
 
 /** Nutación IAU 1980 (Meeus 22.A): [D, M, M', F, Ω, ψ, ψ·T, ε, ε·T], en 0,0001″. */
-const NUTACION: ReadonlyArray<readonly [number, number, number, number, number, number, number, number, number]> = [
+const NUTATION: ReadonlyArray<readonly [number, number, number, number, number, number, number, number, number]> = [
   [0, 0, 0, 0, 1, -171996, -174.2, 92025, 8.9],
   [-2, 0, 0, 2, 2, -13187, -1.6, 5736, -3.1],
   [0, 0, 0, 2, 2, -2274, -0.2, 977, -0.5],
@@ -94,7 +94,7 @@ const NUTACION: ReadonlyArray<readonly [number, number, number, number, number, 
 ];
 
 /** [Δψ, Δε] en grados para un instante TT (Meeus cap. 22). */
-export function nutacion(jdTT: number): [number, number] {
+export function nutation(jdTT: number): [number, number] {
   const t = (jdTT - J2000) / 36525;
   const t2 = t * t;
   const t3 = t2 * t;
@@ -105,7 +105,7 @@ export function nutacion(jdTT: number): [number, number] {
   const om = 125.04452 - 1934.136261 * t + 0.0020708 * t2 + t3 / 450000;
   let dpsi = 0;
   let deps = 0;
-  for (const r of NUTACION) {
+  for (const r of NUTATION) {
     const arg = rad(r[0] * d + r[1] * m + r[2] * mp + r[3] * f + r[4] * om);
     dpsi += (r[5] + r[6] * t) * Math.sin(arg);
     deps += (r[7] + r[8] * t) * Math.cos(arg);
@@ -114,10 +114,10 @@ export function nutacion(jdTT: number): [number, number] {
 }
 
 /** Oblicuidad verdadera: media IAU (Meeus 22.2) + nutación en oblicuidad. */
-export function oblicuidad(jdTT: number): number {
+export function obliquity(jdTT: number): number {
   const t = (jdTT - J2000) / 36525;
   const eps0 = 23 + 26 / 60 + (21.448 - 46.815 * t - 0.00059 * t * t + 0.001813 * t * t * t) / 3600;
-  return eps0 + nutacion(jdTT)[1];
+  return eps0 + nutation(jdTT)[1];
 }
 
 /** Tiempo sidéreo aparente de Greenwich, grados (Meeus 12.4 + ecuación de los equinoccios). */
@@ -125,15 +125,15 @@ export function gast(jdUT: number, deltaTDays: (jd: number) => number): number {
   const t = (jdUT - J2000) / 36525;
   const gmst = 280.46061837 + 360.98564736629 * (jdUT - J2000) + 0.000387933 * t * t - (t * t * t) / 38710000;
   const jdTT = jdUT + deltaTDays(jdUT);
-  const eq = nutacion(jdTT)[0] * Math.cos(rad(oblicuidad(jdTT)));
+  const eq = nutation(jdTT)[0] * Math.cos(rad(obliquity(jdTT)));
   return posMod(gmst + eq, 360);
 }
 
-export interface PosicionCarta extends Partial<Posicion> {
+export interface ChartPosition extends Partial<Position> {
   lon: number;
 }
 
-export interface CuerpoCarta {
+export interface ChartBody {
   lon: number;
   lat: number;
   speed: number;
@@ -143,8 +143,8 @@ export interface CuerpoCarta {
   house: number;
 }
 
-export interface Carta {
-  bodies: Record<string, CuerpoCarta>;
+export interface Chart {
+  bodies: Record<string, ChartBody>;
   asc: number | null;
   mc: number | null;
   cusps: number[];
@@ -160,15 +160,15 @@ export interface Carta {
 }
 
 /** Carta a partir de posiciones ya calculadas. Sin hora: asc y mc son null y no hay casas. */
-export function construirCarta(
-  posiciones: Record<string, PosicionCarta | number>,
+export function buildChart(
+  positions: Record<string, ChartPosition | number>,
   gastDeg: number,
   epsDeg: number,
   lat: number,
   lon: number,
   hasTime: boolean,
-  estrellas: EstrellaFija[] = [],
-): Carta {
+  stars: FixedStar[] = [],
+): Chart {
   let asc: number | null = null;
   let mc: number | null = null;
   let cusps: number[] = [];
@@ -188,15 +188,15 @@ export function construirCarta(
   }
 
   const ids: string[] = [];
-  for (const id of BODIES) if (id in posiciones) ids.push(id);
-  for (const id of Object.keys(posiciones)) {
+  for (const id of BODIES) if (id in positions) ids.push(id);
+  for (const id of Object.keys(positions)) {
     if (!id.startsWith("_") && !ids.includes(id)) ids.push(id);
   }
 
-  const bodies: Record<string, CuerpoCarta> = {};
+  const bodies: Record<string, ChartBody> = {};
   for (const id of ids) {
-    const crudo = posiciones[id];
-    const p = (typeof crudo === "number" ? { lon: crudo } : crudo) as PosicionCarta;
+    const raw = positions[id];
+    const p = (typeof raw === "number" ? { lon: raw } : raw) as ChartPosition;
     const l = posMod(Number(p.lon), 360);
     const sign = Math.min(Math.floor(l / 30), 11);
     bodies[id] = {
@@ -206,24 +206,24 @@ export function construirCarta(
       retrograde: Boolean(p.retrograde ?? false),
       sign,
       deg_in_sign: l - 30 * sign,
-      house: casaDe(l, cusps),
+      house: houseOf(l, cusps),
     };
   }
 
   const elements: Record<string, Record<string, string[]>> = {};
-  for (const el of ELEMENTOS) {
+  for (const el of ELEMENTS) {
     elements[el] = {};
-    for (const mo of MODALIDADES) elements[el]![mo] = [];
+    for (const mo of MODALITIES) elements[el]![mo] = [];
   }
   for (const id of ids) {
-    if (CUERPOS_ELEMENTO.includes(id)) anadirElemento(elements, id, bodies[id]!.lon);
+    if (ELEMENT_BODIES.includes(id)) addElement(elements, id, bodies[id]!.lon);
   }
   if (hasTime && asc !== null && mc !== null) {
-    anadirElemento(elements, "asc", asc);
-    anadirElemento(elements, "mc", mc);
+    addElement(elements, "asc", asc);
+    addElement(elements, "mc", mc);
   }
 
-  const jdTT = Number(posiciones._jd_tt ?? Number.NaN);
+  const jdTT = Number(positions._jd_tt ?? Number.NaN);
 
   return {
     bodies,
@@ -231,10 +231,10 @@ export function construirCarta(
     mc,
     cusps,
     houses_fallback: fallback,
-    aspects: aspectos(ids, bodies),
+    aspects: aspectList(ids, bodies),
     elements,
     has_time: hasTime,
-    fixed_stars: jdTT === jdTT ? conjuncionesEstrellas(bodies, jdTT, epsDeg, estrellas) : [],
+    fixed_stars: jdTT === jdTT ? starConjunctions(bodies, jdTT, epsDeg, stars) : [],
     eps: epsDeg,
     jd_tt: jdTT,
     lat,
@@ -242,7 +242,7 @@ export function construirCarta(
   };
 }
 
-export interface EstrellaFija {
+export interface FixedStar {
   hr?: number;
   name: string;
   ra: number;
@@ -253,31 +253,31 @@ export interface EstrellaFija {
 }
 
 /** Conjunciones en longitud (orbe ≤ 1°) entre los cuerpos y las estrellas con nombre. */
-export function conjuncionesEstrellas(
+export function starConjunctions(
   bodies: Record<string, { lon: number }>,
   jdTT: number,
   epsDeg: number,
-  estrellas: EstrellaFija[],
+  stars: FixedStar[],
 ): Array<{ star: string; body: string; orb: number }> {
-  const salida: Array<{ star: string; body: string; orb: number }> = [];
-  if (jdTT !== jdTT) return salida;
-  for (const estrella of estrellas) {
-    if (!estrella.name) continue;
-    const lonEstrella = eclipticaDeFecha(estrella, jdTT, epsDeg).lon;
+  const output: Array<{ star: string; body: string; orb: number }> = [];
+  if (jdTT !== jdTT) return output;
+  for (const starDir of stars) {
+    if (!starDir.name) continue;
+    const starLon = eclipticOfDate(starDir, jdTT, epsDeg).lon;
     for (const id of Object.keys(bodies)) {
-      const orbe = Math.abs(posMod(bodies[id]!.lon - lonEstrella + 180, 360) - 180);
-      if (orbe <= ORBE_ESTRELLA) salida.push({ star: estrella.name, body: id, orb: orbe });
+      const orbDeg = Math.abs(posMod(bodies[id]!.lon - starLon + 180, 360) - 180);
+      if (orbDeg <= ORB_STAR) output.push({ star: starDir.name, body: id, orb: orbDeg });
     }
   }
-  return salida;
+  return output;
 }
 
 /** {ra, dec} medios del equinoccio de la fecha: movimiento propio + precesión (Meeus 21). */
-export function ecuatorialDeFecha(estrella: EstrellaFija, jdTT: number): { ra: number; dec: number } {
+export function equatorialOfDate(starDir: FixedStar, jdTT: number): { ra: number; dec: number } {
   const t = (jdTT - J2000) / 36525;
-  const anios = (jdTT - J2000) / 365.25;
-  const dec0 = estrella.dec + (estrella.pm_dec * anios) / 3600;
-  const ra0 = estrella.ra + (estrella.pm_ra * anios) / 3600 / Math.cos(rad(estrella.dec));
+  const years = (jdTT - J2000) / 365.25;
+  const dec0 = starDir.dec + (starDir.pm_dec * years) / 3600;
+  const ra0 = starDir.ra + (starDir.pm_ra * years) / 3600 / Math.cos(rad(starDir.dec));
   const zeta = rad((2306.2181 * t + 0.30188 * t * t + 0.017998 * t * t * t) / 3600);
   const z = rad((2306.2181 * t + 1.09468 * t * t + 0.018203 * t * t * t) / 3600);
   const theta = rad((2004.3109 * t - 0.42665 * t * t - 0.041833 * t * t * t) / 3600);
@@ -290,8 +290,8 @@ export function ecuatorialDeFecha(estrella: EstrellaFija, jdTT: number): { ra: n
 }
 
 /** {lon, lat} eclípticas de la fecha para la oblicuidad dada. */
-export function eclipticaDeFecha(estrella: EstrellaFija, jdTT: number, epsDeg: number): { lon: number; lat: number } {
-  const eq = ecuatorialDeFecha(estrella, jdTT);
+export function eclipticOfDate(starDir: FixedStar, jdTT: number, epsDeg: number): { lon: number; lat: number } {
+  const eq = equatorialOfDate(starDir, jdTT);
   const a = rad(eq.ra);
   const d = rad(eq.dec);
   const e = rad(epsDeg);
@@ -301,56 +301,56 @@ export function eclipticaDeFecha(estrella: EstrellaFija, jdTT: number, epsDeg: n
 }
 
 /** Carta de un instante: posiciones (TT = UT + ΔT), GAST y ε. */
-export function cartaDelMomento(
+export function chartOfMoment(
   jdUT: number,
   lat: number,
   lon: number,
   hasTime: boolean,
-  efemerides: Efemerides,
-  estrellas: EstrellaFija[] = [],
-): Carta {
-  const dia0 = Math.floor(jdUT + 0.5) - 0.5;
-  const jd = hasTime ? jdUT : dia0 + 0.5;
-  const jdTT = jd + efemerides.deltaTDays(jd);
-  const posiciones: Record<string, PosicionCarta | number> = { _jd_tt: jdTT };
+  ephemeris: Ephemeris,
+  stars: FixedStar[] = [],
+): Chart {
+  const day0 = Math.floor(jdUT + 0.5) - 0.5;
+  const jd = hasTime ? jdUT : day0 + 0.5;
+  const jdTT = jd + ephemeris.deltaTDays(jd);
+  const positions: Record<string, ChartPosition | number> = { _jd_tt: jdTT };
   for (const id of BODIES) {
-    const p = efemerides.position(id, jdTT);
-    if (p) posiciones[id] = p;
+    const p = ephemeris.position(id, jdTT);
+    if (p) positions[id] = p;
   }
-  const carta = construirCarta(posiciones, gast(jd, (x) => efemerides.deltaTDays(x)), oblicuidad(jdTT), lat, lon, hasTime, estrellas);
+  const chart = buildChart(positions, gast(jd, (x) => ephemeris.deltaTDays(x)), obliquity(jdTT), lat, lon, hasTime, stars);
   if (!hasTime) {
-    const m0 = efemerides.position("moon", dia0 + efemerides.deltaTDays(dia0));
-    const m1 = efemerides.position("moon", dia0 + 1 + efemerides.deltaTDays(dia0 + 1));
-    (carta as Carta & { moon_range?: Array<number | null> }).moon_range = [m0?.lon ?? null, m1?.lon ?? null];
+    const m0 = ephemeris.position("moon", day0 + ephemeris.deltaTDays(day0));
+    const m1 = ephemeris.position("moon", day0 + 1 + ephemeris.deltaTDays(day0 + 1));
+    (chart as Chart & { moon_range?: Array<number | null> }).moon_range = [m0?.lon ?? null, m1?.lon ?? null];
   }
-  return carta;
+  return chart;
 }
 
 /** Cúspides Placidus 1..12, o [] si no hay semiarco o no converge. */
 export function placidus(ramc: number, eps: number, lat: number, asc: number, mc: number): number[] {
   if (Math.abs(lat) + eps >= 90) return [];
-  const c11 = cuspidePlacidus(ramc, eps, lat, 1 / 3, true);
-  const c12 = cuspidePlacidus(ramc, eps, lat, 2 / 3, true);
-  const c2 = cuspidePlacidus(ramc, eps, lat, 2 / 3, false);
-  const c3 = cuspidePlacidus(ramc, eps, lat, 1 / 3, false);
+  const c11 = placidusCusp(ramc, eps, lat, 1 / 3, true);
+  const c12 = placidusCusp(ramc, eps, lat, 2 / 3, true);
+  const c2 = placidusCusp(ramc, eps, lat, 2 / 3, false);
+  const c3 = placidusCusp(ramc, eps, lat, 1 / 3, false);
   if ([c11, c12, c2, c3].some((c) => Number.isNaN(c))) return [];
 
-  const mitad = [asc, c2, c3, posMod(mc + 180, 360), posMod(c11 + 180, 360), posMod(c12 + 180, 360)];
-  const salida = [...mitad];
-  for (const c of mitad) salida.push(posMod(c + 180, 360));
-  return salida;
+  const half = [asc, c2, c3, posMod(mc + 180, 360), posMod(c11 + 180, 360), posMod(c12 + 180, 360)];
+  const output = [...half];
+  for (const c of half) output.push(posMod(c + 180, 360));
+  return output;
 }
 
-function cuspidePlacidus(ramc: number, eps: number, lat: number, f: number, above: boolean): number {
+function placidusCusp(ramc: number, eps: number, lat: number, f: number, above: boolean): number {
   const e = rad(eps);
   const tphi = Math.tan(rad(lat));
-  let lam = eclDeRa(ramc + (above ? f * 90 : 180 - f * 90), e);
+  let lam = eclFromRa(ramc + (above ? f * 90 : 180 - f * 90), e);
   for (let i = 0; i < PLACIDUS_MAX_ITER; i += 1) {
     const x = -tphi * Math.tan(Math.asin(Math.sin(e) * Math.sin(rad(lam))));
     if (Math.abs(x) > 1) return Number.NaN;
     const dsa = deg(Math.acos(x));
     const ra = ramc + (above ? f * dsa : 180 - f * (180 - dsa));
-    const nl = eclDeRa(ra, e);
+    const nl = eclFromRa(ra, e);
     const diff = Math.abs(posMod(nl - lam + 180, 360) - 180);
     lam = nl;
     if (diff < PLACIDUS_TOL) return lam;
@@ -359,52 +359,52 @@ function cuspidePlacidus(ramc: number, eps: number, lat: number, f: number, abov
 }
 
 /** Longitud eclíptica (latitud 0) del punto con ascensión recta `ra`. */
-function eclDeRa(ra: number, e: number): number {
+function eclFromRa(ra: number, e: number): number {
   const a = rad(ra);
   return posMod(deg(Math.atan2(Math.sin(a), Math.cos(a) * Math.cos(e))), 360);
 }
 
-export function casaDe(l: number, cusps: number[]): number {
+export function houseOf(l: number, cusps: number[]): number {
   if (cusps.length !== 12) return 0;
   for (let i = 0; i < 12; i += 1) {
-    const desde = cusps[i] ?? 0;
-    const hasta = cusps[(i + 1) % 12] ?? 0;
-    const tramo = posMod(hasta - desde, 360);
-    if (posMod(l - desde, 360) < tramo) return i + 1;
+    const from = cusps[i] ?? 0;
+    const to = cusps[(i + 1) % 12] ?? 0;
+    const segment = posMod(to - from, 360);
+    if (posMod(l - from, 360) < segment) return i + 1;
   }
   return 12;
 }
 
-function anadirElemento(elements: Record<string, Record<string, string[]>>, id: string, l: number): void {
-  const signo = Math.min(Math.floor(posMod(l, 360) / 30), 11);
-  const el = ELEMENTOS[signo % 4] ?? "fire";
-  const mo = MODALIDADES[signo % 3] ?? "cardinal";
+function addElement(elements: Record<string, Record<string, string[]>>, id: string, l: number): void {
+  const sign = Math.min(Math.floor(posMod(l, 360) / 30), 11);
+  const el = ELEMENTS[sign % 4] ?? "fire";
+  const mo = MODALITIES[sign % 3] ?? "cardinal";
   elements[el]![mo]!.push(id);
 }
 
 /** Aspectos entre cada par: orbe 8° (sextil 6°), +2° si interviene el Sol o la Luna. */
-export function aspectos(
+export function aspectList(
   ids: string[],
   bodies: Record<string, { lon: number }>,
 ): Array<{ a: string; b: string; kind: string; orb: number }> {
-  const salida: Array<{ a: string; b: string; kind: string; orb: number }> = [];
+  const output: Array<{ a: string; b: string; kind: string; orb: number }> = [];
   for (let i = 0; i < ids.length; i += 1) {
     for (let j = i + 1; j < ids.length; j += 1) {
       const a = ids[i]!;
       const b = ids[j]!;
       const sep = Math.abs(posMod(bodies[a]!.lon - bodies[b]!.lon + 180, 360) - 180);
-      const bono = a === "sun" || a === "moon" || b === "sun" || b === "moon" ? ORBE_LUMINARIA : 0;
-      for (const [tipo, angulo] of Object.entries(ASPECTOS)) {
-        const orbe = Math.abs(sep - angulo);
-        const limite = (tipo === "sext" ? ORBE_SEXTIL : ORBE_MAYOR) + bono;
-        if (orbe <= limite) {
-          salida.push({ a, b, kind: tipo, orb: orbe });
+      const bonus = a === "sun" || a === "moon" || b === "sun" || b === "moon" ? ORB_LUMINARY : 0;
+      for (const [kindOf, angle] of Object.entries(ASPECTOS)) {
+        const orbDeg = Math.abs(sep - angle);
+        const limit = (kindOf === "sext" ? ORB_SEXTILE : ORB_MAJOR) + bonus;
+        if (orbDeg <= limit) {
+          output.push({ a, b, kind: kindOf, orb: orbDeg });
           break;
         }
       }
     }
   }
-  return salida;
+  return output;
 }
 
 /* ------------------------------------------------------------------------- */
@@ -412,7 +412,7 @@ export function aspectos(
 /* ------------------------------------------------------------------------- */
 
 /** JD UT de una fecha gregoriana en hora local con huso `utcOffsetH` (Meeus 7.1). */
-export function aJdUt(year: number, month: number, day: number, hour: number, minute: number, utcOffsetH: number): number {
+export function toJdUt(year: number, month: number, day: number, hour: number, minute: number, utcOffsetH: number): number {
   let y = year;
   let m = month;
   if (m <= 2) {
@@ -425,10 +425,10 @@ export function aJdUt(year: number, month: number, day: number, hour: number, mi
   return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + day + frac + b - 1524.5;
 }
 
-export function jdASim(jdUT: number): number {
+export function jdToSim(jdUT: number): number {
   return jdUT - SIM_EPOCH_JD;
 }
 
-export function simAJd(dateTime: number): number {
+export function simToJd(dateTime: number): number {
   return dateTime + SIM_EPOCH_JD;
 }

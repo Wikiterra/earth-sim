@@ -298,23 +298,23 @@ export function computeObjectGeometry(
 }
 
 /** Radio real de la Tierra (m) y altura del ojo (m) para el horizonte a pie. */
-export const RADIO_TIERRA_M = 6371000;
-export const ALTURA_OJO_M = 1.7;
+export const EARTH_RADIUS_M = 6371000;
+export const DEFAULT_EYE_M = 1.7;
 /** Gradiente térmico estándar (K/m), como `Sim.refraction_k()` de Godot. */
-export const GRADIENTE_ESTANDAR = -0.0065;
+export const STANDARD_GRADIENT = -0.0065;
 
 /**
  * Cifras del horizonte para el HUD y la vista a pie: distancia al horizonte
  * (m), caída geométrica y refractada (grados) con la presión y temperatura
  * actuales. La refracción sale de `refraction_coeff(P, T, -0.0065)`.
  */
-export function datosHorizonte(
+export function horizonData(
   pressureMbar: number,
   temperatureK: number,
-  height = ALTURA_OJO_M,
-  rGeom = RADIO_TIERRA_M,
+  height = DEFAULT_EYE_M,
+  rGeom = EARTH_RADIUS_M,
 ): { distance: number; geometric: number; refracted: number; k: number } {
-  const k = computeRefractionCoeff(pressureMbar, temperatureK, GRADIENTE_ESTANDAR);
+  const k = computeRefractionCoeff(pressureMbar, temperatureK, STANDARD_GRADIENT);
   const geometric = computeHorizonGeometry(rGeom, height);
   const rRefr = computeRefractedRadius(rGeom, computeRefractionFactor(k));
   const refracted = computeHorizonGeometry(rRefr, height);
@@ -353,8 +353,8 @@ export function horizonScreenOffset(
  * en el cenit. Es la que hace que el Sol se ponga un poco más tarde y que la
  * Luna se vea antes de salir.
  */
-export function refraccionAparente(elevacionDeg: number): number {
-  const h = Math.max(elevacionDeg, -1);
+export function apparentRefraction(elevationDeg: number): number {
+  const h = Math.max(elevationDeg, -1);
   if (h >= 90) return 0;
   const arcmin = 1.02 / Math.tan(((h + 10.3 / (h + 5.11)) * Math.PI) / 180);
   return Math.max(arcmin, 0) / 60;

@@ -37,7 +37,7 @@ independiente del arnés (OpenCode, Claude Code, Codex, lo que venga).
 Port a **Three.js** de `earth-sim-godot` (Godot 4.7), que a su vez porta la web
 `earth-sim-jsgraph`. Sustituye a la versión Godot —no convive con ella— e
 integra todo: domo/disco/rectángulo, calendario UTC, demos, primera persona con
-óptica, capas, i18n ES/EN, carta natal con perfiles y 48 precargados, casas
+óptica, capas, i18n ES/EN/DE, carta natal con perfiles y 48 precargados, casas
 Placidus, estrellas fijas y gematría.
 
 ```
@@ -46,7 +46,7 @@ sim/      estado único de la simulación + suscriptores (equivalente a SimState
 world/    única frontera con three y Vector3 (escena, materiales, capas, LOD).
 ui/       DOM: HUD, calendario, capas, tarjetas, editor de perfiles, i18n.
 data/     datos heredados de Godot tal cual (ver data/PROVENANCE.md).
-i18n/     fuentes CSV de textos ES/EN, heredadas de Godot.
+i18n/     fuentes CSV de textos ES/EN (heredadas de Godot) y DE.
 tests/    Vitest contra los golden (tests/golden/) y Playwright de estados fijados.
 bench/    arnés de medida (peso, heap, FPS, primera vista).
 docs/     línea base, presupuesto y decisiones.
@@ -60,7 +60,7 @@ tools/    utilidades de sincronización y generación.
   referencia numérica. No se cambian constantes ni se "mejora" una fórmula sin
   regenerar el golden y explicar por qué.
 - **No se inventan cifras.** Peso, memoria, FPS y primera vista salen de
-  `bench/`. El presupuesto está en `docs/linea-base.md`; si no hay medida, no
+  `bench/`. El presupuesto está en `docs/baseline.md`; si no hay medida, no
   hay afirmación.
 - **Arquitectura fijada (12 dic):** `core/` no importa `three`; `sim` es el
   único estado; `world` es la única frontera a `Vector3`; `ui` aparte. Three
@@ -82,8 +82,9 @@ tools/    utilidades de sincronización y generación.
     esferas.
   - El agua solo ondula en Walk; en órbita el globo va limpio.
   - El gnomon se coloca en km de escena, no en metros geodésicos.
-- **Idioma**: código y comentarios en español, commits en español imperativos
-  con área (`core:`, `world:`, `ui:`, `bench:`, `docs:`, `feat:`, `fix:`).
+- **Idioma**: el código en inglés (ficheros, identificadores, clases CSS,
+  parámetros de URL y claves guardadas); comentarios, documentación y commits
+  en español, los commits imperativos con área (`core:`, `world:`, `ui:`, `bench:`, `docs:`, `feat:`, `fix:`).
   LF siempre (`.gitattributes`).
 
 ## Verificación
@@ -101,4 +102,4 @@ pnpm bench        # peso, heap, FPS y primera vista (Chromium, frío)
   sea reproducible. Mismo JSON que "Copiar estado" de Godot.
 - Las cifras de rendimiento se miden en Chromium (escritorio 1280×760 y móvil
   emulado 390×844), caché frío, 5 repeticiones y mediana, con el hardware
-  anotado en `docs/linea-base.md`.
+  anotado en `docs/baseline.md`.

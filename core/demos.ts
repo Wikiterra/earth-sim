@@ -11,8 +11,8 @@
  * archivo de datos.
  */
 
-export interface NodoDemo {
-  TaskList?: NodoDemo[];
+export interface DemoNode {
+  TaskList?: DemoNode[];
   Mode?: "serial" | "parallel";
   Delay?: number;
   ValueRef?: string;
@@ -21,34 +21,34 @@ export interface NodoDemo {
   Sweep?: "linear" | "cosine";
 }
 
-export type Valores = Record<string, unknown>;
+export type ValueBag = Record<string, unknown>;
 
-interface Tarea {
+interface Task {
   step(dt: number): number;
 }
 
-const esNumero = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+const isNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
-class Hoja implements Tarea {
+class Leaf implements Task {
   private readonly ref: string;
-  private readonly fin: unknown;
-  private readonly duracion: number;
+  private readonly end: unknown;
+  private readonly duration: number;
   private delay: number;
-  private readonly barrido: "linear" | "cosine";
-  private empezada = false;
-  private transcurrido = 0;
-  private inicio: unknown = 0;
+  private readonly sweepSpec: "linear" | "cosine";
+  private started = false;
+  private elapsed = 0;
+  private start: unknown = 0;
 
   constructor(
-    private readonly values: Valores,
-    private readonly cambiadas: Set<string>,
-    nodo: NodoDemo,
+    private readonly values: ValueBag,
+    private readonly changedKeys: Set<string>,
+    node: DemoNode,
   ) {
-    this.ref = nodo.ValueRef ?? "";
-    this.fin = nodo.EndValue;
-    this.duracion = (nodo.TimeSpan ?? 0) / 1000;
-    this.delay = (nodo.Delay ?? 0) / 1000;
-    this.barrido = nodo.Sweep ?? "linear";
+    this.ref = node.ValueRef ?? "";
+    this.end = node.EndValue;
+    this.duration = (node.TimeSpan ?? 0) / 1000;
+    this.delay = (node.Delay ?? 0) / 1000;
+    this.sweepSpec = node.Sweep ?? "linear";
   }
 
   step(dt: number): number {
@@ -58,137 +58,137 @@ class Hoja implements Tarea {
       dt = -this.delay;
       this.delay = 0;
     }
-    if (!this.empezada) {
-      this.empezada = true;
-      this.inicio = this.values[this.ref] ?? 0;
+    if (!this.started) {
+      this.started = true;
+      this.start = this.values[this.ref] ?? 0;
       // Texto y booleanos no se interpolan: se fijan al empezar la tarea.
-      if ((!esNumero(this.fin) && typeof this.fin !== "boolean") || this.duracion <= 0) {
-        this.escribir(this.fin);
+      if ((!isNumber(this.end) && typeof this.end !== "boolean") || this.duration <= 0) {
+        this.write(this.end);
         return dt;
       }
     }
-    this.transcurrido += dt;
-    if (this.transcurrido >= this.duracion) {
-      this.escribir(this.fin);
-      return this.transcurrido - this.duracion;
+    this.elapsed += dt;
+    if (this.elapsed >= this.duration) {
+      this.write(this.end);
+      return this.elapsed - this.duration;
     }
-    let t = this.transcurrido / this.duracion;
-    if (this.barrido === "cosine") t = 0.5 - 0.5 * Math.cos(Math.PI * t);
-    this.escribir(interpolar(this.inicio, this.fin, t));
+    let t = this.elapsed / this.duration;
+    if (this.sweepSpec === "cosine") t = 0.5 - 0.5 * Math.cos(Math.PI * t);
+    this.write(interpolate(this.start, this.end, t));
     return -1;
   }
 
-  private escribir(valor: unknown): void {
-    this.values[this.ref] = valor;
-    this.cambiadas.add(this.ref);
+  private write(value: unknown): void {
+    this.values[this.ref] = value;
+    this.changedKeys.add(this.ref);
   }
 }
 
-function interpolar(a: unknown, b: unknown, t: number): number {
-  const inicio = esNumero(a) ? a : 0;
-  const fin = esNumero(b) ? b : 0;
-  return inicio + (fin - inicio) * t;
+function interpolate(a: unknown, b: unknown, t: number): number {
+  const start = isNumber(a) ? a : 0;
+  const end = isNumber(b) ? b : 0;
+  return start + (end - start) * t;
 }
 
-class Espera implements Tarea {
-  constructor(private restante: number) {}
+class Wait implements Task {
+  constructor(private remaining: number) {}
 
   step(dt: number): number {
-    this.restante -= dt;
-    return this.restante > 0 ? -1 : -this.restante;
+    this.remaining -= dt;
+    return this.remaining > 0 ? -1 : -this.remaining;
   }
 }
 
-class Serie implements Tarea {
-  private indice = 0;
-  constructor(private readonly tareas: Tarea[]) {}
+class Series implements Task {
+  private index = 0;
+  constructor(private readonly tasks: Task[]) {}
 
   step(dt: number): number {
-    while (this.indice < this.tareas.length) {
-      const tarea = this.tareas[this.indice];
-      if (!tarea) break;
-      const sobrante = tarea.step(dt);
-      if (sobrante < 0) return -1;
-      this.indice += 1;
-      dt = sobrante;
+    while (this.index < this.tasks.length) {
+      const task = this.tasks[this.index];
+      if (!task) break;
+      const leftover = task.step(dt);
+      if (leftover < 0) return -1;
+      this.index += 1;
+      dt = leftover;
     }
     return dt;
   }
 }
 
-class Paralelo implements Tarea {
-  private readonly hechas: boolean[];
-  constructor(private readonly tareas: Tarea[]) {
-    this.hechas = new Array(tareas.length).fill(false);
+class Parallel implements Task {
+  private readonly done: boolean[];
+  constructor(private readonly tasks: Task[]) {
+    this.done = new Array(tasks.length).fill(false);
   }
 
   step(dt: number): number {
-    let primero = Number.POSITIVE_INFINITY;
-    let todas = true;
-    for (let i = 0; i < this.tareas.length; i += 1) {
-      if (this.hechas[i]) continue;
-      const tarea = this.tareas[i];
-      if (!tarea) continue;
-      const sobrante = tarea.step(dt);
-      if (sobrante < 0) {
-        todas = false;
+    let first = Number.POSITIVE_INFINITY;
+    let all = true;
+    for (let i = 0; i < this.tasks.length; i += 1) {
+      if (this.done[i]) continue;
+      const task = this.tasks[i];
+      if (!task) continue;
+      const leftover = task.step(dt);
+      if (leftover < 0) {
+        all = false;
       } else {
-        this.hechas[i] = true;
-        primero = Math.min(primero, sobrante);
+        this.done[i] = true;
+        first = Math.min(first, leftover);
       }
     }
-    if (!todas) return -1;
-    return Number.isFinite(primero) ? primero : dt;
+    if (!all) return -1;
+    return Number.isFinite(first) ? first : dt;
   }
 }
 
 /** Línea de tiempo de una animación; `step` devuelve true al terminar. */
-export class LineaDemo {
-  readonly values: Valores;
-  private readonly raiz: Tarea;
-  private readonly cambiadas = new Set<string>();
+export class DemoTimeline {
+  readonly values: ValueBag;
+  private readonly root: Task;
+  private readonly changedKeys = new Set<string>();
 
-  constructor(arbol: NodoDemo, values: Valores) {
+  constructor(tree: DemoNode, values: ValueBag) {
     this.values = values;
-    this.raiz = construir(arbol, values, this.cambiadas);
+    this.root = build(tree, values, this.changedKeys);
   }
 
   /** Referencias de propiedad que usa un árbol (sin repetir). */
-  static refs(arbol: NodoDemo): string[] {
-    const vistas = new Set<string>();
-    const recorrer = (nodo: NodoDemo) => {
-      if (nodo.TaskList) for (const hijo of nodo.TaskList) recorrer(hijo);
-      else if (nodo.ValueRef) vistas.add(nodo.ValueRef);
+  static refs(tree: DemoNode): string[] {
+    const views = new Set<string>();
+    const walk = (node: DemoNode) => {
+      if (node.TaskList) for (const child of node.TaskList) walk(child);
+      else if (node.ValueRef) views.add(node.ValueRef);
     };
-    recorrer(arbol);
-    return [...vistas];
+    walk(tree);
+    return [...views];
   }
 
   /** Avanza `dt` segundos. Devuelve true cuando todas las tareas han terminado. */
   step(dt: number): boolean {
-    return this.raiz.step(dt) >= 0;
+    return this.root.step(dt) >= 0;
   }
 
   /** Claves que cambiaron desde la última llamada. */
   takeChanged(): string[] {
-    const claves = [...this.cambiadas];
-    this.cambiadas.clear();
-    return claves;
+    const keys = [...this.changedKeys];
+    this.changedKeys.clear();
+    return keys;
   }
 }
 
-function construir(nodo: NodoDemo, values: Valores, cambiadas: Set<string>): Tarea {
-  if (!nodo.TaskList) return new Hoja(values, cambiadas, nodo);
+function build(node: DemoNode, values: ValueBag, changedKeys: Set<string>): Task {
+  if (!node.TaskList) return new Leaf(values, changedKeys, node);
 
-  const hijos = nodo.TaskList.map((hijo) => construir(hijo, values, cambiadas));
-  const cuerpo: Tarea = (nodo.Mode ?? "serial") === "parallel" ? new Paralelo(hijos) : new Serie(hijos);
-  const delay = (nodo.Delay ?? 0) / 1000;
-  return delay > 0 ? new Serie([new Espera(delay), cuerpo]) : cuerpo;
+  const children = node.TaskList.map((child) => build(child, values, changedKeys));
+  const body: Task = (node.Mode ?? "serial") === "parallel" ? new Parallel(children) : new Series(children);
+  const delay = (node.Delay ?? 0) / 1000;
+  return delay > 0 ? new Series([new Wait(delay), body]) : body;
 }
 
 /** "PointerFrom[1]" → {name: "PointerFrom", index: 1}; otra clave → name vacío. */
-export function indicePuntero(clave: string): { name: string; index: number } {
-  const encontrado = /^(Pointer(?:From|To))\[([01])\]$/.exec(clave);
-  if (!encontrado) return { name: "", index: 0 };
-  return { name: encontrado[1] ?? "", index: Number(encontrado[2] ?? 0) };
+export function pointerIndex(key: string): { name: string; index: number } {
+  const found = /^(Pointer(?:From|To))\[([01])\]$/.exec(key);
+  if (!found) return { name: "", index: 0 };
+  return { name: found[1] ?? "", index: Number(found[2] ?? 0) };
 }
