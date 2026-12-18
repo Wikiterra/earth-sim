@@ -45,9 +45,11 @@ import {
 } from "three";
 import { latLngToScene } from "../core/geometria-mundo";
 import { refraccionAparente } from "../core/physics";
+import { EYE_HEIGHT_M } from "../core/caminante";
 import { RADIUS_FE, moonLitFraction } from "../core/astro";
 import type { Estado } from "../sim/estado";
 import { crearLuminaria, esAguaEn } from "./cielo";
+import { dibujarHorizonte } from "./horizonte";
 
 const M_POR_GRADO = 111_320;
 /** Lado del azulejo de suelo, en metros: el offset de la textura es distancia / lado. */
@@ -193,6 +195,10 @@ export class Paseo {
   private celdaX = Number.NaN;
   private celdaZ = Number.NaN;
   private celdaTerreno = Number.NaN;
+
+  /** Silueta del relieve por acimut (tan del ángulo de elevación máximo). */
+  private skyline = new Float32Array(0);
+  private skylineClave = "";
 
   constructor(
     private readonly estado: Estado,
@@ -422,17 +428,19 @@ export class Paseo {
 
     const h = (e.WalkHeading * Math.PI) / 180;
     const p = (e.WalkPitch * Math.PI) / 180;
+    // Subir/bajar (E/Q o la barra táctil) eleva al caminante y la cámara.
+    const vuelo = e.WalkAltitude - EYE_HEIGHT_M;
     if (this.terceraPersona) {
       // Cámara detrás del personaje: rumbo 0 = norte (−z), 90 = este (+x).
       const distancia = CAMARA_DISTANCIA * Math.cos(p);
       this.camara.position.set(
         Math.sin(h + Math.PI) * distancia,
-        alturaTerreno(this.desplazamiento.x, this.desplazamiento.z) + CAMARA_ALTURA + CAMARA_DISTANCIA * Math.sin(p),
+        alturaTerreno(this.desplazamiento.x, this.desplazamiento.z) + vuelo + CAMARA_ALTURA + CAMARA_DISTANCIA * Math.sin(p),
         -Math.cos(h + Math.PI) * distancia,
       );
       this.camara.up.set(0, 1, 0);
-      this.camara.lookAt(0, alturaTerreno(this.desplazamiento.x, this.desplazamiento.z) + 1.9, 0);
-      this.avatar.position.y = alturaAqui + 0.95;
+      this.camara.lookAt(0, alturaTerreno(this.desplazamiento.x, this.desplazamiento.z) + vuelo + 1.9, 0);
+      this.avatar.position.y = alturaAqui + vuelo + 0.95;
       this.avatar.rotation.y = -h;
       this.avatar.visible = true;
     } else {
@@ -453,6 +461,69 @@ export class Paseo {
 
     // Los props se colocan también sin haberse movido todavía.
     if (Number.isNaN(this.celdaX)) this.recolocarProps();
+  }
+
+  /**
+   * Silueta del relieve alrededor de la cámara: para cada acimut (2°), el
+   * máximo tan(elevación) de la línea del terreno vista desde el ojo. Sirve
+   * para no pintar el horizonte sobre una loma, como `Terrain.skyline` en Godot.
+   */
+  private obtenerSkyline(camX: number, camZ: number, camY: number): Float32Array {
+    const clave = `${Math.round(camX / 2)}|${Math.round(camZ / 2)}|${Math.round(camY * 2)}`;
+    if (clave === this.skylineClave) return this.skyline;
+    this.skylineClave = clave;
+    const bins = 180;
+    const salida = new Float32Array(bins);
+    const distancias: number[] = [];
+    for (let d = 12; d <= 3500; d *= 1.06) distancias.push(d);
+    for (let b = 0; b < bins; b += 1) {
+      const az = ((b * 360) / bins) * (Math.PI / 180);
+      const dx = Math.sin(az);
+      const dz = -Math.cos(az);
+      let maxTan = -Infinity;
+      for (const d of distancias) {
+        const alto = alturaTerreno(camX + dx * d, camZ + dz * d);
+        const tan = (alto - camY) / d;
+        if (tan > maxTan) maxTan = tan;
+      }
+      salida[b] = maxTan;
+    }
+    this.skyline = salida;
+    return salida;
+  }
+
+  /** Horizonte geométrico y refractado sobre la vista a pie. */
+  dibujarHorizonte(canvas: HTMLCanvasElement, ancho: number, alto: number, ratio: number): void {
+    if (ancho <= 0 || alto <= 0) return;
+    const anchoPx = Math.max(1, Math.round(ancho * ratio));
+    const altoPx = Math.max(1, Math.round(alto * ratio));
+    if (canvas.width !== anchoPx) canvas.width = anchoPx;
+    if (canvas.height !== altoPx) canvas.height = altoPx;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    const e = this.estado;
+    const dir = new Vector3();
+    this.camara.getWorldDirection(dir);
+    const pitch = Math.asin(clamp(dir.y, -1, 1));
+    const heading = (((Math.atan2(dir.x, -dir.z) * 180) / Math.PI) % 360 + 360) % 360;
+    const camX = this.desplazamiento.x + this.camara.position.x;
+    const camZ = this.desplazamiento.z + this.camara.position.z;
+    const alturaOjo = Math.max(this.camara.position.y - alturaTerreno(camX, camZ), 0.5);
+    const skyline = this.obtenerSkyline(camX, camZ, this.camara.position.y);
+    const bins = skyline.length || 1;
+    dibujarHorizonte(ctx, ancho, alto, {
+      fovDeg: this.camara.fov,
+      pitchRad: pitch,
+      headingDeg: heading,
+      pressure: e.Pressure,
+      temperature: e.Temperature,
+      eyeHeightM: alturaOjo,
+      bloqueado: (azimutDeg, dipRad) => {
+        const idx = ((Math.round((azimutDeg / 360) * bins) % bins) + bins) % bins;
+        return (skyline[idx] ?? -Infinity) > -Math.tan(dipRad);
+      },
+    });
   }
 
   /** Telescopio: estrecha o ensancha el campo de la cámara a pie (8°-70°). */

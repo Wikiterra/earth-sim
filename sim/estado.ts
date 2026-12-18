@@ -12,6 +12,7 @@
 
 import { compute, RADIUS_FE, type Derivado } from "../core/astro";
 import { esForma, wrapLng, type Forma } from "../core/geometria-mundo";
+import type { Carta, EstrellaFija } from "../core/natal";
 
 /** Propiedades que forman el estado guardable (las mismas que Godot). */
 export const GUARDABLES = [
@@ -39,6 +40,8 @@ export const GUARDABLES = [
   "ShowDomeRays",
   "ShowManyRays",
   "RayParameter",
+  "RayTarget",
+  "RaySource",
   "Pressure",
   "Temperature",
   "WalkMode",
@@ -88,6 +91,10 @@ export class Estado {
   ShowDomeRays = true;
   ShowManyRays = false;
   RayParameter = 1;
+  /** 0 = rayos del observador; ≥ 0.5 = rayos de la Tierra (como Godot). */
+  RayTarget = 0;
+  /** Fuente de los rayos de la Tierra: 0 = Sol, 1 = Luna, 2 = estrella del observador. */
+  RaySource = 0;
   /** mbar */
   Pressure = 1013.25;
   /** K */
@@ -103,6 +110,12 @@ export class Estado {
   ShowPlanets = true;
   ShowZodiac = true;
   ShowCatalogStars = true;
+  /** Carta calculada al abrir el modo Carta (no se guarda, como en Godot). */
+  chart: Carta | null = null;
+  /** Aspecto bajo el puntero en la rueda de la carta, para su arco en 3D. */
+  chartHover: { a: string; b: string; kind: string } | null = null;
+  /** Catálogo de estrellas fijas cargado al arrancar (para las capas 3D). */
+  estrellasCatalogo: EstrellaFija[] = [];
 
   /** Resultado de `astro.compute` para el estado actual. */
   derived: Derivado;
@@ -135,6 +148,8 @@ export class Estado {
     this.DomeSize = clamp(this.DomeSize, 1, 5);
     this.DomeHeight = clamp(this.DomeHeight, 2000, RADIUS_FE);
     this.RayParameter = clamp(this.RayParameter, 0.5, 2);
+    this.RayTarget = clamp(this.RayTarget, 0, 1);
+    this.RaySource = clamp(this.RaySource, 0, 2);
     this.Pressure = clamp(this.Pressure, 500, 1100);
     this.Temperature = clamp(this.Temperature, 250, 310);
     this.RadiusSphere = Math.min(clamp(this.RadiusSphere, 2000, 5000), this.DomeHeight);

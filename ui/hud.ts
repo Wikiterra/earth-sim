@@ -8,6 +8,8 @@
 
 import { partes, desdePartes, DIAS_UNIX_HASTA_CERO } from "../core/fechas";
 import { FORMAS, type Forma } from "../core/geometria-mundo";
+import { EYE_HEIGHT_M } from "../core/caminante";
+import { datosHorizonte } from "../core/physics";
 import type { Estado } from "../sim/estado";
 import type { Reproductor } from "../sim/reproductor";
 import { guardarIdioma, type Textos } from "./textos";
@@ -22,6 +24,7 @@ const ICONO = {
   domo: "⌂",
   domoPersonal: "◍",
   estrellas: "★",
+  orbitas: "◎",
   disco: "◉",
   rectangulo: "▭",
   esfera: "●",
@@ -29,19 +32,49 @@ const ICONO = {
 } as const;
 
 interface Capa {
-  clave: keyof Estado;
-  texto: string;
-  grupo: "capas" | "astros";
+  claves: Array<keyof Estado>;
+  etiqueta: string;
+  ayuda: string;
+  icono: string;
+  grupo: "capas" | "astros" | "carta";
 }
 
 const CAPAS: Capa[] = [
-  { clave: "ShowFeGrid", texto: "grid", grupo: "capas" },
-  { clave: "ShowShadow", texto: "shadow", grupo: "capas" },
-  { clave: "ShowDomeGrid", texto: "dome", grupo: "capas" },
-  { clave: "ShowSphere", texto: "pdome", grupo: "capas" },
-  { clave: "ShowStars", texto: "stars", grupo: "capas" },
-  { clave: "ShowSun", texto: "sun", grupo: "astros" },
-  { clave: "ShowMoon", texto: "moon", grupo: "astros" },
+  { claves: ["ShowFeGrid"], etiqueta: "layer_grid", ayuda: "layer_grid_tip", icono: ICONO.rejilla, grupo: "capas" },
+  { claves: ["ShowShadow"], etiqueta: "layer_shadow", ayuda: "layer_shadow_tip", icono: ICONO.sombra, grupo: "capas" },
+  { claves: ["ShowDomeGrid"], etiqueta: "layer_dome", ayuda: "layer_dome_tip", icono: ICONO.domo, grupo: "capas" },
+  { claves: ["ShowSphere"], etiqueta: "layer_pdome", ayuda: "layer_pdome_tip", icono: ICONO.domoPersonal, grupo: "capas" },
+  { claves: ["ShowStars"], etiqueta: "layer_stars", ayuda: "layer_stars_tip", icono: ICONO.estrellas, grupo: "capas" },
+  { claves: ["ShowSun"], etiqueta: "layer_sun", ayuda: "layer_sun_tip", icono: ICONO.sol, grupo: "astros" },
+  { claves: ["ShowMoon"], etiqueta: "layer_moon", ayuda: "layer_moon_tip", icono: ICONO.luna, grupo: "astros" },
+  {
+    claves: ["ShowSunTrack", "ShowMoonTrack"],
+    etiqueta: "layer_orbits",
+    ayuda: "layer_orbits_tip",
+    icono: ICONO.orbitas,
+    grupo: "astros",
+  },
+  {
+    claves: ["ShowPlanets"],
+    etiqueta: "chart_layer_planets",
+    ayuda: "chart_layer_planets_tip",
+    icono: ICONO.sol,
+    grupo: "carta",
+  },
+  {
+    claves: ["ShowZodiac"],
+    etiqueta: "chart_layer_zodiac",
+    ayuda: "chart_layer_zodiac_tip",
+    icono: ICONO.orbitas,
+    grupo: "carta",
+  },
+  {
+    claves: ["ShowCatalogStars"],
+    etiqueta: "chart_layer_catalog",
+    ayuda: "chart_layer_catalog_tip",
+    icono: ICONO.estrellas,
+    grupo: "carta",
+  },
 ];
 
 /** Velocidades de reproducción, en días por segundo. */
@@ -75,6 +108,8 @@ export interface OpcionesHud {
   alAbrirCarta?: () => void;
   alAbrirParametros?: () => void;
   alAbrirTutorial?: () => void;
+  /** Zoom con los botones +/−: telescopio a pie u orbital según el modo. */
+  alZoom?: (factor: number) => void;
 }
 
 export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHud): Hud {
@@ -161,7 +196,9 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
   const lecturaSol = document.createElement("span");
   const lecturaLuna = document.createElement("span");
   const lecturaLugar = document.createElement("span");
-  lectura.append(lecturaSol, lecturaLuna, lecturaLugar);
+  const lecturaHorizonte = document.createElement("span");
+  lecturaHorizonte.hidden = true;
+  lectura.append(lecturaSol, lecturaLuna, lecturaLugar, lecturaHorizonte);
 
   // --- pie: línea de tiempo y grupos ---
   const pie = document.createElement("footer");
@@ -214,40 +251,40 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
   const grupos = document.createElement("div");
   grupos.className = "grupos";
 
-  const botonesCapa = new Map<keyof Estado, HTMLButtonElement>();
+  const botonesCapa: HTMLButtonElement[] = [];
   const cuerpoCapas = document.createElement("div");
   const cuerpoAstros = document.createElement("div");
+  const cuerpoCarta = document.createElement("div");
   for (const capa of CAPAS) {
     const b = boton("", "");
     textos.pintar(() => {
-      b.textContent = `${iconoCapa(capa.clave)} ${t(`layer_${capa.texto}`)}`;
-      b.title = t(`layer_${capa.texto}_tip`);
+      b.textContent = `${capa.icono} ${t(capa.etiqueta)}`;
+      b.title = t(capa.ayuda);
     });
-    b.setAttribute("aria-pressed", String(Boolean(estado[capa.clave])));
     b.addEventListener("click", () => {
-      (estado[capa.clave] as unknown as boolean) = !(estado[capa.clave] as unknown as boolean);
+      const todasActivas = capa.claves.every((clave) => Boolean(estado[clave]));
+      for (const clave of capa.claves) (estado[clave] as unknown as boolean) = !todasActivas;
       estado.update();
     });
-    botonesCapa.set(capa.clave, b);
-    (capa.grupo === "capas" ? cuerpoCapas : cuerpoAstros).append(b);
+    botonesCapa.push(b);
+    (capa.grupo === "capas" ? cuerpoCapas : capa.grupo === "astros" ? cuerpoAstros : cuerpoCarta).append(b);
   }
 
-  const cuerpoVista = document.createElement("div");
   const botonAlejar = boton("−", "");
   rotular(botonAlejar, null, "zoom_out");
   const botonAcercar = boton("+", "");
   rotular(botonAcercar, null, "zoom_in");
   const zoomValor = document.createElement("span");
   zoomValor.className = "valor-zoom";
-  botonAlejar.addEventListener("click", () => {
-    estado.Zoom /= 1.25;
-    estado.update();
-  });
-  botonAcercar.addEventListener("click", () => {
-    estado.Zoom *= 1.25;
-    estado.update();
-  });
-  cuerpoVista.append(botonAlejar, zoomValor, botonAcercar);
+  const cambiarZoom = (factor: number) => {
+    if (opciones.alZoom) opciones.alZoom(factor);
+    else {
+      estado.Zoom *= factor;
+      estado.update();
+    }
+  };
+  botonAlejar.addEventListener("click", () => cambiarZoom(1 / 1.25));
+  botonAcercar.addEventListener("click", () => cambiarZoom(1.25));
   const zoomFlotante = document.createElement("div");
   zoomFlotante.className = "zoom-flotante";
   zoomFlotante.append(botonAlejar, zoomValor, botonAcercar);
@@ -280,9 +317,12 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
   botonTutorial.addEventListener("click", () => opciones.alAbrirTutorial?.());
   cuerpoApp.append(botonForma, botonPaseo, botonCartaPie, botonParametros, botonTutorial, botonIdioma, botonTema);
 
+  const grupoCarta = grupo(cuerpoCarta, (h) => rotular(h, "group_chart"));
+  grupoCarta.hidden = true;
   grupos.append(
     grupo(cuerpoCapas, (h) => rotular(h, "group_layers")),
     grupo(cuerpoAstros, (h) => rotular(h, "group_bodies")),
+    grupoCarta,
     grupo(cuerpoApp, (h) => rotular(h, "group_app")),
   );
 
@@ -401,6 +441,15 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
     lecturaLugar.textContent = estado.WalkMode
       ? t(window.matchMedia("(pointer: coarse)").matches ? "walk_hint_touch" : "walk_hint")
       : `${t("observer")} ${grados(estado.ObserverLat, "N", "S")}, ${grados(estado.ObserverLong, "E", t("west"))} · zoom ${estado.Zoom.toFixed(1)}×`;
+    lecturaHorizonte.hidden = !estado.WalkMode;
+    if (estado.WalkMode) {
+      const h = datosHorizonte(estado.Pressure, estado.Temperature, EYE_HEIGHT_M);
+      lecturaHorizonte.textContent = t("horizon_line")
+        .replace("%s", (h.distance / 1000).toFixed(1))
+        .replace("%s", h.geometric.toFixed(3))
+        .replace("%s", h.refracted.toFixed(3));
+    }
+    grupoCarta.hidden = !estado.ChartMode;
 
     botonPaseo.textContent = t(estado.WalkMode ? "leave" : "explore");
     botonPaseo.setAttribute("aria-pressed", String(estado.WalkMode));
@@ -414,7 +463,10 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
     descripcion.textContent = traducido;
     descripcion.hidden = traducido === "";
 
-    for (const [clave, b] of botonesCapa) b.setAttribute("aria-pressed", String(Boolean(estado[clave])));
+    CAPAS.forEach((capa, i) => {
+      const b = botonesCapa[i];
+      if (b) b.setAttribute("aria-pressed", String(capa.claves.every((clave) => Boolean(estado[clave]))));
+    });
   };
 
   estado.on(actualizar);
@@ -432,25 +484,6 @@ function grupo(contenido: HTMLElement, titular: (rotulo: HTMLElement) => void): 
   titular(rotulo);
   seccion.append(rotulo, contenido);
   return seccion;
-}
-
-function iconoCapa(clave: keyof Estado): string {
-  switch (clave) {
-    case "ShowFeGrid":
-      return ICONO.rejilla;
-    case "ShowShadow":
-      return ICONO.sombra;
-    case "ShowDomeGrid":
-      return ICONO.domo;
-    case "ShowSphere":
-      return ICONO.domoPersonal;
-    case "ShowStars":
-      return ICONO.estrellas;
-    case "ShowSun":
-      return ICONO.sol;
-    default:
-      return ICONO.luna;
-  }
 }
 
 function iconoForma(forma: Forma): string {

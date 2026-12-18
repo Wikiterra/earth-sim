@@ -2,8 +2,8 @@
  * parametros.ts — panel de parámetros y estado.
  *
  * Los cuatro números que en Godot estaban en «Parámetros» (tamaño y altura del
- * domo, radio del domo personal y atmósfera) más el estado: copiar y pegar el
- * mismo JSON que «Copiar estado» de Godot.
+ * domo, radio del domo personal y atmósfera), los rayos de la Tierra y el
+ * estado: copiar y pegar el mismo JSON que «Copiar estado» de Godot.
  */
 
 import type { Estado } from "../sim/estado";
@@ -75,6 +75,86 @@ export function crearPanelParametros(raiz: HTMLElement, estado: Estado, textos: 
     fila.append(titulo, salida, rango);
     cuerpo.append(fila);
   }
+
+  // Rayos de la Tierra (capa que en Godot se activa con RayTarget/RaySource).
+  const rayosTitulo = document.createElement("h3");
+  rayosTitulo.className = "rotulo";
+  rotular(rayosTitulo, "p_rays");
+  cuerpo.append(rayosTitulo);
+
+  const filaTarget = document.createElement("label");
+  filaTarget.className = "fila-parametro fila-check";
+  const targetTexto = document.createElement("span");
+  rotular(targetTexto, "p_ray_target");
+  const targetCheck = document.createElement("input");
+  targetCheck.type = "checkbox";
+  targetCheck.checked = estado.RayTarget >= 0.5;
+  targetCheck.addEventListener("change", () => {
+    estado.RayTarget = targetCheck.checked ? 1 : 0;
+    estado.update();
+  });
+  filaTarget.append(targetTexto, targetCheck);
+
+  const filaFuente = document.createElement("label");
+  filaFuente.className = "fila-parametro";
+  const fuenteTexto = document.createElement("span");
+  rotular(fuenteTexto, "p_ray_source");
+  const fuenteSelect = document.createElement("select");
+  for (const [valor, clave] of [
+    ["0", "p_ray_sun"],
+    ["1", "p_ray_moon"],
+    ["2", "p_ray_star"],
+  ] as const) {
+    const opcion = document.createElement("option");
+    opcion.value = valor;
+    rotular(opcion, clave);
+    fuenteSelect.append(opcion);
+  }
+  fuenteSelect.value = String(Math.round(estado.RaySource));
+  fuenteSelect.addEventListener("change", () => {
+    estado.RaySource = Number(fuenteSelect.value);
+    estado.update();
+  });
+  filaFuente.append(fuenteTexto, fuenteSelect);
+
+  const filaMuchos = document.createElement("label");
+  filaMuchos.className = "fila-parametro fila-check";
+  const muchosTexto = document.createElement("span");
+  rotular(muchosTexto, "p_many_rays");
+  const muchosCheck = document.createElement("input");
+  muchosCheck.type = "checkbox";
+  muchosCheck.checked = estado.ShowManyRays;
+  muchosCheck.addEventListener("change", () => {
+    estado.ShowManyRays = muchosCheck.checked;
+    estado.update();
+  });
+  filaMuchos.append(muchosTexto, muchosCheck);
+
+  const filaCurv = document.createElement("label");
+  filaCurv.className = "fila-parametro";
+  const curvTexto = document.createElement("span");
+  rotular(curvTexto, "p_ray_curv");
+  const curvSalida = document.createElement("output");
+  const curvRango = document.createElement("input");
+  curvRango.type = "range";
+  curvRango.min = "0.5";
+  curvRango.max = "2";
+  curvRango.step = "0.05";
+  curvRango.value = String(estado.RayParameter);
+  curvRango.addEventListener("input", () => {
+    estado.RayParameter = Number(curvRango.value);
+    estado.update();
+  });
+  filaCurv.append(curvTexto, curvSalida, curvRango);
+
+  const pintarRayos = () => {
+    targetCheck.checked = estado.RayTarget >= 0.5;
+    fuenteSelect.value = String(Math.round(estado.RaySource));
+    muchosCheck.checked = estado.ShowManyRays;
+    curvRango.value = String(estado.RayParameter);
+    curvSalida.textContent = `${estado.RayParameter.toFixed(2)}×`;
+  };
+  cuerpo.append(filaTarget, filaFuente, filaMuchos, filaCurv);
 
   // Estado: el mismo JSON que «Copiar estado» de Godot.
   const estadoCaja = document.createElement("div");
@@ -160,6 +240,7 @@ export function crearPanelParametros(raiz: HTMLElement, estado: Estado, textos: 
       const salida = valores.get(control.clave);
       if (salida) salida.textContent = `${Number(estado[control.clave]).toFixed(control.paso < 1 ? 1 : 0)}${control.sufijo}`;
     }
+    pintarRayos();
   };
   estado.on(pintar);
   textos.pintar(() => {

@@ -77,6 +77,24 @@ export function alturaOjoKm(alturaM = EYE_HEIGHT_M): number {
   return metrosRealesAKm(alturaM);
 }
 
+/**
+ * Altura (m) desde una fracción 0..1 del control de altura (port de
+ * `altitude.gd`): arriba sube, abajo baja al suelo; escala cuadrática para que
+ * cerca del suelo un píxel mueva decímetros y no metros.
+ */
+export function alturaDesdeFraccion(fraccion: number): number {
+  const t = clamp(fraccion, 0, 1);
+  const span = MAX_ALTITUDE_M - EYE_HEIGHT_M;
+  return EYE_HEIGHT_M + span * t * t;
+}
+
+/** Inversa de `alturaDesdeFraccion`: altura en metros -> fracción 0..1. */
+export function fraccionDesdeAltura(alturaM: number): number {
+  const span = MAX_ALTITUDE_M - EYE_HEIGHT_M;
+  if (span <= 0) return 0;
+  return Math.sqrt((clamp(alturaM, EYE_HEIGHT_M, MAX_ALTITUDE_M) - EYE_HEIGHT_M) / span);
+}
+
 /** Dirección de la mirada en coordenadas del modelo, dada la base tangente. */
 export function direccionMirada(
   base: { norte: number[]; este: number[]; arriba: number[] },

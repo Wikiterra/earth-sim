@@ -14,6 +14,24 @@
   font-display: swap;
 }
 
+/* Etiquetas DOM de la carta 3D (CSS2DRenderer): glifos y nombres de estrellas. */
+.etiqueta-carta {
+  pointer-events: none;
+  font-family: "Noto Symbols", "Noto Symbols 2", system-ui, sans-serif;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow:
+    0 0 3px #000,
+    0 0 2px #000,
+    0 0 1px #000;
+  text-align: center;
+}
+
+.etiqueta-carta span {
+  display: inline-block;
+}
+
 .panel-carta {
   position: fixed;
   top: 0;

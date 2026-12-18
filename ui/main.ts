@@ -38,6 +38,7 @@ import { crearTutorial } from "./tutorial";
 import { crearHud, type Hud } from "./hud";
 import { crearTextos, idiomaInicial, tablaTextos } from "./textos";
 import { crearPalanca } from "./palanca";
+import { crearAltitud } from "./altitud";
 import { aplicarTokens, temaGuardado } from "./tokens";
 
 function estadoDesdeUrl(): Estado {
@@ -95,6 +96,7 @@ const [demosJson, textos, preajustes, estrellas, deltaT, indiceShards, cifrados]
   fetch(cifradosUrl).then((r) => r.json() as Promise<Cifrado[]>),
 ]);
 
+estado.estrellasCatalogo = estrellas;
 const efemeridesPorPartes = new EfemeridesPorPartes(indiceShards, new URL("efemerides", document.baseURI).href);
 const sesionCarta = new SesionCarta({
   estado,
@@ -118,10 +120,12 @@ hud = crearHud(hudRaiz, estado, {
   alAbrirCarta: () => panel?.alternar(),
   alAbrirParametros: () => panelParametros.alternar(),
   alAbrirTutorial: () => tutorial.alternar(),
+  alZoom: (factor) => escena.acercar(factor),
 });
 crearPalanca(hudRaiz.querySelector<HTMLElement>(".pie") ?? hudRaiz, estado, textos, (adelante, lateral) =>
   escena.empujar(adelante, lateral),
 );
+crearAltitud(hudRaiz, estado, textos);
 textos.pintar(() => {
   document.documentElement.lang = textos.idioma;
 });

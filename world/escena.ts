@@ -16,6 +16,7 @@ import {
   Vector3,
   WebGLRenderer,
 } from "three";
+import { CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer.js";
 import { RADIUS_FE, moonLitFraction } from "../core/astro";
 import type { Forma } from "../core/geometria-mundo";
 import type { Estado } from "../sim/estado";
@@ -24,13 +25,14 @@ import {
   colocarLuminaria,
   crearAtmosfera,
   crearDomo,
-  crearEstrellas,
   crearLuminaria,
   crearRejilla,
   crearToro,
   crearAtmosferaDisco,
 } from "./cielo";
 import { Paseo } from "./paseo";
+import { CapasCarta } from "./capas-carta";
+import { CapasDiagrama } from "./capas-diagrama";
 import { ASCENT_MPS, MAX_ALTITUDE_M, RUN_MPS, WALK_MPS, paso } from "../core/caminante";
 import { aRadianes, aThree, UNIDADES_POR_KM, vistaOrbital, zoomEfectivo } from "./espacio";
 import { construirGeometria, crearMaterial, crearCostado } from "./superficie";
@@ -61,8 +63,6 @@ export class Escena {
   private formaActual: Forma | null = null;
   private rejilla: ReturnType<typeof crearRejilla> | null = null;
   private domo: ReturnType<typeof crearDomo> | null = null;
-  private domoPersonal: ReturnType<typeof crearDomo> | null = null;
-  private estrellas: ReturnType<typeof crearEstrellas> | null = null;
   private atmosfera: Mesh | null = null;
   private costado: Mesh | null = null;
   private infierno: ReturnType<typeof crearDomo> | null = null;
@@ -72,6 +72,10 @@ export class Escena {
   private readonly grosorKm = 350;
   private readonly sol: Points = crearLuminaria("sun");
   private readonly luna: Points = crearLuminaria("moon");
+  private readonly capasDiagrama = new CapasDiagrama();
+  private readonly capasCarta = new CapasCarta();
+  private readonly etiquetas = new CSS2DRenderer();
+  private readonly horizonte = document.createElement("canvas");
   private mapa: Texture | null = null;
   private uniformes: Uniformes | null = null;
 
@@ -100,9 +104,28 @@ export class Escena {
     this.renderer.domElement.style.touchAction = "none";
     contenedor.append(this.renderer.domElement);
 
+    // Las etiquetas de la carta (glifos, signos, estrellas) son DOM encima del lienzo.
+    this.etiquetas.domElement.style.position = "absolute";
+    this.etiquetas.domElement.style.inset = "0";
+    this.etiquetas.domElement.style.pointerEvents = "none";
+    this.etiquetas.domElement.style.zIndex = "2";
+    this.etiquetas.domElement.className = "etiquetas-carta";
+    contenedor.append(this.etiquetas.domElement);
+
+    // Horizonte geométrico y refractado de la vista a pie, encima del WebGL.
+    this.horizonte.className = "horizonte";
+    this.horizonte.style.position = "absolute";
+    this.horizonte.style.inset = "0";
+    this.horizonte.style.width = "100%";
+    this.horizonte.style.height = "100%";
+    this.horizonte.style.pointerEvents = "none";
+    this.horizonte.style.zIndex = "1";
+    this.horizonte.hidden = true;
+    contenedor.append(this.horizonte);
+
     this.camara = new PerspectiveCamera(45, 1, 0.5, 2000);
     this.escena.background = new Color("#05070d");
-    this.escena.add(this.grupoSuperficie, this.grupoCielo);
+    this.escena.add(this.grupoSuperficie, this.grupoCielo, this.capasDiagrama.grupo, this.capasCarta.grupo);
     this.grupoCielo.add(this.sol, this.luna);
 
     void cargarMapa()
@@ -250,24 +273,8 @@ export class Escena {
       this.toro.scale.setScalar(radio / (RADIUS_FE * UNIDADES_POR_KM));
     }
 
-    if (e.ShowSphere) {
-      if (!this.domoPersonal) {
-        this.domoPersonal = crearDomo("#c8d8ff", 0.28);
-        this.grupoCielo.add(this.domoPersonal);
-      }
-      this.domoPersonal.visible = true;
-      this.domoPersonal.position.copy(aThree(e.derived.ObserverFeCoord as number[]));
-      const r = e.RadiusSphere * UNIDADES_POR_KM;
-      this.domoPersonal.scale.set(r, r, r);
-    } else if (this.domoPersonal) {
-      this.domoPersonal.visible = false;
-    }
-
-    if (e.ShowStars && !this.estrellas) {
-      this.estrellas = crearEstrellas();
-      this.grupoCielo.add(this.estrellas);
-    }
-    if (this.estrellas) this.estrellas.visible = e.ShowStars;
+    this.capasDiagrama.actualizar(e);
+    this.capasCarta.actualizar(e);
 
     colocarLuminaria(this.sol, e.derived.SunScenePos as number[]);
     this.sol.visible = e.ShowSun;
@@ -279,6 +286,7 @@ export class Escena {
       this.paseo = new Paseo(e, this.renderer);
       this.paseo.redimensionar(this.renderer.domElement.clientWidth || 1, this.renderer.domElement.clientHeight || 1);
     }
+    this.horizonte.hidden = !e.WalkMode;
     if (this.paseo) {
       if (!e.WalkMode) {
         this.paseo.dispose();
@@ -322,6 +330,7 @@ export class Escena {
     const ancho = this.contenedor.clientWidth || 1;
     const alto = this.contenedor.clientHeight || 1;
     this.renderer.setSize(ancho, alto, false);
+    this.etiquetas.setSize(ancho, alto);
     this.camara.aspect = ancho / alto;
     this.camara.updateProjectionMatrix();
     this.paseo?.redimensionar(ancho, alto);
@@ -332,8 +341,8 @@ export class Escena {
     this.empuje = { adelante, lateral };
   }
 
-  /** La rueda o el pellizco: telescopio a pie, zoom orbital en el resto. */
-  private acercar(factor: number): void {
+  /** La rueda, el pellizco o los botones +/−: telescopio a pie, zoom orbital en el resto. */
+  acercar(factor: number): void {
     if (this.estado.WalkMode) {
       this.paseo?.zoomTelescopio(factor);
       return;
@@ -424,8 +433,13 @@ export class Escena {
     if (this.estado.WalkMode && this.paseo) {
       this.moverCaminante(dt);
       this.renderer.render(this.paseo.escena, this.paseo.camara);
+      const ancho = this.renderer.domElement.clientWidth || 1;
+      const alto = this.renderer.domElement.clientHeight || 1;
+      this.paseo.dibujarHorizonte(this.horizonte, ancho, alto, Math.min(window.devicePixelRatio, 2));
     } else {
       this.renderer.render(this.escena, this.camara);
+      this.etiquetas.render(this.escena, this.camara);
+      this.capasCarta.actualizarCamara(this.camara, this.renderer.domElement.clientHeight || 1);
     }
 
     if (this.toro && this.toro.visible) {
@@ -474,6 +488,10 @@ export class Escena {
     cancelAnimationFrame(this.animacion);
     this.quitarOyente();
     this.observador.disconnect();
+    this.capasDiagrama.dispose();
+    this.capasCarta.dispose();
+    this.etiquetas.domElement.remove();
+    this.horizonte.remove();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }

@@ -256,6 +256,24 @@ export function crearPanelCarta(raiz: HTMLElement, opciones: OpcionesPanel): Pan
     cuerpo.className = "cuerpo-carta";
     cuerpo.innerHTML = rueda(carta, textos) + tablaCuerpos(carta, textos) + tablaAspectos(carta, textos) + balance(carta, textos);
     if (perfil?.name) cuerpo.append(gematria(perfil.name, opciones.cifrados, textos));
+    // Arco del aspecto bajo el puntero en la rueda (capa 3D chart_aspect).
+    for (const linea of cuerpo.querySelectorAll<SVGLineElement>(".aspecto")) {
+      const a = linea.dataset.a ?? "";
+      const b = linea.dataset.b ?? "";
+      const kind = linea.dataset.kind ?? "";
+      const activar = () => {
+        estado.chartHover = { a, b, kind };
+        estado.update();
+      };
+      const apagar = () => {
+        if (estado.chartHover?.a === a && estado.chartHover?.b === b) {
+          estado.chartHover = null;
+          estado.update();
+        }
+      };
+      linea.addEventListener("pointerenter", activar);
+      linea.addEventListener("pointerleave", apagar);
+    }
 
     panel.append(cabeza, cuerpo);
   };
@@ -327,7 +345,7 @@ function rueda(carta: Carta, textos: Textos): string {
       const [x1, y1] = punto(A.lon, 92);
       const [x2, y2] = punto(B.lon, 92);
       const clase = a.kind === "tri" || a.kind === "sext" ? "armonico" : a.kind === "conj" ? "conjuncion" : "tenso";
-      return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="aspecto ${clase}"/>`;
+      return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="aspecto ${clase}" data-a="${a.a}" data-b="${a.b}" data-kind="${a.kind}"/>`;
     })
     .join("");
 
@@ -357,7 +375,7 @@ function tablaAspectos(carta: Carta, textos: Textos): string {
         `<li><span class="glifo-inline">${GLIFO[a.a] ?? a.a}</span> ${ASPECTO[a.kind as keyof typeof ASPECTO] ?? a.kind} <span class="glifo-inline">${GLIFO[a.b] ?? a.b}</span> <span class="orbes">${a.orb.toFixed(1)}°</span></li>`,
     )
     .join("");
-  return `<section><h3>${textos.t("web.c_aspects")}</h3><ul class="lista-aspectos">${filas}</ul></section>`;
+  return `<section><h3>${textos.t("web.c_aspects")}</h3><p class="vacio">${textos.t("chart_aspect_hint")}</p><ul class="lista-aspectos">${filas}</ul></section>`;
 }
 
 function balance(carta: Carta, textos: Textos): string {

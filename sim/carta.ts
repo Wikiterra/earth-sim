@@ -74,6 +74,8 @@ export class SesionCarta {
         this.fijada = null;
         e.ChartMode = false;
         e.ChartProfileId = "";
+        e.chart = null;
+        e.chartHover = null;
       }
     });
   }
@@ -148,6 +150,8 @@ export class SesionCarta {
     this.previa = null;
     e.ChartMode = false;
     e.ChartProfileId = "";
+    e.chart = null;
+    e.chartHover = null;
     e.update();
   }
 
@@ -158,6 +162,8 @@ export class SesionCarta {
     }
     e.ChartMode = true;
     e.ChartProfileId = id;
+    e.chart = carta;
+    e.chartHover = null;
     // El viaje al pasado: la simulación se va al día (y la hora) del nacimiento.
     e.DateTime = jdASim(jdUt);
     e.ObserverLat = lat;

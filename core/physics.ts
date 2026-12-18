@@ -297,6 +297,56 @@ export function computeObjectGeometry(
   };
 }
 
+/** Radio real de la Tierra (m) y altura del ojo (m) para el horizonte a pie. */
+export const RADIO_TIERRA_M = 6371000;
+export const ALTURA_OJO_M = 1.7;
+/** Gradiente térmico estándar (K/m), como `Sim.refraction_k()` de Godot. */
+export const GRADIENTE_ESTANDAR = -0.0065;
+
+/**
+ * Cifras del horizonte para el HUD y la vista a pie: distancia al horizonte
+ * (m), caída geométrica y refractada (grados) con la presión y temperatura
+ * actuales. La refracción sale de `refraction_coeff(P, T, -0.0065)`.
+ */
+export function datosHorizonte(
+  pressureMbar: number,
+  temperatureK: number,
+  height = ALTURA_OJO_M,
+  rGeom = RADIO_TIERRA_M,
+): { distance: number; geometric: number; refracted: number; k: number } {
+  const k = computeRefractionCoeff(pressureMbar, temperatureK, GRADIENTE_ESTANDAR);
+  const geometric = computeHorizonGeometry(rGeom, height);
+  const rRefr = computeRefractedRadius(rGeom, computeRefractionFactor(k));
+  const refracted = computeHorizonGeometry(rRefr, height);
+  return {
+    distance: refracted.horizSurfDist,
+    geometric: toDeg(geometric.horizDropAnglFromEyeLvl),
+    refracted: toDeg(refracted.horizDropAnglFromEyeLvl),
+    k,
+  };
+}
+
+/**
+ * Punto del horizonte en pantalla, relativo al centro y en píxeles (y hacia
+ * abajo): rayo a depresión `dip` (rad) y acimut `phi` (rad, 0 al frente), con
+ * cabeceo `pitch` (rad, positivo hacia arriba) y focal en píxeles. Infinito si
+ * el rayo apunta hacia atrás (port de `Optics.horizon_screen_offset`).
+ */
+export function horizonScreenOffset(
+  focal: number,
+  pitch: number,
+  dip: number,
+  phi: number,
+): { x: number; y: number } {
+  const cd = Math.cos(dip);
+  const sd = Math.sin(dip);
+  const forward = cd * Math.cos(phi) * Math.cos(pitch) - sd * Math.sin(pitch);
+  if (forward <= 0) return { x: Infinity, y: Infinity };
+  const right = cd * Math.sin(phi);
+  const up = -cd * Math.cos(phi) * Math.sin(pitch) - sd * Math.cos(pitch);
+  return { x: (focal * right) / forward, y: (-focal * up) / forward };
+}
+
 /**
  * Refracción atmosférica aparente (Bennett 1982), en grados: cuánto se eleva un
  * cuerpo sobre su posición geométrica. 0,57° en el horizonte, 0,016° a 45° y 0

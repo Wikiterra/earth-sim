@@ -14,6 +14,8 @@ import {
   computeRefractionCoeff,
   computeRefractionFactor,
   computeTempGradientFromK,
+  datosHorizonte,
+  horizonScreenOffset,
   refraccionAparente,
 } from "../core/physics";
 
@@ -85,6 +87,33 @@ describe("física del horizonte (oráculo physics.json)", () => {
       const got = computeObjectGeometry(o.dist, o.side, o.size, o.Rr, o.Rg, o.height, o.drop, o.ref, o.k);
       comodo(got, o.o, `dist=${o.dist}`);
     }
+  });
+
+  it("horizonte en pantalla: al frente cae f·tan(dip), herradura y simetría", () => {
+    const dip = 0.0005;
+    const f = 500;
+    const center = horizonScreenOffset(f, 0, dip, 0);
+    expect(center.x).toBeCloseTo(0, 9);
+    expect(center.y).toBeCloseTo(f * Math.tan(dip), 9);
+    const side = horizonScreenOffset(f, 0, dip, 0.3);
+    const other = horizonScreenOffset(f, 0, dip, -0.3);
+    expect(side.x).toBeCloseTo(-other.x, 9);
+    expect(side.y).toBeCloseTo(other.y, 9);
+    expect(side.y).toBeGreaterThan(center.y);
+    const up = horizonScreenOffset(f, 0.2, dip, 0);
+    expect(up.y).toBeGreaterThan(center.y);
+    expect(Number.isFinite(horizonScreenOffset(f, 0, dip, Math.PI).y)).toBe(false);
+  });
+
+  it("datos del horizonte con la atmósfera actual: la refracción acerca el horizonte", () => {
+    const datos = datosHorizonte(1013.25, 288.15);
+    expect(datos.distance).toBeGreaterThan(4000);
+    expect(datos.geometric).toBeGreaterThan(0);
+    expect(datos.refracted).toBeLessThan(datos.geometric);
+    expect(datos.refracted).toBeGreaterThan(0);
+    expect(datos.k).toBeGreaterThan(0);
+    // Más presión: más refracción y caída refractada aún menor.
+    expect(datosHorizonte(1100, 288.15).refracted).toBeLessThan(datos.refracted);
   });
 
   it("la refracción aparente vale ~0,5° en el horizonte y casi nada arriba", () => {
