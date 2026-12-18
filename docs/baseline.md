@@ -83,3 +83,14 @@ la de este documento.
 codificados (1.051 KB decodificados, 11 peticiones), FCP 1.240 ms, heap 7,4 MB y
 59,9 fps. El bundle son 204 KB con gzip. Mide la vista orbital al arrancar: el
 paseo, la subida a 12 km y la carta siguen sin medir.
+
+## 18 dic: relieve, cámara y Explorar
+
+`dist` en local (`vite preview`), 1280×760, mediana de 3 corridas de 8 s:
+**1.143 KB** codificados (1.950 KB decodificados, 12 peticiones), primer canvas
+956 ms, primer pintado 1.292 ms, heap 7,0 MB y 59,9 fps. Casi todo el
+incremento sobre los 259 KB es el relieve, que se carga tras la primera vista.
+
+A pie (una corrida de 8 s por caso, Alpes): 60 fps quieto y andando; corriendo,
+59,1 fps con un único fotograma de 50 ms al remuestrear el terreno. Sin medir en
+un móvil real. `bench/measure.mjs` escribe el JSON pero a veces no termina solo.
