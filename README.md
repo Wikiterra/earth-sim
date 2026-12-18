@@ -6,12 +6,12 @@ gematría. Es el relevo de `../earth-sim-godot`, que a su vez porta la web
 `../earth-sim-jsgraph` (legacy, publicada y sin desarrollo nuevo).
 
 Estado: **jugable y publicada** en
-<https://wikiterra.github.io/earth-sim-threejs/>; cada push a `main` la
+<https://wikiterra.github.io/earth-sim/>; cada push a `main` la
 despliega con GitHub Actions. Interfaz en español, inglés y alemán.
 
 ## Abrir
 
-- **Publicada**: <https://wikiterra.github.io/earth-sim-threejs/>
+- **Publicada**: <https://wikiterra.github.io/earth-sim/>
 - En local:
 
 ```sh

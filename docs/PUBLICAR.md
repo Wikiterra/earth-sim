@@ -6,12 +6,12 @@ sirve. `base: "./"` en `vite.config.ts` hace que funcione bajo
 
 ## Puesta en marcha (una vez)
 
-1. Crear el repo vacío **`Wikiterra/earth-sim-threejs`** (privado o público; con
+1. Crear el repo vacío **`Wikiterra/earth-sim`** (privado o público; con
    Pages privado hace falta plan de pago).
 2. Primer push:
 
    ```sh
-   git remote add origin git@github-c432.com:Wikiterra/earth-sim-threejs.git
+   git remote add origin git@github-c432.com:Wikiterra/earth-sim.git
    git push -u origin main
    ```
 
@@ -20,7 +20,7 @@ sirve. `base: "./"` en `vite.config.ts` hace que funcione bajo
 4. El trabajo `Deploy a GitHub Pages` (`.github/workflows/deploy.yml`) corre en
    cada push a `main`: instala, pasa las pruebas, compila y publica.
 5. La URL queda en la pestaña *Actions* del despliegue y en *Settings → Pages*:
-   `https://<org>.github.io/earth-sim-threejs/`.
+   `https://<org>.github.io/earth-sim/`.
 
 ## Qué viaja y qué no
 
