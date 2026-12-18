@@ -2,8 +2,8 @@
  * main.ts — arranque: lee el estado de la URL, carga los datos (demos y textos),
  * pinta la paleta, abre la escena y monta el HUD.
  *
- * Estado por URL (reproducible para capturas y pruebas):
- *   ?state=<JSON codificado>   mismo JSON que "Copiar estado" de Godot
+ * El estado se escribe en la URL (`sim/url-state.ts`) y se lee al arrancar:
+ *   ?state=<JSON codificado>   el JSON que copia Godot
  *   ?date=AAAA-MM-DDTHH:MM     fecha UTC
  *   ?shape=disc|rect|sphere
  *   ?lat=..&lng=..             observador
@@ -31,6 +31,7 @@ import type { FixedStar } from "../core/natal";
 import { SimState, type SavedState } from "../sim/state";
 import { DemoPlayer, type Demo } from "../sim/demo-player";
 import { ChartSession, type Preset } from "../sim/chart-session";
+import { fromQuery, toQuery } from "../sim/url-state";
 import { OrbitalScene } from "../world/scene";
 import "./chart.css";
 import "./hud.css";
@@ -61,21 +62,16 @@ function stateFromUrl(): SimState {
     }
   }
 
-  const initial: Partial<SavedState> = {};
+  const initial: Partial<SavedState> = fromQuery(window.location.search, new SimState().toJSON());
 
-  const date = params.get("date") ?? params.get("fecha");
+  // Atajos y nombres antiguos que siguen entrando.
+  const date = params.get("fecha");
   const m = date ? /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?$/.exec(date) : null;
   if (m) {
     initial.DateTime = fromParts(Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4] ?? 12), Number(m[5] ?? 0));
   }
-
-  const forma = params.get("shape") ?? params.get("forma");
-  if (isShape(forma)) initial.WorldShape = forma;
-
-  const lat = Number(params.get("lat"));
-  const lng = Number(params.get("lng"));
-  if (Number.isFinite(lat) && params.has("lat")) initial.ObserverLat = lat;
-  if (Number.isFinite(lng) && params.has("lng")) initial.ObserverLong = lng;
+  const oldShape = params.get("forma");
+  if (isShape(oldShape)) initial.WorldShape = oldShape;
 
   const layers = [...params.getAll("layer"), ...params.getAll("capa")];
   if (layers.includes("stars") || layers.includes("estrellas")) initial.ShowStars = true;
@@ -129,7 +125,6 @@ const chartSession = new ChartSession({
 let hud: Hud | null = null;
 let panel: ChartPanel | null = null;
 const preferences = createPreferences(() => i18n.repaint());
-const paramsPanel = createParamsPanel(document.body, state, i18n, preferences);
 const tutorial = createTutorial(document.body, i18n);
 const demoText = (key: string) => (key.startsWith("demo.") ? i18n.t(key) : key);
 
@@ -143,13 +138,13 @@ hud = createHud(hudRoot, state, {
   chartName: () => panel?.label() ?? "",
   onOpenChart: () => panel?.toggle(),
   chartOpen: () => panel?.isOpen() ?? false,
-  onOpenParams: () => paramsPanel.toggle(),
   onOpenTutorial: () => tutorial.toggle(),
   onZoom: (factor) => scene.zoomBy(factor),
   onNorthUp: () => scene.northUp(),
   onDrop: (x, y) => scene.dropWalker(x, y),
 });
 measureChrome(hud.topBar, hud.footer);
+createParamsPanel(hud.params, state, i18n, preferences);
 createMinimap(hudRoot, state, i18n);
 createJoystick(hud.footer, state, i18n, (forward, strafe) =>
   scene.push(forward, strafe),
@@ -170,6 +165,17 @@ panel = createChartPanel(hud.readout, {
 
 const defaultDemo = new URLSearchParams(window.location.search).get("demo");
 if (defaultDemo !== null) player.start(Number(defaultDemo));
+
+// La URL sigue al estado, cuando deja de cambiar.
+const initialState = new SimState().toJSON();
+let urlTimer = 0;
+state.on(() => {
+  window.clearTimeout(urlTimer);
+  urlTimer = window.setTimeout(() => {
+    const query = toQuery(state.toJSON(), initialState, window.location.search);
+    window.history.replaceState(null, "", `${window.location.pathname}${query}`);
+  }, 400);
+});
 
 // Para depurar desde la consola del navegador.
 Object.assign(window, { earthsim: { state, scene, player, i18n, chartSession, panel } });

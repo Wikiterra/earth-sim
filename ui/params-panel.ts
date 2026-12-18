@@ -7,9 +7,7 @@
  */
 
 import { formatKilometers, formatTemperature } from "../core/units";
-import type { SimState } from "../sim/state";
-import { panelHeader } from "./dom";
-import { createSheet, type Leaf } from "./panels";
+import { SimState } from "../sim/state";
 import type { Preferences } from "./preferences";
 import type { I18n } from "./i18n";
 
@@ -33,23 +31,10 @@ const CONTROLS: Control[] = [
   { key: "Temperature", text: "p_temperature", min: 250, max: 310, step: 0.5, format: (v, p) => formatTemperature(v, p.temperature) },
 ];
 
-export function createParamsPanel(
-  root: HTMLElement,
-  state: SimState,
-  i18n: I18n,
-  preferences: Preferences,
-): Leaf {
+/** Monta los controles dentro del menú que los despliega. */
+export function createParamsPanel(root: HTMLElement, state: SimState, i18n: I18n, preferences: Preferences): void {
   const t = (key: string) => i18n.t(`web.${key}`);
   const bindLabel = (e: HTMLElement, key: string) => i18n.paint(() => (e.textContent = t(key)));
-  const panel = document.createElement("section");
-  panel.className = "params-panel";
-  i18n.paint(() => panel.setAttribute("aria-label", t("params")));
-
-  const sheet = createSheet(panel, (isOpen) => {
-    if (isOpen) paint();
-  });
-  const { head } = panelHeader(i18n, "params", () => sheet.close());
-
   const body = document.createElement("div");
   body.className = "params-content";
 
@@ -155,84 +140,17 @@ export function createParamsPanel(
   };
   body.append(targetRow, sourceRow, manyRow, curveRow);
 
-  // Estado: el mismo JSON que «Copiar estado» de Godot.
-  const stateBox = document.createElement("div");
-  stateBox.className = "state-actions";
-  const copyButton = document.createElement("button");
-  copyButton.type = "button";
-  bindLabel(copyButton, "copy_state");
-  copyButton.addEventListener("click", async () => {
-    const text = JSON.stringify(state.toJSON());
-    try {
-      await navigator.clipboard.writeText(text);
-      notice.textContent = t("copied");
-    } catch {
-      area.value = text;
-      area.hidden = false;
-      area.select();
-      notice.textContent = t("copy_manual");
-    }
-  });
-  const pasteButton = document.createElement("button");
-  pasteButton.type = "button";
-  bindLabel(pasteButton, "paste_state");
-  pasteButton.addEventListener("click", async () => {
-    try {
-      const text = await navigator.clipboard.readText();
-      applyText(text);
-    } catch {
-      area.hidden = false;
-      area.focus();
-      notice.textContent = t("paste_manual");
-    }
-  });
+  // El estado va en la URL: basta copiarla. Aquí solo se vuelve al de partida.
   const resetButton = document.createElement("button");
   resetButton.type = "button";
+  resetButton.className = "reset";
   bindLabel(resetButton, "reset");
   resetButton.addEventListener("click", () => {
-    state.apply({
-      ObserverLat: 0,
-      ObserverLong: 15,
-      Zoom: 1.4,
-      CameraDirection: 30,
-      CameraHeight: 25,
-      CameraDistance: 200150,
-      DateTime: 360.5,
-      DomeSize: 1,
-      DomeHeight: 9000,
-      RadiusSphere: 5000,
-      WorldShape: "disc",
-    } as never);
-    notice.textContent = t("reset_done");
+    state.apply(new SimState().toJSON());
   });
-  stateBox.append(copyButton, pasteButton, resetButton);
 
-  const area = document.createElement("textarea");
-  area.hidden = true;
-  area.placeholder = '{"DateTime":360.5,…}';
-  area.rows = 3;
-  const apply = document.createElement("button");
-  apply.type = "button";
-  bindLabel(apply, "apply_json");
-  apply.addEventListener("click", () => applyText(area.value));
-
-  const notice = document.createElement("p");
-  notice.className = "params-notice";
-
-  const applyText = (text: string) => {
-    try {
-      const data = JSON.parse(text) as Record<string, unknown>;
-      state.apply(data as never);
-      notice.textContent = t("applied");
-      area.hidden = true;
-    } catch {
-      notice.textContent = t("invalid");
-    }
-  };
-
-  body.append(stateBox, area, apply, notice);
-  panel.append(head, body);
-  root.append(panel);
+  body.append(resetButton);
+  root.append(body);
 
   const paint = () => {
     for (const control of CONTROLS) {
@@ -242,10 +160,5 @@ export function createParamsPanel(
     paintRays();
   };
   state.on(paint);
-  i18n.paint(() => {
-    notice.textContent = "";
-    paint();
-  });
-
-  return sheet;
+  i18n.paint(paint);
 }

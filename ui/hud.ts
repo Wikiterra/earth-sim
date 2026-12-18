@@ -107,6 +107,8 @@ export interface Hud {
   footer: HTMLElement;
   /** Tarjeta de Sol, Luna y observador: ahí se monta la carta. */
   readout: HTMLElement;
+  /** Menú que despliega «Parámetros». */
+  params: HTMLElement;
 }
 
 export interface HudOptions {
@@ -118,7 +120,6 @@ export interface HudOptions {
   demoText?: (key: string) => string;
   onOpenChart?: () => void;
   chartOpen?: () => boolean;
-  onOpenParams?: () => void;
   onOpenTutorial?: () => void;
   /** Zoom con los botones +/−: telescopio a pie u orbital según el modo. */
   onZoom?: (factor: number) => void;
@@ -300,7 +301,8 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
     state.update();
   });
   const paramsButton = dockButton("⚙", "params", "params_tip", bindLabel);
-  paramsButton.addEventListener("click", () => options.onOpenParams?.());
+  const paramsMenu = createMenu(paramsButton);
+  paramsMenu.panel.classList.add("params");
 
   const moreButton = dockButton("⋯", "more", "more_tip", bindLabel);
   const moreMenu = createMenu(moreButton);
@@ -312,7 +314,7 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
     close: moreMenu.close,
   });
 
-  dock.append(layersMenu.box, shapeMenu.box, paramsButton, moreMenu.box);
+  dock.append(layersMenu.box, shapeMenu.box, paramsMenu.box, moreMenu.box);
 
   const description = document.createElement("p");
   description.className = "description";
@@ -511,7 +513,7 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
   state.on(refresh);
   i18n.paint(refresh);
 
-  return { refresh, topBar, footer, readout };
+  return { refresh, topBar, footer, readout, params: paramsMenu.panel };
 }
 
 type BindLabel = (b: HTMLElement, text: string | null, help?: string) => void;

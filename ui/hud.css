@@ -272,7 +272,6 @@ button.primary:hover {
   backdrop-filter: blur(10px);
 }
 
-.time-controls,
 .time-slider {
   display: flex;
   align-items: center;
@@ -873,39 +872,9 @@ button.primary:hover {
     right: var(--space-2);
   }
 
-  .time-controls {
-    flex-wrap: wrap;
-    justify-content: flex-start;
-    gap: 2px;
-  }
-
-  .time-controls > :not(.play, .time-more) {
-    display: none;
-  }
-
-  .timeline .time-more {
-    display: inline-block;
-  }
-
-  .timeline.expanded .time-controls {
-    flex: 1 1 100%;
-  }
-
-  .timeline.expanded .time-controls > * {
-    display: revert;
-  }
-
-  .timeline.expanded .time-controls > .views {
-    display: flex;
-  }
-
   .time-slider {
     flex: 1 1 0;
     gap: 4px;
-  }
-
-  .timeline.expanded .time-slider {
-    flex: 1 1 100%;
   }
 
   .timeline button {
@@ -1461,5 +1430,146 @@ button.primary:hover {
     left: var(--space-2);
     width: 56px;
     height: 56px;
+  }
+}
+
+/* --- barra de tiempo en una fila; lo secundario tras «⋯» --- */
+.timeline {
+  position: relative;
+  flex-wrap: nowrap;
+}
+
+.timeline .time-slider {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.timeline select.views {
+  min-height: 28px;
+}
+
+.timeline .time-more {
+  display: inline-block;
+}
+
+.timeline .time-extras {
+  display: none;
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 22;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 4px var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+.timeline.expanded .time-extras {
+  display: flex;
+}
+
+@media (max-width: 720px) {
+  .timeline {
+    flex-wrap: wrap;
+  }
+
+  .timeline select.views,
+  .timeline select.speed {
+    display: none;
+  }
+
+  .timeline.expanded select.views,
+  .timeline.expanded select.speed {
+    display: block;
+    order: 2;
+    flex: 1 1 40%;
+    min-height: 40px;
+  }
+
+  .timeline.expanded .time-extras {
+    position: static;
+    order: 3;
+    flex: 1 1 100%;
+    justify-content: space-around;
+    border: 0;
+    background: none;
+  }
+
+  .timeline button,
+  .timeline .time-slider .step {
+    min-height: 40px;
+  }
+
+  /* Los menús del dock ocupan el ancho de la pantalla. */
+  .dock .menu {
+    position: static;
+  }
+
+  .dock .menu-panel,
+  .dock .menu:last-child .menu-panel {
+    left: 50%;
+    right: auto;
+    translate: -50%;
+    width: calc(100vw - 2 * var(--space-2));
+    min-width: 0;
+  }
+}
+
+/* --- parámetros desplegados desde el dock --- */
+.dock .menu-panel.params {
+  width: 320px;
+  max-height: min(70vh, calc(100vh - var(--topbar-height, 60px) - 90px));
+  overflow-y: auto;
+  padding: var(--space-3);
+}
+
+@media (max-width: 720px) {
+  .dock .menu-panel.params {
+    width: calc(100vw - 2 * var(--space-2));
+  }
+}
+
+@media (max-width: 720px) {
+  /* Primera fila fija: reproducir, deslizador y «⋯». */
+  .timeline .time-slider {
+    flex: 1 1 0;
+    order: 0;
+  }
+
+  .timeline .time-more {
+    order: 1;
+  }
+}
+
+@media (max-width: 720px) {
+  .timeline {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .timeline .play {
+    grid-area: 1 / 1;
+  }
+
+  .timeline .time-slider {
+    grid-area: 1 / 2;
+  }
+
+  .timeline .time-more {
+    grid-area: 1 / 3;
+  }
+
+  .timeline.expanded select.views {
+    grid-area: 2 / 1 / 3 / 3;
+  }
+
+  .timeline.expanded select.speed {
+    grid-area: 2 / 3;
+  }
+
+  .timeline.expanded .time-extras {
+    grid-area: 3 / 1 / 4 / 4;
   }
 }

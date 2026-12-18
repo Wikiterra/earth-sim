@@ -77,11 +77,13 @@ El relieve del mapa en volumen se ajusta en «Parámetros» → «Relieve del ma
 La miniatura de abajo a la izquierda cambia entre la vista realista y la
 cartografía.
 
+El estado (fecha, lugar, forma, capas) queda escrito en la URL: copiarla comparte la vista.
+
 ## Controles
 
 | Dónde | Cómo |
 |---|---|
-| Mapa | arrastrar desplaza (o gira el globo); Mayús inclina y rota; Ctrl/Cmd mira alrededor; doble clic vuela; `N` norte arriba; `R` inicio; flechas mueven |
+| Mapa | arrastrar gira la vista; Ctrl/Cmd desplaza la superficie; Mayús inclina; dos dedos desplazan; doble clic vuela; `N` norte arriba; `R` inicio; flechas mueven |
 | A pie | arrastrar el muñeco de «Explorar» al mapa; `∞` prismáticos; WASD, flechas o clic en el suelo; `V` tercera persona; `Q`/`E` altura; minimapa y brújula |
 | Tiempo | espacio reproduce; `«` `»` hacia atrás o delante, más deprisa cada vez; `,` `.` ±1 día (Mayús ±1 hora) |
 

@@ -432,11 +432,13 @@ export class OrbitalScene {
     }
   }
 
-  /** Ctrl: mirar alrededor desde donde se está. */
-  private look(dx: number, dy: number): void {
-    const degreesPerPixel = this.camera.fov / (this.renderer.domElement.clientHeight || 1);
-    this.state.LookYaw += dx * degreesPerPixel;
-    this.state.LookPitch += dy * degreesPerPixel;
+  /**
+   * Arrastre corriente: girar la vista. En el globo eso es girarlo; en los
+   * mapas planos, orbitar. Desplazar la superficie queda para Ctrl.
+   */
+  private orbit(dx: number, dy: number): void {
+    if (this.state.WorldShape === "sphere") this.drag(dx, dy);
+    else this.tilt(dx, dy);
   }
 
   /** Norte arriba, sin tocar lo que se mira. */
@@ -541,9 +543,9 @@ export class OrbitalScene {
     if (x === 0 && y === 0) return;
     const step = (this.renderer.domElement.clientHeight || 1) * 0.6 * dt;
     // La flecha mueve la cámara; arrastrar mueve el mapa: van al revés.
-    if (t.has("ControlLeft") || t.has("ControlRight") || t.has("MetaLeft")) this.look(-x * step, -y * step);
+    if (t.has("ControlLeft") || t.has("ControlRight") || t.has("MetaLeft")) this.drag(-x * step, -y * step);
     else if (t.has("ShiftLeft") || t.has("ShiftRight")) this.tilt(x * step, y * step);
-    else this.drag(-x * step, -y * step);
+    else this.orbit(-x * step, -y * step);
     e.update();
   }
 
@@ -594,14 +596,14 @@ export class OrbitalScene {
       return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
     };
 
-    // Ctrl + clic no abre menú: sirve para mirar alrededor.
+    // Ctrl + clic no abre menú: sirve para desplazar el mapa.
     canvasHost.addEventListener("contextmenu", (ev) => ev.preventDefault());
     canvasHost.addEventListener("dblclick", (ev) => {
       if (!this.state.WalkMode) this.flyTo(ev.clientX, ev.clientY);
     });
     const twist = () => {
       const [a, b] = [...pointers.values()];
-      return a && b ? { angle: Math.atan2(b.y - a.y, b.x - a.x), middle: (a.y + b.y) / 2 } : null;
+      return a && b ? { angle: Math.atan2(b.y - a.y, b.x - a.x), middle: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } } : null;
     };
     canvasHost.addEventListener("pointerdown", (ev) => {
       this.flight = null;
@@ -638,7 +640,13 @@ export class OrbitalScene {
         if (was && is && !this.state.WalkMode) {
           // Dos dedos: girar rota y arrastrar arriba o abajo inclina.
           const turned = Math.atan2(Math.sin(is.angle - was.angle), Math.cos(is.angle - was.angle)) / toRadians(1);
-          this.tilt((turned / ROTATE_DEG) * (canvasHost.clientWidth || 1), is.middle - was.middle);
+          const rotate = (turned / ROTATE_DEG) * (canvasHost.clientWidth || 1);
+          if (this.state.WorldShape === "sphere") this.tilt(rotate, is.middle.y - was.middle.y);
+          else {
+            // En los mapas planos, dos dedos desplazan; girarlos rota.
+            this.tilt(rotate, 0);
+            this.drag(is.middle.x - was.middle.x, is.middle.y - was.middle.y);
+          }
           this.state.update();
         }
         return;
@@ -656,9 +664,9 @@ export class OrbitalScene {
         // Mirar: el rumbo gira con el arrastre horizontal y el cabeceo con el vertical.
         this.state.WalkHeading -= (dx / width) * ROTATE_DEG;
         this.state.WalkPitch -= (dy / high) * ROTATE_DEG * 0.6;
-      } else if (ev.ctrlKey || ev.metaKey) this.look(dx, dy);
+      } else if (ev.ctrlKey || ev.metaKey) this.drag(dx, dy);
       else if (ev.shiftKey) this.tilt(dx, dy);
-      else this.drag(dx, dy);
+      else this.orbit(dx, dy);
       this.state.update();
     });
 

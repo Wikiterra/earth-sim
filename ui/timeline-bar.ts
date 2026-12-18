@@ -1,7 +1,7 @@
 /**
- * timeline-bar.ts — la barra de tiempo: reproducir en los dos sentidos, vista
- * (hora, día, semana, mes lunar o año), velocidad, bucle, «Hoy» y el
- * deslizador con sus particiones.
+ * timeline-bar.ts — la barra de tiempo: a la vista, reproducir, vista (hora,
+ * día, semana, mes lunar o año), velocidad y deslizador; tras «⋯», retroceder,
+ * bucle y «Hoy».
  */
 
 import { UNIX_DAYS_TO_EPOCH, toParts } from "../core/dates";
@@ -18,7 +18,7 @@ import {
   type View,
 } from "../core/timeline";
 import type { SimState } from "../sim/state";
-import { button, node, bindLabel, segmented } from "./dom";
+import { button, node, bindLabel } from "./dom";
 import type { I18n } from "./i18n";
 
 const VIEW_KEY = "earthsim:time-view";
@@ -70,7 +70,6 @@ export function createTimeline(state: SimState, i18n: I18n, onPlaybackChange: ()
   const playButton = button();
   playButton.className = "play";
   bindLabel(i18n, playButton, null, "play_tip");
-  const forwardButton = iconButton("transport", "»", "forward", "forward_tip");
 
   const speed = node("select", "speed");
   for (const [i, v] of SPEEDS.entries()) {
@@ -90,7 +89,19 @@ export function createTimeline(state: SimState, i18n: I18n, onPlaybackChange: ()
   setSpeed(speedIndex);
   speed.addEventListener("change", () => setSpeed(Number(speed.value)));
 
-  const views = segmented(VIEWS, (v) => {
+  const views = node("select", "views");
+  for (const v of VIEWS) {
+    const option = node("option");
+    option.value = v;
+    bindLabel(i18n, option, `view_${v}`);
+    views.append(option);
+  }
+  i18n.paint(() => {
+    views.title = t("view");
+    views.setAttribute("aria-label", t("view"));
+  });
+  views.addEventListener("change", () => {
+    const v = views.value as View;
     view = v;
     setSpeed(DEFAULT_SPEED[v]);
     try {
@@ -100,9 +111,6 @@ export function createTimeline(state: SimState, i18n: I18n, onPlaybackChange: ()
     }
     refresh();
   });
-  views.box.classList.add("views");
-  i18n.paint(() => views.box.setAttribute("aria-label", t("view")));
-  for (const v of VIEWS) bindLabel(i18n, views.buttons[v], `view_${v}`, `view_${v}_tip`);
 
   const loopButton = iconButton("loop", "↻", "loop", "loop_tip");
   loopButton.setAttribute("aria-pressed", "false");
@@ -119,7 +127,7 @@ export function createTimeline(state: SimState, i18n: I18n, onPlaybackChange: ()
     state.update();
   });
 
-  // En pantallas estrechas solo quedan play, deslizador y este botón.
+  // Lo que se usa poco; en estrecho, también la vista y la velocidad.
   const moreButton = iconButton("time-more", "⋯", "time_more", "time_more");
   moreButton.setAttribute("aria-expanded", "false");
   moreButton.addEventListener("click", () => {
@@ -204,11 +212,11 @@ export function createTimeline(state: SimState, i18n: I18n, onPlaybackChange: ()
   i18n.paint(() => (output.title = t("edit_date")));
   output.addEventListener("click", onEditDate);
 
-  const controlRow = node("div", "time-controls");
-  controlRow.append(rewindButton, playButton, forwardButton, views.box, speed, loopButton, todayButton, moreButton);
+  const extras = node("div", "time-extras");
+  extras.append(rewindButton, loopButton, todayButton);
   const sliderRow = node("div", "time-slider");
   sliderRow.append(previousButton, track, next, output);
-  box.append(controlRow, sliderRow);
+  box.append(playButton, views, speed, sliderRow, moreButton, extras);
 
   /** Nombres de meses y días del idioma vigente, sin tablas propias. */
   const labels = (): Labels => {
@@ -251,7 +259,7 @@ export function createTimeline(state: SimState, i18n: I18n, onPlaybackChange: ()
   };
 
   const refresh = () => {
-    views.markActive(view);
+    views.value = view;
     current = timeWindow(view, state.DateTime, labels());
     const stepCount = Math.round(current.duration / current.step);
     slider.max = String(stepCount - 1);
@@ -276,7 +284,6 @@ export function createTimeline(state: SimState, i18n: I18n, onPlaybackChange: ()
     playButton.setAttribute("aria-label", t(playing ? "pause" : "play").replace(/^\S+\s/, ""));
     playButton.setAttribute("aria-pressed", String(playing));
     rewindButton.setAttribute("aria-pressed", String(direction === -1));
-    forwardButton.setAttribute("aria-pressed", String(direction === 1));
   };
   const tick = (time: number) => {
     if (direction === 0) return;
@@ -301,13 +308,7 @@ export function createTimeline(state: SimState, i18n: I18n, onPlaybackChange: ()
   };
   const toggle = () => play(direction === 0 ? 1 : 0);
   playButton.addEventListener("click", toggle);
-  // Pulsar otra vez el sentido en marcha sube un escalón de velocidad.
-  const run = (to: 1 | -1) => () => {
-    if (direction === to) setSpeed(speedIndex + 1);
-    else play(to);
-  };
-  rewindButton.addEventListener("click", run(-1));
-  forwardButton.addEventListener("click", run(1));
+  rewindButton.addEventListener("click", () => play(direction === -1 ? 0 : -1));
   i18n.paint(paintPlay);
 
   return { box, playing: () => direction !== 0, toggle, refresh };
