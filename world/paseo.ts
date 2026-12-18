@@ -509,7 +509,8 @@ export class Paseo {
     const heading = (((Math.atan2(dir.x, -dir.z) * 180) / Math.PI) % 360 + 360) % 360;
     const camX = this.desplazamiento.x + this.camara.position.x;
     const camZ = this.desplazamiento.z + this.camara.position.z;
-    const alturaOjo = Math.max(this.camara.position.y - alturaTerreno(camX, camZ), 0.5);
+    // Altura sobre el nivel del mar, la misma que lee el HUD.
+    const alturaOjo = this.alturaOjo();
     const skyline = this.obtenerSkyline(camX, camZ, this.camara.position.y);
     const bins = skyline.length || 1;
     dibujarHorizonte(ctx, ancho, alto, {

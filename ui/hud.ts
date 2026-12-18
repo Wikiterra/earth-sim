@@ -8,7 +8,6 @@
 
 import { partes, desdePartes, DIAS_UNIX_HASTA_CERO } from "../core/fechas";
 import { FORMAS, type Forma } from "../core/geometria-mundo";
-import { EYE_HEIGHT_M } from "../core/caminante";
 import { datosHorizonte } from "../core/physics";
 import type { Estado } from "../sim/estado";
 import type { Reproductor } from "../sim/reproductor";
@@ -400,6 +399,9 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
     if (ev.code === "Space") {
       ev.preventDefault();
       alternarReproduccion();
+    } else if (estado.WalkMode) {
+      // A pie las flechas andan: no mueven la fecha.
+      return;
     } else if (ev.code === "ArrowRight") {
       estado.avanzar(ev.shiftKey ? 1 / 24 : 1);
     } else if (ev.code === "ArrowLeft") {
@@ -443,7 +445,7 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
       : `${t("observer")} ${grados(estado.ObserverLat, "N", "S")}, ${grados(estado.ObserverLong, "E", t("west"))} · zoom ${estado.Zoom.toFixed(1)}×`;
     lecturaHorizonte.hidden = !estado.WalkMode;
     if (estado.WalkMode) {
-      const h = datosHorizonte(estado.Pressure, estado.Temperature, EYE_HEIGHT_M);
+      const h = datosHorizonte(estado.Pressure, estado.Temperature, estado.WalkAltitude);
       lecturaHorizonte.textContent = t("horizon_line")
         .replace("%s", (h.distance / 1000).toFixed(1))
         .replace("%s", h.geometric.toFixed(3))

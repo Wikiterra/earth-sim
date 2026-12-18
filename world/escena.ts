@@ -411,7 +411,8 @@ export class Escena {
     );
 
     const alPulsar = (ev: KeyboardEvent) => {
-      if (ev.target instanceof HTMLInputElement) return;
+      // Un control enfocado (la barra de altura) ya se ha quedado con la tecla.
+      if (ev.target instanceof HTMLInputElement || ev.defaultPrevented) return;
       this.teclas.add(ev.code);
       if (ev.code === "KeyE" || ev.code === "KeyQ") ev.preventDefault();
     };
@@ -466,11 +467,7 @@ export class Escena {
     if (subir !== 0) {
       this.estado.WalkAltitude = Math.min(Math.max(this.estado.WalkAltitude + subir * ASCENT_MPS * dt, 1.7), MAX_ALTITUDE_M);
     }
-    if (adelante === 0 && lateral === 0 && subir === 0) {
-      if (this.estado.WalkAltitude !== this.estado.WalkAltitude) return;
-      this.estado.update();
-      return;
-    }
+    if (adelante === 0 && lateral === 0 && subir === 0) return;
 
     const actual = {
       lat: this.estado.ObserverLat,
