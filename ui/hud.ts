@@ -2,8 +2,9 @@
  * hud.ts — la interfaz, con la disposición de Godot.
  *
  * Arriba: marca, pestañas de demo y reloj. Abajo: la barra de tiempo
- * (`timeline-bar.ts`) y un dock con las capas en un menú, la forma del mundo, los
- * modos y «Más» (`settings.ts`). Todo sale del estado.
+ * (`timeline-bar.ts`) y un dock con las capas, la geometría de la Tierra,
+ * «Parámetros» y «Más» (`settings.ts`). Sobre el mapa, el muñeco de Street View,
+ * los prismáticos, la brújula y el zoom. La carta va en la tarjeta de datos.
  */
 
 import { toParts, fromParts } from "../core/dates";
@@ -36,6 +37,10 @@ const ICONS = {
   sphere: "●",
   layers: "▤",
 } as const;
+
+/** El muñeco que se arrastra al mapa. Dibujo propio. */
+const WALKER_SVG =
+  '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor"><circle cx="12" cy="4.5" r="3.5"/><path d="M8 9h8l2.2 6.2-2.3.8L15 13.5V23h-2.4v-6h-1.2v6H9v-9.500L8.100 16l-2.300-.8z"/></svg>';
 
 interface Layer {
   keys: Array<keyof SimState>;
@@ -100,6 +105,8 @@ export interface Hud {
   refresh(): void;
   topBar: HTMLElement;
   footer: HTMLElement;
+  /** Tarjeta de Sol, Luna y observador: ahí se monta la carta. */
+  readout: HTMLElement;
 }
 
 export interface HudOptions {
@@ -110,6 +117,7 @@ export interface HudOptions {
   chartName?: () => string;
   demoText?: (key: string) => string;
   onOpenChart?: () => void;
+  chartOpen?: () => boolean;
   onOpenParams?: () => void;
   onOpenTutorial?: () => void;
   /** Zoom con los botones +/−: telescopio a pie u orbital según el modo. */
@@ -183,7 +191,6 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
   horizonReadout.hidden = true;
   const chartReadout = button();
   chartReadout.className = "chart-chip";
-  chartReadout.hidden = true;
   bindLabel(chartReadout, null, "chart_tip");
   chartReadout.addEventListener("click", () => options.onOpenChart?.());
   readout.append(sunReadout, moonReadout, placeReadout, horizonReadout, chartReadout);
@@ -224,17 +231,18 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
     menuSections[layer.group].append(b);
   }
 
-  const shapeGroup = document.createElement("div");
-  shapeGroup.className = "segmented";
-  shapeGroup.setAttribute("role", "group");
-  i18n.paint(() => shapeGroup.setAttribute("aria-label", t("shape_tip")));
+  // Una sola pieza para las tres geometrías: el botón dice la actual.
+  const shapeButton = dockButton(ICONS.sphere, "geometry", "shape_tip", bindLabel);
+  shapeButton.classList.add("geometry");
+  const shapeMenu = createMenu(shapeButton);
   const shapeButtons = SHAPES.map((forma) => {
     const b = dockButton(shapeIcon(forma), `shape_${forma}`, `shape_${forma}`, bindLabel);
     b.addEventListener("click", () => {
       state.WorldShape = forma;
       state.update();
+      shapeMenu.close();
     });
-    shapeGroup.append(b);
+    shapeMenu.panel.append(b);
     return b;
   });
 
@@ -267,16 +275,23 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
     state.update();
   });
   bindLabel(compass, null, "compass_tip");
-  floatingZoom.append(compass, zoomOutButton, zoomValue, zoomInButton);
+  const walkButton = button("", "");
+  walkButton.className = "street-view";
+  walkButton.innerHTML = `${WALKER_SVG}<span class="txt"></span>`;
+  const horizonButton = button("∞", "");
+  horizonButton.className = "binoculars-toggle";
+  bindLabel(horizonButton, null, "horizon_mode_tip");
+  floatingZoom.append(walkButton, horizonButton, compass, zoomOutButton, zoomValue, zoomInButton);
 
-  const walkButton = dockButton("⌖", "explore", "explore_tip", bindLabel);
-  const horizonButton = dockButton("∞", "horizon_mode", "horizon_mode_tip", bindLabel);
+  const lookingThrough = () => state.WalkMode && state.HorizonMode && state.FocalMm >= FOCAL_FRAME_MM;
   horizonButton.addEventListener("click", () => {
-    if (state.HorizonMode && state.FocalMm >= FOCAL_FRAME_MM) {
+    if (lookingThrough()) {
       state.HorizonMode = false;
       state.WalkFov = WALK_FOV;
       state.WalkPitch = 0;
     } else {
+      // Desde el mapa se entra a pie en el sitio del observador.
+      if (!state.WalkMode) state.explore();
       // Se mira donde ya miraba el personaje, a la altura del horizonte.
       state.HorizonMode = true;
       state.FocalMm = FOCAL_BINOCULARS_MM;
@@ -284,8 +299,8 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
     }
     state.update();
   });
-  const chartButton = dockButton("✶", "chart", "chart_tip", bindLabel);
-  chartButton.addEventListener("click", () => options.onOpenChart?.());
+  const paramsButton = dockButton("⚙", "params", "params_tip", bindLabel);
+  paramsButton.addEventListener("click", () => options.onOpenParams?.());
 
   const moreButton = dockButton("⋯", "more", "more_tip", bindLabel);
   const moreMenu = createMenu(moreButton);
@@ -293,12 +308,11 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
   createSettingsMenu(moreMenu.panel, {
     i18n,
     preferences: options.preferences,
-    onOpenParams: () => options.onOpenParams?.(),
     onOpenTutorial: () => options.onOpenTutorial?.(),
     close: moreMenu.close,
   });
 
-  dock.append(layersMenu.box, shapeGroup, walkButton, horizonButton, chartButton, moreMenu.box);
+  dock.append(layersMenu.box, shapeMenu.box, paramsButton, moreMenu.box);
 
   const description = document.createElement("p");
   description.className = "description";
@@ -319,19 +333,31 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
     dragFrom = { x: ev.clientX, y: ev.clientY };
     walkButton.setPointerCapture(ev.pointerId);
   });
-  walkButton.addEventListener("pointermove", (ev) => document.body.classList.toggle("dropping", moved(ev)));
+  // El muñeco sigue al puntero mientras se arrastra.
+  const ghost = document.createElement("div");
+  ghost.className = "walker-ghost";
+  ghost.innerHTML = WALKER_SVG;
+  ghost.hidden = true;
+  root.append(ghost);
+  const endDrag = () => {
+    dragFrom = null;
+    ghost.hidden = true;
+    document.body.classList.remove("dropping");
+  };
+  walkButton.addEventListener("pointermove", (ev) => {
+    const dragging = moved(ev);
+    ghost.hidden = !dragging;
+    ghost.style.translate = `${ev.clientX}px ${ev.clientY}px`;
+    document.body.classList.toggle("dropping", dragging);
+  });
   walkButton.addEventListener("pointerup", (ev) => {
     if (moved(ev)) {
       dropped = true;
       options.onDrop?.(ev.clientX, ev.clientY);
     }
-    dragFrom = null;
-    document.body.classList.remove("dropping");
+    endDrag();
   });
-  walkButton.addEventListener("pointercancel", () => {
-    dragFrom = null;
-    document.body.classList.remove("dropping");
-  });
+  walkButton.addEventListener("pointercancel", endDrag);
   walkButton.addEventListener("click", () => {
     if (dropped) return;
     if (state.WalkMode) state.leaveExplore();
@@ -396,6 +422,15 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
     timelineBar.refresh();
 
     SHAPES.forEach((forma, i) => shapeButtons[i]?.setAttribute("aria-pressed", String(state.WorldShape === forma)));
+    const shapeText = shapeButton.querySelector(".txt");
+    // En estrecho se esconde el rótulo y queda el nombre de la forma.
+    const [before = ""] = t("geometry").split("%s");
+    const prefix = document.createElement("span");
+    prefix.className = "prefix";
+    prefix.textContent = before;
+    shapeText?.replaceChildren(prefix, `${t(`shape_${state.WorldShape}`)} ▾`);
+    const shapeIconSpan = shapeButton.querySelector(".ic");
+    if (shapeIconSpan) shapeIconSpan.textContent = shapeIcon(state.WorldShape);
     const north = state.WalkMode
       ? -state.WalkHeading
       : state.WorldShape === "sphere"
@@ -406,12 +441,13 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
     zoomValue.textContent = state.HorizonMode
       ? `${Math.round(state.FocalMm)} mm`
       : `${(state.WalkMode ? WALK_FOV / state.WalkFov : state.Zoom).toFixed(1)}×`;
-    horizonButton.hidden = !state.WalkMode;
-    horizonButton.setAttribute("aria-pressed", String(state.HorizonMode && state.FocalMm >= FOCAL_FRAME_MM));
+    horizonButton.setAttribute("aria-pressed", String(lookingThrough()));
+    horizonButton.setAttribute("aria-label", t("horizon_mode"));
     paintDemos();
-    chartButton.setAttribute("aria-pressed", String(state.ChartMode));
-    chartReadout.hidden = !state.ChartMode;
-    if (state.ChartMode) chartReadout.textContent = `✶ ${options.chartName?.() ?? t("chart")}`;
+    const chartOpen = options.chartOpen?.() === true;
+    chartReadout.setAttribute("aria-expanded", String(chartOpen));
+    const chartTitle = state.ChartMode ? (options.chartName?.() ?? t("chart")) : t("chart");
+    chartReadout.textContent = `✶ ${chartTitle} ${chartOpen ? "▴" : "▾"}`;
 
     sunReadout.innerHTML = `<b>${t("layer_sun")}</b> ${sunDirection.azimuth.toFixed(0)}° az · ${sunDirection.elevation.toFixed(0)}° alt`;
     moonReadout.innerHTML =
@@ -459,7 +495,7 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
   state.on(refresh);
   i18n.paint(refresh);
 
-  return { refresh, topBar, footer };
+  return { refresh, topBar, footer, readout };
 }
 
 type BindLabel = (b: HTMLElement, text: string | null, help?: string) => void;

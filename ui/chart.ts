@@ -48,6 +48,8 @@ export interface PanelOptions {
   presets: Preset[];
   ciphers: Cipher[];
   i18n: I18n;
+  /** Avisa al abrir o cerrar, también con Esc. */
+  onToggle?: () => void;
 }
 
 export interface ChartPanel extends Leaf {
@@ -97,6 +99,7 @@ export function createChartPanel(root: HTMLElement, options: PanelOptions): Char
 
   const sheet = createSheet(panel, (isOpen) => {
     if (isOpen) paint();
+    options.onToggle?.();
   });
 
   /** Nombre del precargado en el idioma vigente; sin traducción, en inglés. */

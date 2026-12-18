@@ -142,6 +142,7 @@ hud = createHud(hudRoot, state, {
   demoText,
   chartName: () => panel?.label() ?? "",
   onOpenChart: () => panel?.toggle(),
+  chartOpen: () => panel?.isOpen() ?? false,
   onOpenParams: () => paramsPanel.toggle(),
   onOpenTutorial: () => tutorial.toggle(),
   onZoom: (factor) => scene.zoomBy(factor),
@@ -158,7 +159,8 @@ createHorizonPanel(hudRoot, state, i18n, preferences);
 i18n.paint(() => {
   document.documentElement.lang = i18n.language;
 });
-panel = createChartPanel(document.body, {
+panel = createChartPanel(hud.readout, {
+  onToggle: () => hud?.refresh(),
   state,
   session: chartSession,
   presets,

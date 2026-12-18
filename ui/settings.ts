@@ -1,6 +1,6 @@
 /**
  * settings.ts — el menú «Más»: idioma, unidades, temperatura y tema a la vista
- * (sin ciclar a ciegas) y los accesos a parámetros y tutorial.
+ * (sin ciclar a ciegas) y el acceso al tutorial.
  */
 
 import { TEMPERATURE_SCALES, SYSTEMS } from "../core/units";
@@ -15,7 +15,6 @@ const LANGUAGE_NAME = { es: "Español", en: "English", de: "Deutsch" } as const;
 export interface SettingsOptions {
   i18n: I18n;
   preferences: Preferences;
-  onOpenParams(): void;
   onOpenTutorial(): void;
   /** Cierra el menú al abrir un panel. */
   close(): void;
@@ -64,7 +63,6 @@ export function createSettingsMenu(panel: HTMLElement, options: SettingsOptions)
 
   const actions = node("section", "settings-actions");
   for (const [key, help, icon, action] of [
-    ["params", "params_tip", "⚙", options.onOpenParams],
     ["tutorial", "tutorial_tip", "?", options.onOpenTutorial],
   ] as const) {
     const b = button();

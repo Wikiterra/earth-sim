@@ -77,7 +77,7 @@ node tools/sync-from-godot.mjs --check  # falla si algo se desvía
 | Dónde | Cómo |
 |---|---|
 | Mapa | arrastrar desplaza (o gira el globo); Mayús inclina y rota; Ctrl/Cmd mira alrededor; doble clic vuela; `N` norte arriba; `R` inicio; flechas mueven |
-| A pie | arrastrar el botón «Explorar» al mapa; WASD, flechas o clic en el suelo; `V` tercera persona; `Q`/`E` altura; minimapa y brújula |
+| A pie | arrastrar el muñeco de Street View al mapa; `∞` prismáticos; WASD, flechas o clic en el suelo; `V` tercera persona; `Q`/`E` altura; minimapa y brújula |
 | Tiempo | espacio reproduce; `«` `»` hacia atrás o delante, más deprisa cada vez; `,` `.` ±1 día (Mayús ±1 hora) |
 
 El relieve del mapa y del suelo sale de `public/terrain/` (ver su `README.md`).
