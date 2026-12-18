@@ -20,6 +20,7 @@ import {
   WALK_FOV_MIN,
 } from "../core/walker";
 import { clampView, viewAt } from "../core/camera";
+import { MAP_STYLES, type MapStyle } from "../core/map-paint";
 import { FOCAL_FIRST_PERSON_MM, FOCAL_MAX_MM, FOCAL_MIN_MM, REFRACTIONS } from "../core/horizon-view";
 import { isShape, wrapLng, type Shape } from "../core/world-geometry";
 import type { Chart, FixedStar } from "../core/natal";
@@ -61,6 +62,7 @@ export const SAVABLE = [
   "Pressure",
   "Temperature",
   "MapRelief",
+  "MapStyle",
   "WalkMode",
   "WalkHeading",
   "WalkPitch",
@@ -133,6 +135,8 @@ export class SimState {
 
   /** Exageración del relieve en el mapa; 0 lo deja liso. */
   MapRelief = 15;
+  /** Vista del mapa: realista o cartografía. */
+  MapStyle: MapStyle = "real";
 
   WalkMode = false;
   WalkHeading = 0;
@@ -202,6 +206,7 @@ export class SimState {
     this.Pressure = clamp(this.Pressure, 500, 1100);
     this.Temperature = clamp(this.Temperature, 250, 310);
     this.MapRelief = clamp(this.MapRelief, 0, 40);
+    if (!MAP_STYLES.includes(this.MapStyle)) this.MapStyle = "real";
     this.RadiusSphere = Math.min(clamp(this.RadiusSphere, 2000, 5000), this.DomeHeight);
     this.CameraDistance = Math.max(this.CameraDistance, 2 * this.DomeSize * RADIUS_FE);
     const view = clampView(this.WorldShape, RADIUS_FE, this.ViewX, this.ViewZ);

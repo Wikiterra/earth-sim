@@ -27,6 +27,7 @@ import {
   currentTerrain,
   loadDetail,
   loadRelief,
+  paintStyle,
   placeLuminary,
   createAtmosphere,
   createDome,
@@ -83,6 +84,7 @@ export class OrbitalScene {
   private mesh: Mesh | null = null;
   private currentShape: Shape | null = null;
   private reliefKey = "";
+  private paintedStyle = "";
   private grid: ReturnType<typeof createGrid> | null = null;
   private dome: ReturnType<typeof createDome> | null = null;
   private atmosphere: Mesh | null = null;
@@ -163,10 +165,7 @@ export class OrbitalScene {
         if (this.surfaceUniforms) this.surfaceUniforms.map.value = texture;
         this.refresh();
         // La elevación pesa más: llega después y repinta el mismo mapa.
-        return loadRelief().then(() => {
-          texture.needsUpdate = true;
-          this.refresh();
-        });
+        return loadRelief().then(() => this.refresh());
       })
       .catch(() => {
         /* sin mapa queda el material oscuro; el resto de la escena funciona */
@@ -179,6 +178,18 @@ export class OrbitalScene {
     this.resize();
     this.refresh();
     this.animate();
+  }
+
+  /** Repinta si la vista pedida no es la pintada. */
+  private restyle(): void {
+    const style = this.state.MapStyle;
+    if (!this.map || !currentTerrain() || style === this.paintedStyle) return;
+    this.paintedStyle = style;
+    void paintStyle(style).then(() => {
+      if (this.map) this.map.needsUpdate = true;
+      // El minimapa lee el mismo lienzo.
+      this.state.update();
+    });
   }
 
   private relief() {
@@ -263,6 +274,7 @@ export class OrbitalScene {
 
   refresh(): void {
     const e = this.state;
+    this.restyle();
     if (e.WalkMode) {
       void loadDetail(e.ObserverLat, e.ObserverLong).then((added) => {
         if (added) this.refresh();

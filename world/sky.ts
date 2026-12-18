@@ -25,7 +25,7 @@ import {
   Vector3,
 } from "three";
 import { TorusGeometry, RingGeometry, MeshBasicMaterial } from "three";
-import { paintMap } from "../core/map-paint";
+import { paintCarto, paintMap, type MapStyle } from "../core/map-paint";
 import { fetchPacked, loadTerrain, tilesAround, type Terrain } from "../core/terrain";
 import { latLngToScene, type Shape } from "../core/world-geometry";
 import { aThree, UNITS_PER_KM } from "./space";
@@ -109,11 +109,55 @@ export const mapImage = (): HTMLCanvasElement | null => mapCanvas;
  * Carga la elevación y repinta con ella el lienzo del mapa; la textura que lo
  * usa solo tiene que marcarse para subirse otra vez.
  */
-export async function loadRelief(url = "terrain/elevation.dat", width = 2048): Promise<void> {
-  const loaded = await loadTerrain(url);
-  const ctx = mapCanvas?.getContext("2d", { willReadFrequently: true });
-  if (mapCanvas && ctx) ctx.putImageData(new ImageData(paintMap(loaded, width), width, width / 2), 0, 0);
-  terrain = loaded;
+export async function loadRelief(url = "terrain/elevation.dat"): Promise<void> {
+  terrain = await loadTerrain(url);
+}
+
+let realistic: Promise<HTMLImageElement> | null = null;
+let borders: Promise<number[][]> | null = null;
+
+/** Repinta el lienzo del mapa en la vista pedida; la textura solo hay que subirla otra vez. */
+export async function paintStyle(style: MapStyle): Promise<void> {
+  const canvas = mapCanvas;
+  const ctx = canvas?.getContext("2d", { willReadFrequently: true });
+  const loaded = terrain;
+  if (!canvas || !ctx || !loaded) return;
+  const { width, height } = canvas;
+  if (style === "real") {
+    realistic ??= (async () => {
+      const image = new Image();
+      image.src = "terrain/realistic.jpg";
+      await image.decode();
+      return image;
+    })();
+    try {
+      ctx.drawImage(await realistic, 0, 0, width, height);
+      return;
+    } catch {
+      // Sin la imagen queda el mapa pintado por alturas.
+      realistic = null;
+      ctx.putImageData(new ImageData(paintMap(loaded, width), width, height), 0, 0);
+      return;
+    }
+  }
+  borders ??= fetchPacked("terrain/borders.dat").then((b) => JSON.parse(new TextDecoder().decode(b)) as number[][]);
+  const lines = await borders.catch(() => {
+    borders = null;
+    return [] as number[][];
+  });
+  ctx.putImageData(new ImageData(paintCarto(loaded, width), width, height), 0, 0);
+  ctx.strokeStyle = "rgb(150 128 150)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (const line of lines) {
+    for (let i = 0; i < line.length; i += 2) {
+      const x = ((line[i]! / 20 + 180) * width) / 360;
+      const y = ((90 - line[i + 1]! / 20) * height) / 180;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+  }
+  ctx.stroke();
 }
 
 /** ¿Es agua el punto geográfico? (sin elevación aún: el azul del mapa). */

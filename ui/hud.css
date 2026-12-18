@@ -1417,3 +1417,49 @@ button.primary:hover {
     height: clamp(90px, calc(100vh - var(--footer-height, 130px) - 340px), 240px);
   }
 }
+
+/* --- miniatura para cambiar de vista del mapa --- */
+.footer > .map-style {
+  position: absolute;
+  left: var(--space-4);
+  bottom: calc(100% + var(--space-1));
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid var(--surface);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.footer > .map-style[hidden] {
+  display: none;
+}
+
+.map-style[data-style="real"] {
+  background-size: 720%;
+  background-position: 52% 26%;
+}
+
+.map-style[data-style="carto"] {
+  background: linear-gradient(135deg, #ece7d9 0 45%, #7092b2 45% 48%, #9ec4e8 48%);
+}
+
+.map-style span {
+  width: 100%;
+  padding: 1px 0;
+  background: rgb(0 0 0 / 60%);
+  color: #fff;
+  font-size: 0.75rem;
+}
+
+@media (max-width: 720px) {
+  .footer > .map-style {
+    left: var(--space-2);
+    width: 56px;
+    height: 56px;
+  }
+}

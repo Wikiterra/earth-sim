@@ -318,8 +318,18 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
   description.className = "description";
   description.hidden = true;
 
+  // Cambio de vista como en los mapas: la miniatura enseña la otra.
+  const styleButton = button("", "");
+  styleButton.className = "map-style";
+  const styleName = document.createElement("span");
+  styleButton.append(styleName);
+  styleButton.addEventListener("click", () => {
+    state.MapStyle = state.MapStyle === "real" ? "carto" : "real";
+    state.update();
+  });
+
   // El zoom va colgado del pie: así nunca lo pisa, mida lo que mida.
-  footer.append(floatingZoom, timelineBar.box, description, dock);
+  footer.append(styleButton, floatingZoom, timelineBar.box, description, dock);
   root.append(topBar, readout, footer);
 
   // --- acciones ---
@@ -441,6 +451,12 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
     zoomValue.textContent = state.HorizonMode
       ? `${Math.round(state.FocalMm)} mm`
       : `${(state.WalkMode ? WALK_FOV / state.WalkFov : state.Zoom).toFixed(1)}×`;
+    const other = state.MapStyle === "real" ? "carto" : "real";
+    styleButton.hidden = state.WalkMode;
+    styleButton.dataset.style = other;
+    styleButton.style.backgroundImage = other === "real" ? 'url("terrain/realistic.jpg")' : "";
+    styleName.textContent = t(`style_${other}`);
+    styleButton.title = t("map_style_tip");
     horizonButton.setAttribute("aria-pressed", String(lookingThrough()));
     horizonButton.setAttribute("aria-label", t("horizon_mode"));
     paintDemos();

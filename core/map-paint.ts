@@ -70,3 +70,42 @@ export function paintMap(terrain: Terrain, width: number): Uint8ClampedArray<Arr
   }
   return out;
 }
+
+export const MAP_STYLES = ["real", "carto"] as const;
+export type MapStyle = (typeof MAP_STYLES)[number];
+
+const CARTO_LAND: Rgb = [236, 231, 217];
+const CARTO_SEA: Rgb = [158, 196, 232];
+const CARTO_ICE: Rgb = [250, 250, 250];
+const CARTO_COAST: Rgb = [112, 146, 178];
+
+/** Cartografía: tierra, agua, hielo y la línea de costa, sin relieve. */
+export function paintCarto(terrain: Terrain, width: number): Uint8ClampedArray<ArrayBuffer> {
+  const height = width / 2;
+  const pixels = new Uint8ClampedArray(width * height * 4);
+  const land = new Uint8Array(width * height);
+  for (let y = 0; y < height; y += 1) {
+    const lat = 90 - ((y + 0.5) * 180) / height;
+    for (let x = 0; x < width; x += 1) {
+      land[y * width + x] = terrain.isLand(lat, ((x + 0.5) * 360) / width - 180) ? 1 : 0;
+    }
+  }
+  for (let y = 0; y < height; y += 1) {
+    const lat = 90 - ((y + 0.5) * 180) / height;
+    for (let x = 0; x < width; x += 1) {
+      const i = y * width + x;
+      let color = CARTO_SEA;
+      if (land[i]) {
+        const shore =
+          !land[y * width + ((x + 1) % width)] ||
+          !land[y * width + ((x + width - 1) % width)] ||
+          land[Math.max(i - width, x)] === 0 ||
+          land[Math.min(i + width, (height - 1) * width + x)] === 0;
+        const frozen = lat < -60 || (lat > 60 && terrain.elevationAt(lat, ((x + 0.5) * 360) / width - 180) > 1400);
+        color = shore ? CARTO_COAST : frozen ? CARTO_ICE : CARTO_LAND;
+      }
+      pixels.set([color[0], color[1], color[2], 255], i * 4);
+    }
+  }
+  return pixels;
+}

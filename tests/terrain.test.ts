@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { groundAt, offsetPoint } from "../core/local-terrain";
-import { paintMap } from "../core/map-paint";
+import { paintCarto, paintMap } from "../core/map-paint";
 import { parseTerrain, tilesAround } from "../core/terrain";
 
 const terrain = parseTerrain(new Uint8Array(gunzipSync(readFileSync(new URL("../public/terrain/elevation.dat", import.meta.url)))));
@@ -87,5 +87,15 @@ describe("mosaicos de detalle", () => {
     expect(terrain.elevationAt(28, 86.9)).not.toBe(far);
     // Sin escalón al salir del mosaico.
     expect(Math.abs(terrain.elevationAt(28, 89.999) - terrain.elevationAt(28, 90.001))).toBeLessThan(60);
+  });
+});
+
+describe("cartografía", () => {
+  it("pinta plano: agua azul y tierra clara", () => {
+    const terrain = parseTerrain(new Uint8Array(gunzipSync(readFileSync("public/terrain/elevation.dat"))));
+    const pixels = paintCarto(terrain, 360);
+    const at = (lat: number, lng: number) => [...pixels.slice(((90 - lat) * 360 + lng + 180) * 4, ((90 - lat) * 360 + lng + 180) * 4 + 3)];
+    expect(at(0, -140)).toEqual([158, 196, 232]);
+    expect(at(24, 10)).toEqual([236, 231, 217]);
   });
 });

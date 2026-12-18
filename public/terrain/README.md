@@ -12,6 +12,14 @@
 120×120 (10°), solo donde hay tierra; `detail/index.json` los lista. A pie se
 bajan los de alrededor del personaje.
 
+## Vistas del mapa
+
+`realistic.jpg` (2048×1024) y `borders.dat` (gzip de líneas en vigésimos de
+grado) los genera `tools/build-basemap.py` desde Natural Earth, dominio público:
+`NE2_50M_SR_W` (guardado como `natural-earth-2.png`) y
+`ne_50m_admin_0_boundary_lines_land` (`borders.geojson`). Las fronteras son las
+de facto que publica Natural Earth.
+
 Formato: ancho, alto y cota máxima (uint16 LE, 2 bytes de reserva) y, por fila
 de norte a sur desde −180°, un byte por celda: la diferencia con la celda del
 oeste de `signo(h)·√(|h|/9000)·127`. Positivo es tierra y negativo agua.
