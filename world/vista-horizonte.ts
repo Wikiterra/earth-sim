@@ -6,6 +6,9 @@
  * float32: cada vértice se calcula en float64 como su caída bajo el plano
  * tangente (`puntoSuperficie`), así la precisión es la de la distancia local.
  * El horizonte que se ve sale de la geometría y de la profundidad, sin pintarlo.
+ *
+ * Cerca hay relieve (`core/relieve.ts`), anclado al mundo para que andar se
+ * note, y piedras en tierra. Se apaga antes del horizonte y nunca lo tapa.
  */
 
 import {
@@ -18,12 +21,16 @@ import {
   ConeGeometry,
   DirectionalLight,
   Group,
+  IcosahedronGeometry,
+  InstancedMesh,
+  Matrix4,
   Mesh,
   MeshLambertMaterial,
   PerspectiveCamera,
   Scene,
   ShaderMaterial,
   SphereGeometry,
+  Vector2,
   Vector3,
 } from "three";
 import {
@@ -33,6 +40,14 @@ import {
   puntoSuperficie,
   type DatosVista,
 } from "../core/vista-horizonte";
+import {
+  ALCANCE_MAX_M,
+  AMPLITUD_MAX_M,
+  amplitudRelieve,
+  ESCALAS,
+  formaRelieve,
+  LLANO_M,
+} from "../core/relieve";
 import { refraccionAparente } from "../core/physics";
 import type { Estado } from "../sim/estado";
 import { crearLuminaria, esAguaEn } from "./cielo";
@@ -44,6 +59,12 @@ const SECTORES = 360;
 export const ACIMUT_OBJETIVO = [0, 3] as const;
 /** A partir de esta altura el objetivo se dibuja como montaña, no como mira. */
 const ALTURA_MONTANA = 150;
+const M_POR_GRADO = 111_320;
+/** Lado de la celda de piedras (m) y celdas a cada lado del observador. */
+const CELDA_M = 11;
+const RADIO_CELDAS = 14;
+/** Andado mínimo (m) para volver a calcular el relieve. */
+const PASO_RELIEVE_M = 0.05;
 
 const CIELO_VERTEX = /* glsl */ `
 varying vec3 vDir;
@@ -64,24 +85,71 @@ void main() {
 }
 `;
 
+/** Número como literal float de GLSL. */
+const glsl = (x: number) => x.toFixed(6);
+
+/**
+ * El relieve se calcula aquí para no recorrer la malla en la CPU en cada paso.
+ * Es la misma fórmula que `core/relieve.ts` (la que prueban los tests y coloca
+ * las piedras), con sus constantes.
+ */
 const MAR_VERTEX = /* glsl */ `
 attribute float distancia;
+uniform vec2 andado;
+uniform float altura;
+uniform float alcance;
+uniform float radio;
+uniform float escala;
 varying float vDistancia;
+varying float vSombra;
 void main() {
-  vDistancia = distancia;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  float d = distancia;
+  vDistancia = d;
+  float hasta = min(0.6 * alcance, ${glsl(ALCANCE_MAX_M)});
+  float amplitud = 0.0;
+  if (d > 0.0 && d < hasta) {
+    float visual = (alcance - d) * (alcance - d) / (2.0 * radio);
+    amplitud = min(${glsl(AMPLITUD_MAX_M)}, min(0.5 * altura, 0.5 * visual))
+      * smoothstep(0.0, ${glsl(LLANO_M)}, d) * (1.0 - smoothstep(0.35 * hasta, hasta, d)) * escala;
+  }
+  float alto = 0.0;
+  vec2 pendiente = vec2(0.0);
+  if (amplitud > 0.0) {
+    vec2 p = andado + position.xz;
+${ESCALAS.map(
+  ({ onda, peso, giro }) => `    {
+      float ve = ${glsl(peso)} * (1.0 - smoothstep(${glsl(12 * onda)}, ${glsl(30 * onda)}, d));
+      float c = ${glsl(Math.cos(giro))};
+      float s = ${glsl(Math.sin(giro))};
+      float k = ${glsl((2 * Math.PI) / onda)};
+      float u = (p.x * c - p.y * s) * k;
+      float v = (p.x * s + p.y * c) * k * 0.83;
+      alto += ve * sin(u) * cos(v);
+      float du = ve * cos(u) * cos(v) * k;
+      float dv = -ve * sin(u) * sin(v) * k * 0.83;
+      pendiente += vec2(du * c + dv * s, -du * s + dv * c);
+    }`,
+).join("\n")}
+  }
+  // Luz fija desde el suroeste: laderas claras y oscuras, y cimas claras.
+  float ladera = clamp((pendiente.x - pendiente.y) * 6.0, -0.45, 0.45);
+  vSombra = (ladera + 0.25 * alto) * min(1.0, amplitud);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position.x, position.y + amplitud * alto, position.z, 1.0);
 }
 `;
 
 /** Azul oscuro con algo de bruma a lo lejos: el borde tiene que seguir leyéndose. */
 const MAR_FRAGMENT = /* glsl */ `
 varying float vDistancia;
+varying float vSombra;
 uniform vec3 cerca;
 uniform vec3 lejos;
 uniform float alcance;
 void main() {
   float t = clamp(vDistancia / alcance, 0.0, 1.0);
-  gl_FragColor = vec4(mix(cerca, lejos, t * t * 0.8), 1.0);
+  // La bruma se come el contraste del relieve antes que el color.
+  float contraste = 1.0 - smoothstep(0.0, 0.25, t);
+  gl_FragColor = vec4(mix(cerca * (1.0 + vSombra * contraste), lejos, t * t * 0.8), 1.0);
   #include <colorspace_fragment>
 }
 `;
@@ -100,9 +168,20 @@ export class VistaHorizonte {
   private claveMar = "";
   private claveObjetivos = "";
   private lejania = 0;
+  private readonly piedras = new InstancedMesh(
+    new IcosahedronGeometry(1, 0),
+    new MeshLambertMaterial({ color: 0x8a8670 }),
+    (RADIO_CELDAS * 2 + 1) ** 2,
+  );
+  /** Metros andados en primera persona: x = este, z = sur. */
+  private andado = { x: 0, z: 0 };
+  private ultimo: { lat: number; lng: number };
+  private claveRelieve = "";
 
   constructor(private readonly estado: Estado) {
     this.datos = this.calcular();
+    this.ultimo = { lat: estado.ObserverLat, lng: estado.ObserverLong };
+    this.piedras.frustumCulled = false;
     this.cielo = new Mesh(
       new SphereGeometry(1, 48, 24),
       new ShaderMaterial({
@@ -120,7 +199,15 @@ export class VistaHorizonte {
     this.mar = new Mesh(
       new BufferGeometry(),
       new ShaderMaterial({
-        uniforms: { cerca: { value: new Color() }, lejos: { value: new Color() }, alcance: { value: 1 } },
+        uniforms: {
+          cerca: { value: new Color() },
+          lejos: { value: new Color() },
+          alcance: { value: 1 },
+          altura: { value: 1.7 },
+          radio: { value: 1 },
+          escala: { value: 1 },
+          andado: { value: new Vector2() },
+        },
         vertexShader: MAR_VERTEX,
         fragmentShader: MAR_FRAGMENT,
       }),
@@ -128,7 +215,7 @@ export class VistaHorizonte {
     this.mar.frustumCulled = false;
 
     this.luz.position.set(-0.5, 0.8, 0.6);
-    this.escena.add(this.cielo, this.mar, this.luz, this.ambiental, ...this.objetivos, this.sol, this.luna);
+    this.escena.add(this.cielo, this.mar, this.luz, this.ambiental, ...this.objetivos, this.sol, this.luna, this.piedras);
   }
 
   private calcular(): DatosVista {
@@ -152,6 +239,7 @@ export class VistaHorizonte {
     mar.alcance!.value = this.datos.distancia;
 
     this.construirMar();
+    this.aplicarRelieve(agua);
     this.construirObjetivos();
     this.colocarCamara();
     this.colocarAstros();
@@ -219,6 +307,65 @@ export class VistaHorizonte {
     this.lejania = ultimo;
   }
 
+  /** Cuenta lo andado y mueve con ello el relieve y las piedras. */
+  private aplicarRelieve(agua: boolean): void {
+    const e = this.estado;
+    const norte = (e.ObserverLat - this.ultimo.lat) * M_POR_GRADO;
+    const dLng = ((e.ObserverLong - this.ultimo.lng + 540) % 360) - 180;
+    const este = dLng * M_POR_GRADO * Math.cos((e.ObserverLat * Math.PI) / 180);
+    if (Math.hypot(este, norte) >= PASO_RELIEVE_M) {
+      this.andado.x += este;
+      this.andado.z -= norte;
+      this.ultimo = { lat: e.ObserverLat, lng: e.ObserverLong };
+    }
+    const u = this.mar.material.uniforms;
+    (u.andado!.value as Vector2).set(this.andado.x, this.andado.z);
+    u.altura!.value = this.datos.altura;
+    u.radio!.value = this.datos.radio;
+    // En el mar, oleaje bajo.
+    u.escala!.value = agua ? 0.2 : 1;
+
+    const clave = `${this.andado.x.toFixed(2)}|${this.andado.z.toFixed(2)}|${agua}|${this.claveMar}`;
+    if (clave === this.claveRelieve) return;
+    this.claveRelieve = clave;
+    this.colocarPiedras(agua);
+  }
+
+  /** Piedras ancladas al mundo, apoyadas en el relieve: dan escala y paralaje. */
+  private colocarPiedras(agua: boolean): void {
+    this.piedras.visible = !agua;
+    if (agua) return;
+    const { altura, distancia, radio } = this.datos;
+    const matriz = new Matrix4();
+    const celdaX = Math.floor(this.andado.x / CELDA_M);
+    const celdaZ = Math.floor(this.andado.z / CELDA_M);
+    let n = 0;
+    for (let i = -RADIO_CELDAS; i <= RADIO_CELDAS; i += 1) {
+      for (let j = -RADIO_CELDAS; j <= RADIO_CELDAS; j += 1) {
+        const cx = celdaX + i;
+        const cz = celdaZ + j;
+        const azar = (k: number) => {
+          const s = Math.sin(cx * 127.1 + cz * 311.7 + k * 74.7) * 43758.5453;
+          return s - Math.floor(s);
+        };
+        const x = (cx + azar(1)) * CELDA_M - this.andado.x;
+        const z = (cz + azar(2)) * CELDA_M - this.andado.z;
+        const d = Math.hypot(x, z);
+        const amplitud = amplitudRelieve(d, altura, distancia, radio);
+        const lado = Math.min(0.15 + azar(3) * 0.5, amplitud * 0.6);
+        if (lado <= 0.01) continue;
+        const suelo = amplitud * formaRelieve(this.andado.x + x, this.andado.z + z, d).alto;
+        matriz.makeRotationY(azar(4) * Math.PI * 2);
+        matriz.scale(new Vector3(lado, lado * 0.7, lado));
+        matriz.setPosition(x, -puntoSuperficie(d, radio).caida + suelo, z);
+        this.piedras.setMatrixAt(n, matriz);
+        n += 1;
+      }
+    }
+    this.piedras.count = n;
+    this.piedras.instanceMatrix.needsUpdate = true;
+  }
+
   private listaObjetivos(): Array<{ distancia: number; alto: number }> {
     const e = this.estado;
     return [
@@ -279,7 +426,8 @@ export class VistaHorizonte {
     // distingue a 40 km qué tapa el mar.
     const media = Math.atan(Math.tan((fov * Math.PI) / 360) * Math.hypot(1, this.camara.aspect));
     const bajada = Math.min(Math.PI / 2, Math.max(0, -p) + media);
-    let cerca = (0.8 * altura * Math.cos(media)) / Math.sin(bajada);
+    // El relieve sube como mucho media altura del ojo.
+    let cerca = (0.35 * altura * Math.cos(media)) / Math.sin(bajada);
     let lejos = this.lejania;
     for (const { distancia, alto } of this.listaObjetivos()) {
       if (distancia <= 0) continue;
@@ -329,6 +477,9 @@ export class VistaHorizonte {
     }
     this.mar.geometry.dispose();
     this.mar.material.dispose();
+    this.piedras.geometry.dispose();
+    (this.piedras.material as MeshLambertMaterial).dispose();
+    this.piedras.dispose();
     this.cielo.geometry.dispose();
     this.cielo.material.dispose();
     this.escena.clear();
