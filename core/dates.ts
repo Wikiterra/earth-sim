@@ -84,3 +84,35 @@ export function utcHours(dateTime: number): number {
 export function dialLng(hour: number, clockwiseWest: boolean): number {
   return posMod((clockwiseWest ? -15 : 15) * hour, 360) - 180;
 }
+
+export const DATE_FIELDS = ["year", "month", "day", "hour", "minute"] as const;
+export type DateField = (typeof DATE_FIELDS)[number];
+
+const LIMITS: Record<DateField, readonly [number, number]> = {
+  year: [1, 9999],
+  month: [1, 12],
+  day: [1, 31],
+  hour: [0, 23],
+  minute: [0, 59],
+};
+
+/** La fecha con un campo cambiado; el día se recorta al mes (31 de abril = 30). */
+export function withField(dateTime: number, field: DateField, value: number): number {
+  const p = toParts(dateTime);
+  p[field] = Math.min(Math.max(value, LIMITS[field][0]), LIMITS[field][1]);
+  const last = new Date(Date.UTC(2000, p.month, 0));
+  last.setUTCFullYear(p.year, p.month, 0);
+  return fromParts(p.year, p.month, Math.min(p.day, last.getUTCDate()), p.hour, p.minute);
+}
+
+/** Sube o baja un campo. Día, hora y minuto arrastran al siguiente; mes y año, no el día. */
+export function stepDate(dateTime: number, field: DateField, direction: 1 | -1): number {
+  if (field === "day") return dateTime + direction;
+  if (field === "hour") return dateTime + direction / 24;
+  if (field === "minute") return dateTime + direction / 1440;
+  const p = toParts(dateTime);
+  if (field === "year") return withField(dateTime, "year", p.year + direction);
+  const month = p.month - 1 + direction;
+  const inYear = month < 0 || month > 11 ? withField(dateTime, "year", p.year + direction) : dateTime;
+  return withField(inYear, "month", posMod(month, 12) + 1);
+}

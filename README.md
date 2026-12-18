@@ -58,6 +58,11 @@ ilustrativas). En un eclipse de Sol se dibuja la trayectoria de la sombra
 (aproximada, a unos cientos de km) y en el disco la tarjeta compara el Sol visto
 con el que daría la luz en línea recta.
 
+Arriba, la fecha UTC (`AAAA-MM-DD HH:MM`) con reproducir/pausa: cada campo se
+escribe o se sube y baja con ▲▼. La barra de tiempo elige el ciclo, su velocidad
+y el interruptor **Reloj** (la esfera de husos). A pie, cambiar de geometría
+conserva lugar, rumbo y altura; en disco y rectángulo el suelo es plano.
+
 ## Carta natal
 
 El botón **Carta** abre el panel, que comparte sitio con Parámetros y Tutorial. Al elegir un precargado o calcular un perfil, la

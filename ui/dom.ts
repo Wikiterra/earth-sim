@@ -68,3 +68,26 @@ export function panelHeader(
   head.append(heading, close);
   return { head, heading, close };
 }
+
+const HOLD_DELAY_MS = 400;
+const HOLD_EVERY_MS = 120;
+
+/** Un toque actúa una vez; mantener pulsado, repite. */
+export function holdButton(b: HTMLButtonElement, action: () => void): void {
+  let delay = 0;
+  let repeat = 0;
+  const stop = () => {
+    window.clearTimeout(delay);
+    window.clearInterval(repeat);
+  };
+  b.addEventListener("pointerdown", (ev) => {
+    if (ev.button !== 0) return;
+    action();
+    delay = window.setTimeout(() => (repeat = window.setInterval(action, HOLD_EVERY_MS)), HOLD_DELAY_MS);
+  });
+  for (const type of ["pointerup", "pointerleave", "pointercancel", "blur"]) b.addEventListener(type, stop);
+  // El clic del puntero ya se atendió al pulsar; el del teclado no tiene `detail`.
+  b.addEventListener("click", (ev) => {
+    if (ev.detail === 0) action();
+  });
+}

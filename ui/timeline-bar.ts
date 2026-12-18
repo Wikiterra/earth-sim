@@ -1,13 +1,14 @@
 /**
- * timeline-bar.ts — la barra de tiempo: a la vista, reproducir, vista (hora,
- * día, semana, mes lunar o año), velocidad y deslizador; tras «⋯», retroceder,
- * bucle y «Hoy».
+ * timeline-bar.ts — la barra de tiempo: a la vista, ciclo (día, semana, mes
+ * lunar o año), su velocidad, el interruptor del reloj y el deslizador; tras
+ * «⋯», retroceder, bucle y «Hoy». Reproducir va junto a la fecha.
  */
 
 import { UNIX_DAYS_TO_EPOCH, toParts } from "../core/dates";
 import {
   DEFAULT_SPEED,
   SPEEDS,
+  VIEW_SPEEDS,
   VIEWS,
   dateAtStep,
   shiftWindow,
@@ -18,12 +19,10 @@ import {
   type View,
 } from "../core/timeline";
 import type { SimState } from "../sim/state";
-import { button, node, bindLabel, segmented } from "./dom";
+import { button, node, bindLabel, holdButton, segmented } from "./dom";
 import type { I18n } from "./i18n";
 
 const VIEW_KEY = "earthsim:time-view";
-const HOLD_DELAY_MS = 400;
-const HOLD_EVERY_MS = 120;
 
 /** La hora suelta no aporta nada sobre el día: no se ofrece. */
 const SHOWN: readonly View[] = VIEWS.filter((v) => v !== "hour");
@@ -41,18 +40,21 @@ function savedView(): View {
 
 export interface Timeline {
   box: HTMLElement;
+  /** Se coloca junto a la fecha, fuera de la barra. */
+  playButton: HTMLButtonElement;
   playing(): boolean;
   toggle(): void;
   refresh(): void;
 }
 
-export function createTimeline(state: SimState, i18n: I18n, onPlaybackChange: () => void, onEditDate: () => void): Timeline {
+export function createTimeline(state: SimState, i18n: I18n, onPlaybackChange: () => void): Timeline {
   const t = (key: string) => i18n.t(`web.${key}`);
   const box = node("div", "timeline");
   let view = savedView();
   let current: TimeWindow | null = null;
   let ticksKey = "";
   let speedIndex = DEFAULT_SPEED[view];
+  const chosen: Partial<Record<View, number>> = {};
   /** 1 hacia delante, −1 hacia atrás, 0 en pausa. */
   let direction: 1 | 0 | -1 = 0;
   let loop = false;
@@ -72,26 +74,33 @@ export function createTimeline(state: SimState, i18n: I18n, onPlaybackChange: ()
   bindLabel(i18n, playButton, null, "play_tip");
 
   const speed = node("select", "speed");
-  for (const [i, v] of SPEEDS.entries()) {
-    const option = node("option");
-    option.value = String(i);
-    bindLabel(i18n, option, v.key);
-    speed.append(option);
-  }
   i18n.paint(() => {
     speed.title = t("speed_tip");
     speed.setAttribute("aria-label", t("speed"));
   });
   const setSpeed = (i: number) => {
-    speedIndex = Math.min(Math.max(i, 0), SPEEDS.length - 1);
-    speed.value = String(speedIndex);
+    speedIndex = i;
+    chosen[view] = i;
+    speed.value = String(i);
   };
-  setSpeed(speedIndex);
+  /** Cada ciclo ofrece sus velocidades y recuerda la elegida. */
+  const paintSpeeds = () => {
+    speed.replaceChildren(
+      ...VIEW_SPEEDS[view].map((i) => {
+        const option = node("option");
+        option.value = String(i);
+        option.textContent = t(SPEEDS[i]!.key);
+        return option;
+      }),
+    );
+    setSpeed(chosen[view] ?? DEFAULT_SPEED[view]);
+  };
+  i18n.paint(paintSpeeds);
   speed.addEventListener("change", () => setSpeed(Number(speed.value)));
 
   const views = segmented(SHOWN, (v) => {
     view = v;
-    setSpeed(DEFAULT_SPEED[v]);
+    paintSpeeds();
     try {
       localStorage.setItem(VIEW_KEY, v);
     } catch {
@@ -103,15 +112,21 @@ export function createTimeline(state: SimState, i18n: I18n, onPlaybackChange: ()
   i18n.paint(() => views.box.setAttribute("aria-label", t("view")));
   for (const v of SHOWN) bindLabel(i18n, views.buttons[v], `view_${v}`, `view_${v}_tip`);
   // Los 24 husos: no es un tramo del deslizador, sino una capa sobre el mapa.
-  const utcButton = button("UTC");
-  utcButton.className = "utc";
-  i18n.paint(() => (utcButton.title = t("utc_tip")));
-  utcButton.addEventListener("click", () => {
+  const clockSwitch = button();
+  clockSwitch.className = "clock-switch";
+  clockSwitch.setAttribute("role", "switch");
+  const clockLabel = node("span");
+  const knob = node("span", "knob");
+  knob.setAttribute("aria-hidden", "true");
+  clockSwitch.append(knob, clockLabel);
+  bindLabel(i18n, clockLabel, "clock_dial");
+  bindLabel(i18n, clockSwitch, null, "utc_tip");
+  clockSwitch.addEventListener("click", () => {
     state.ShowUtc = !state.ShowUtc;
-    if (state.ShowUtc) state.faceDial();
+    // A pie no hay esfera que mirar: queda puesta para cuando se salga.
+    if (state.ShowUtc && !state.WalkMode) state.faceDial();
     else state.update();
   });
-  views.box.append(utcButton);
 
   const loopButton = iconButton("loop", "↻", "loop", "loop_tip");
   loopButton.setAttribute("aria-pressed", "false");
@@ -139,25 +154,9 @@ export function createTimeline(state: SimState, i18n: I18n, onPlaybackChange: ()
   const stepButton = (icon: string, sign: 1 | -1) => {
     const b = button(icon);
     b.className = "step";
-    const move = () => {
+    holdButton(b, () => {
       state.DateTime = shiftWindow(view, state.DateTime, sign);
       state.update();
-    };
-    let delay = 0;
-    let repeat = 0;
-    const stop = () => {
-      window.clearTimeout(delay);
-      window.clearInterval(repeat);
-    };
-    b.addEventListener("pointerdown", (ev) => {
-      if (ev.button !== 0) return;
-      move();
-      delay = window.setTimeout(() => (repeat = window.setInterval(move, HOLD_EVERY_MS)), HOLD_DELAY_MS);
-    });
-    for (const type of ["pointerup", "pointerleave", "pointercancel", "blur"]) b.addEventListener(type, stop);
-    // El clic del puntero ya se atendió al pulsar; el del teclado no tiene `detail`.
-    b.addEventListener("click", (ev) => {
-      if (ev.detail === 0) move();
     });
     return b;
   };
@@ -208,16 +207,11 @@ export function createTimeline(state: SimState, i18n: I18n, onPlaybackChange: ()
     { passive: false },
   );
 
-  const output = button();
-  output.className = "time-of-day";
-  i18n.paint(() => (output.title = t("edit_date")));
-  output.addEventListener("click", onEditDate);
-
   const extras = node("div", "time-extras");
   extras.append(rewindButton, loopButton, todayButton);
   const sliderRow = node("div", "time-slider");
-  sliderRow.append(previousButton, track, next, output);
-  box.append(playButton, views.box, speed, sliderRow, moreButton, extras);
+  sliderRow.append(previousButton, track, next);
+  box.append(views.box, speed, clockSwitch, sliderRow, moreButton, extras);
 
   /** Nombres de meses y días del idioma vigente, sin tablas propias. */
   const labels = (): Labels => {
@@ -261,7 +255,7 @@ export function createTimeline(state: SimState, i18n: I18n, onPlaybackChange: ()
 
   const refresh = () => {
     views.markActive(view);
-    utcButton.setAttribute("aria-pressed", String(state.ShowUtc));
+    clockSwitch.setAttribute("aria-checked", String(state.ShowUtc));
     current = timeWindow(view, state.DateTime, labels());
     const stepCount = Math.round(current.duration / current.step);
     slider.max = String(stepCount - 1);
@@ -269,8 +263,7 @@ export function createTimeline(state: SimState, i18n: I18n, onPlaybackChange: ()
     // En marcha el mando se mueve seguido; parado, de paso en paso.
     slider.step = direction === 0 ? "1" : "any";
     slider.value = String(Math.min(direction === 0 ? Math.floor(exact + 1 / 2880 / current.step) : exact, stepCount - 1));
-    output.textContent = describe(state.DateTime);
-    slider.setAttribute("aria-valuetext", output.textContent);
+    slider.setAttribute("aria-valuetext", describe(state.DateTime));
     previousButton.title = t(`prev_${view}`);
     previousButton.setAttribute("aria-label", previousButton.title);
     next.title = t(`next_${view}`);
@@ -316,5 +309,5 @@ export function createTimeline(state: SimState, i18n: I18n, onPlaybackChange: ()
   rewindButton.addEventListener("click", () => play(direction === -1 ? 0 : -1));
   i18n.paint(paintPlay);
 
-  return { box, playing: () => direction !== 0, toggle, refresh };
+  return { box, playButton, playing: () => direction !== 0, toggle, refresh };
 }

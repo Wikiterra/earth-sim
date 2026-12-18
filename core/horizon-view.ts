@@ -143,3 +143,14 @@ export function frameTarget(
   const focal = HALF_DIAGONAL_MM / (tangent * Math.sqrt(1 + aspect * aspect));
   return { pitchAngle: (middle * 180) / Math.PI, focal: Math.min(Math.max(focal, FOCAL_MIN_MM), FOCAL_MAX_MM) };
 }
+
+/** Radio con el que la curvatura no se aprecia: el suelo de disco y rectángulo. */
+const FLAT_EARTH_RADIUS_M = 1e12;
+
+/**
+ * La misma vista sobre un suelo plano: sin caída ni horizonte que se hunda. La
+ * malla llega más lejos para que su borde quede a la altura del ojo.
+ */
+export function flatView(view: ViewData): ViewData {
+  return { ...view, radius: FLAT_EARTH_RADIUS_M, distance: view.distance * 6, geometricDip: 0, refractedDip: 0 };
+}

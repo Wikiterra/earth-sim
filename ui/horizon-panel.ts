@@ -117,7 +117,12 @@ export function createHorizonPanel(
     legend.append(li);
   }
 
-  body.append(focalRow, refractionRow, horizonButton, legend);
+  // En disco y rectángulo el suelo se dibuja plano; las cifras siguen siendo del globo.
+  const flatNote = node("p", "hz-flat");
+  bindLabel(flatNote, "horizon_flat_note");
+  state.on(() => (flatNote.hidden = state.WorldShape === "sphere"));
+  flatNote.hidden = state.WorldShape === "sphere";
+  body.append(flatNote, focalRow, refractionRow, horizonButton, legend);
 
   // --- objetivos ---
   const fields = TARGETS.map((keys, i) => {

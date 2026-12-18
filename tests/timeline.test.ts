@@ -1,8 +1,9 @@
+import { fromParts as fromDate, stepDate, text, withField } from "../core/dates";
 // Ventanas del deslizador, lunaciones y unidades.
 
 import { describe, expect, it } from "vitest";
 import { fromParts, toParts } from "../core/dates";
-import { DEFAULT_SPEED, SPEEDS, shiftWindow, dateAtStep, lunation, newMoon, timeWindow, VIEWS, wrapInWindow, type Labels } from "../core/timeline";
+import { DEFAULT_SPEED, SPEEDS, shiftWindow, dateAtStep, lunation, newMoon, timeWindow, VIEWS, wrapInWindow, VIEW_SPEEDS, type Labels } from "../core/timeline";
 import { fromKelvin, formatHeight, formatDistance, formatTemperature } from "../core/units";
 
 const labels: Labels = { month: (m) => `m${m}`, weekday: (d) => `d${d}` };
@@ -93,3 +94,24 @@ describe("reproducción", () => {
     expect(wrapInWindow(v, v.start - 0.25)).toBeCloseTo(v.start + 0.75, 9);
   });
 });
+
+describe("campos de la fecha", () => {
+  const at = (...p: [number, number, number, number, number]) => fromDate(...p);
+
+  it("sube y baja cada campo recortando el día al mes", () => {
+    expect(text(stepDate(at(2026, 1, 31, 10, 0), "month", 1))).toBe("2026-02-28 10:00 UTC");
+    expect(text(stepDate(at(2024, 2, 29, 10, 0), "year", 1))).toBe("2025-02-28 10:00 UTC");
+    expect(text(stepDate(at(2026, 12, 15, 10, 0), "month", 1))).toBe("2027-01-15 10:00 UTC");
+    expect(text(stepDate(at(2026, 12, 31, 23, 59), "minute", 1))).toBe("2027-01-01 00:00 UTC");
+  });
+
+  it("acota lo escrito a mano", () => {
+    expect(text(withField(at(2026, 4, 10, 10, 0), "day", 31))).toBe("2026-04-30 10:00 UTC");
+    expect(text(withField(at(2026, 4, 10, 10, 0), "hour", 99))).toBe("2026-04-10 23:00 UTC");
+  });
+
+  it("ofrece en cada vista su velocidad por defecto", () => {
+    for (const v of VIEWS) expect(VIEW_SPEEDS[v]).toContain(DEFAULT_SPEED[v]);
+  });
+});
+

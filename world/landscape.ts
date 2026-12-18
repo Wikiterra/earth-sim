@@ -47,6 +47,7 @@ import {
 import {
   refractionCoefficient,
   viewData,
+  flatView,
   verticalFov,
   surfacePoint,
   type ViewData,
@@ -316,7 +317,8 @@ export class Landscape {
 
   private computeView(height: number): ViewData {
     const e = this.state;
-    return viewData(height, refractionCoefficient(e.Refraction, e.Pressure, e.Temperature));
+    const view = viewData(height, refractionCoefficient(e.Refraction, e.Pressure, e.Temperature));
+    return e.WorldShape === "sphere" ? view : flatView(view);
   }
 
   refresh(): void {

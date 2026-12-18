@@ -7,10 +7,11 @@
  * los prismáticos, la brújula y el zoom. La carta va en la tarjeta de datos.
  */
 
+import { createDateBar } from "./date-bar";
 import { straightSight } from "../core/flat-sight";
 import { greenwichNoon, nextEclipse, YEARS, type Eclipse } from "../core/solar";
 import { createInstallEntry } from "./install";
-import { toParts, fromParts } from "../core/dates";
+import { toParts } from "../core/dates";
 import { SHAPES, type Shape } from "../core/world-geometry";
 import { horizonData } from "../core/physics";
 import { WALK_FOV } from "../core/walker";
@@ -97,12 +98,6 @@ function degreesText(value: number, positive: string, negative: string): string 
   return `${Math.abs(value).toFixed(1)}°${sign}`;
 }
 
-/** Texto `AAAA-MM-DD HH:MM UTC` a partir de días de simulación. */
-function dateText(days: number): string {
-  const p = toParts(days);
-  const dd = (n: number) => String(n).padStart(2, "0");
-  return `${p.year}-${dd(p.month)}-${dd(p.day)} ${dd(p.hour)}:${dd(p.minute)} UTC`;
-}
 
 export interface Hud {
   refresh(): void;
@@ -172,16 +167,6 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
 
   const rightSide = document.createElement("div");
   rightSide.className = "topbar-side right";
-  const clock = document.createElement("div");
-  clock.className = "clock";
-  const clockButton = button("", "");
-  bindLabel(clockButton, null, "clock_tip");
-  clockButton.className = "clock-text";
-  const clockInput = document.createElement("input");
-  clockInput.type = "datetime-local";
-  clockInput.hidden = true;
-  clock.append(clockButton, clockInput);
-  rightSide.append(clock);
 
   topBar.append(leftSide, middle, rightSide);
 
@@ -231,7 +216,9 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
   const footer = document.createElement("footer");
   footer.className = "footer";
 
-  const timelineBar = createTimeline(state, i18n, () => paintDemos(), () => clockButton.click());
+  const timelineBar = createTimeline(state, i18n, () => paintDemos());
+  const dateBar = createDateBar(state, i18n, timelineBar.playButton);
+  rightSide.append(dateBar.box);
 
   // --- dock: capas · forma · modos · más ---
   const dock = document.createElement("nav");
@@ -271,7 +258,8 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
     const b = dockButton(shapeIcon(forma), `shape_${forma}`, `shape_${forma}`, bindLabel);
     b.addEventListener("click", () => {
       state.WorldShape = forma;
-      if (state.ShowUtc) state.faceDial();
+      // A pie se sigue en el mismo sitio y mirando igual; solo cambia el suelo.
+      if (state.ShowUtc && !state.WalkMode) state.faceDial();
       else state.update();
       shapeMenu.close();
     });
@@ -408,28 +396,6 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
     if (state.WalkMode) state.leaveExplore();
     else state.explore();
   });
-  clockButton.addEventListener("click", () => {
-    clockInput.hidden = false;
-    clockButton.hidden = true;
-    clockInput.focus();
-    clockInput.showPicker?.();
-  });
-  const closeClock = () => {
-    clockInput.hidden = true;
-    clockButton.hidden = false;
-  };
-  clockInput.min = `${YEARS.first}-01-01T00:00`;
-  clockInput.max = `${YEARS.last}-12-31T23:59`;
-  clockInput.addEventListener("blur", closeClock);
-  clockInput.addEventListener("change", () => {
-    const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(clockInput.value);
-    if (m) {
-      state.DateTime = fromParts(Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4]), Number(m[5]));
-      state.update();
-    }
-    closeClock();
-  });
-
   const paintDemos = () => {
     for (const b of demoButtons) b.classList.toggle("dimmed", timelineBar.playing());
   };
@@ -459,12 +425,8 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
       d.SunCelestCoord as unknown as [number, number, number],
     );
 
-    const text = dateText(state.DateTime);
-    clockButton.textContent = text;
     const p = toParts(state.DateTime);
-    const dd = (n: number) => String(n).padStart(2, "0");
-    const value = `${p.year}-${dd(p.month)}-${dd(p.day)}T${dd(p.hour)}:${dd(p.minute)}`;
-    if (clockInput.value !== value) clockInput.value = value;
+    dateBar.refresh();
 
     timelineBar.refresh();
 
@@ -534,10 +496,13 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
     horizonReadout.hidden = !state.WalkMode || state.HorizonMode;
     if (state.WalkMode) {
       const h = horizonData(state.Pressure, state.Temperature, state.WalkAltitude);
-      horizonReadout.textContent = t("horizon_line")
-        .replace("%s", formatDistance(h.distance, options.preferences.units))
-        .replace("%s", h.geometric.toFixed(3))
-        .replace("%s", h.refracted.toFixed(3));
+      horizonReadout.textContent =
+        state.WorldShape !== "sphere"
+          ? t("horizon_flat")
+          : t("horizon_line")
+              .replace("%s", formatDistance(h.distance, options.preferences.units))
+              .replace("%s", h.geometric.toFixed(3))
+              .replace("%s", h.refracted.toFixed(3));
     }
     menuSections.chart.hidden = !state.ChartMode || state.WalkMode;
     // A pie solo Sol y Luna cambian algo: el resto es de la escena orbital.

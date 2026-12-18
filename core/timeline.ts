@@ -168,6 +168,15 @@ export const SPEEDS = [
 /** Con cada vista, una velocidad que la recorre en menos de un minuto o poco más. */
 export const DEFAULT_SPEED: Record<View, number> = { hour: 1, day: 3, week: 4, moon: 5, year: 6 };
 
+/** Las velocidades que tienen sentido en cada vista (índices de `SPEEDS`). */
+export const VIEW_SPEEDS: Record<View, readonly number[]> = {
+  hour: [0, 1, 2],
+  day: [0, 1, 2, 3, 4],
+  week: [3, 4, 5],
+  moon: [4, 5, 6],
+  year: [5, 6, 7, 8],
+};
+
 /** La fecha dentro de la ventana, dando la vuelta por el otro extremo si se sale. */
 export function wrapInWindow(v: TimeWindow, days: number): number {
   const offset = days - v.start;
