@@ -13,6 +13,8 @@ import {
   Mesh,
   PerspectiveCamera,
   Scene,
+  Raycaster,
+  Vector2,
   Vector3,
   WebGLRenderer,
 } from "three";
@@ -31,6 +33,7 @@ import {
   createTorus,
   createDiscAtmosphere,
 } from "./sky";
+import { northDirection, orbitPose, panFlat } from "../core/camera";
 import { Landscape } from "./landscape";
 import { ChartLayers } from "./chart-layers";
 import { DiagramLayers } from "./diagram-layers";
@@ -45,7 +48,7 @@ import {
   climbSpeed,
 } from "../core/walker";
 import { FOCAL_FRAME_MM, FOCAL_MIN_MM, FOCAL_FIRST_PERSON_MM } from "../core/horizon-view";
-import { toRadians, aThree, UNITS_PER_KM, orbitalView, effectiveZoom } from "./space";
+import { toRadians, UNITS_PER_KM, orbitalView, effectiveZoom } from "./space";
 import { buildGeometry, createMaterial, createRim } from "./surface";
 
 /** Grados girados al arrastrar el ancho completo de la ventana (web: MouseViewRotationIncrement). */
@@ -102,6 +105,10 @@ export class OrbitalScene {
   private thrust = { forward: 0, strafe: 0 };
   private readonly unsubscribe: () => void;
   private readonly observer: ResizeObserver;
+
+  private kmPerPixel = 1;
+  /** Destino del vuelo en curso tras un doble clic. */
+  private flight: Partial<Record<"ViewX" | "ViewZ" | "CameraDirection" | "CameraHeight", number>> | null = null;
 
   constructor(
     private readonly container: HTMLElement,
@@ -319,31 +326,140 @@ export class OrbitalScene {
 
   private placeCamera(): void {
     const e = this.state;
-    const goal = aThree(e.derived.ObserverFeCoord as number[]);
-    // Al acercar, el centro de la vista pasa del observador al centro del
-    // mundo, y a media altura del domo (como en la web).
-    // Zoom al centro de la escena: el origen es el centro de cada forma
-    // (polo norte del disco, centro del mapa, centro del globo).
-    const middle = new Vector3(0, 0, 0);
-    void goal;
-
-    const h = toRadians(e.CameraDirection);
-    const v = toRadians(e.CameraHeight);
-    const d = e.CameraDistance * UNITS_PER_KM;
-    // Modelo z-arriba a three Y-arriba: (x, y, z) → (x, z, −y).
-    const eyePos = middle.clone().add(new Vector3(d * Math.cos(v) * Math.cos(h), d * Math.sin(v), -d * Math.cos(v) * Math.sin(h)));
-
     const width = this.renderer.domElement.clientWidth || 1;
     const high = this.renderer.domElement.clientHeight || 1;
-    const view = orbitalView(eyePos.length() / UNITS_PER_KM, effectiveZoom(this.smoothZoom, width / high));
+    const distance = e.CameraDistance;
+    const view = orbitalView(distance, effectiveZoom(this.smoothZoom, width / high));
     this.camera.fov = view.fov;
-    if (view.scale !== 1) eyePos.multiplyScalar(view.scale).sub(middle.clone().multiplyScalar(1 - view.scale));
 
-    this.camera.position.copy(eyePos);
-    this.camera.up.set(0, 1, 0);
-    this.camera.lookAt(middle);
+    // Modelo z-arriba a three Y-arriba: (x, y, z) → (x, z, −y).
+    const pose = orbitPose({
+      shape: e.WorldShape,
+      radius: RADIUS_FE,
+      direction: e.CameraDirection,
+      height: e.CameraHeight,
+      distance: distance * view.scale,
+      viewX: e.ViewX,
+      viewZ: e.ViewZ,
+      tilt: e.ViewTilt,
+      twist: e.ViewTwist,
+    });
+    this.camera.position.set(...pose.eye).multiplyScalar(UNITS_PER_KM);
+    this.camera.up.set(...pose.up);
+    this.camera.lookAt(new Vector3(...pose.target).multiplyScalar(UNITS_PER_KM));
+    // Mirar sin moverse: se vuelve la cámara, no la órbita.
+    this.camera.rotateY(toRadians(e.LookYaw));
+    this.camera.rotateX(toRadians(e.LookPitch));
     // Sin esto el fov cambia pero se sigue dibujando con la proyección anterior.
     this.camera.updateProjectionMatrix();
+    /** Km del mundo que caben en un píxel, a la distancia de lo mirado. */
+    const gap = Math.hypot(pose.eye[0] - pose.target[0], pose.eye[1] - pose.target[1], pose.eye[2] - pose.target[2]);
+    this.kmPerPixel = (2 * gap * Math.tan(toRadians(view.fov) / 2)) / high;
+  }
+
+  /** Desplaza el mapa (o gira el globo) para que siga al puntero `dx`, `dy` píxeles. */
+  private drag(dx: number, dy: number): void {
+    const e = this.state;
+    const km = this.kmPerPixel;
+    if (e.WorldShape !== "sphere") {
+      const moved = panFlat(e.CameraDirection, e.CameraHeight, dx * km, dy * km);
+      e.ViewX += moved.x;
+      e.ViewZ += moved.z;
+      return;
+    }
+    const degreesPerPixel = km / RADIUS_FE / toRadians(1);
+    const t = toRadians(e.ViewTwist);
+    const x = dx * Math.cos(t) - dy * Math.sin(t);
+    const y = dx * Math.sin(t) + dy * Math.cos(t);
+    e.CameraDirection -= (x * degreesPerPixel) / Math.max(Math.cos(toRadians(e.CameraHeight)), 0.2);
+    e.CameraHeight += y * degreesPerPixel;
+  }
+
+  /** Shift: inclinar y rotar alrededor de lo mirado. */
+  private tilt(dx: number, dy: number): void {
+    const e = this.state;
+    const width = this.renderer.domElement.clientWidth || 1;
+    const high = this.renderer.domElement.clientHeight || 1;
+    if (e.WorldShape === "sphere") {
+      e.ViewTwist += (dx / width) * ROTATE_DEG;
+      e.ViewTilt -= (dy / high) * ROTATE_DEG * 0.6;
+    } else {
+      e.CameraDirection -= (dx / width) * ROTATE_DEG;
+      e.CameraHeight += (dy / high) * ROTATE_DEG;
+    }
+  }
+
+  /** Ctrl: mirar alrededor desde donde se está. */
+  private look(dx: number, dy: number): void {
+    const degreesPerPixel = this.camera.fov / (this.renderer.domElement.clientHeight || 1);
+    this.state.LookYaw += dx * degreesPerPixel;
+    this.state.LookPitch += dy * degreesPerPixel;
+  }
+
+  /** Norte arriba, sin tocar lo que se mira. */
+  northUp(): void {
+    const e = this.state;
+    if (e.WorldShape !== "sphere") e.CameraDirection = northDirection(e.WorldShape, e.ViewX, e.ViewZ);
+    e.ViewTwist = 0;
+    e.LookYaw = 0;
+    e.update();
+  }
+
+  /** Vuelve a la vista de partida. */
+  home(): void {
+    const e = this.state;
+    e.resetView();
+    Object.assign(e, { CameraDirection: 30, CameraHeight: 25, Zoom: 1.4 });
+    this.flight = null;
+    e.update();
+  }
+
+  /** Vuela hasta el punto del mapa que está bajo el puntero. */
+  private flyTo(clientX: number, clientY: number): void {
+    if (!this.mesh) return;
+    const r = this.renderer.domElement.getBoundingClientRect();
+    const ray = new Raycaster();
+    ray.setFromCamera(new Vector2(((clientX - r.left) / r.width) * 2 - 1, 1 - ((clientY - r.top) / r.height) * 2), this.camera);
+    const hit = ray.intersectObject(this.mesh)[0];
+    if (!hit) return;
+    const p = hit.point.clone().divideScalar(UNITS_PER_KM);
+    const e = this.state;
+    if (e.WorldShape === "sphere") {
+      const direction = Math.atan2(-p.z, p.x) / toRadians(1);
+      // Por el camino corto.
+      const turn = ((direction - e.CameraDirection + 540) % 360) - 180;
+      this.flight = { CameraDirection: e.CameraDirection + turn, CameraHeight: Math.asin(p.y / p.length()) / toRadians(1) };
+    } else this.flight = { ViewX: p.x, ViewZ: p.z };
+  }
+
+  /** Avanza el vuelo y las flechas mantenidas. */
+  private steerCamera(dt: number): void {
+    const e = this.state;
+    if (e.WalkMode) {
+      this.flight = null;
+      return;
+    }
+    if (this.flight) {
+      const k = Math.min(1, dt * 6);
+      let left = 0;
+      for (const [key, goal] of Object.entries(this.flight) as Array<["ViewX" | "ViewZ" | "CameraDirection" | "CameraHeight", number]>) {
+        e[key] += (goal - e[key]) * k;
+        left = Math.max(left, Math.abs(goal - e[key]) / (key.startsWith("View") ? RADIUS_FE / 90 : 1));
+      }
+      if (left < 0.05) this.flight = null;
+      e.update();
+      return;
+    }
+    const t = this.pressedKeys;
+    const x = (t.has("ArrowRight") ? 1 : 0) - (t.has("ArrowLeft") ? 1 : 0);
+    const y = (t.has("ArrowDown") ? 1 : 0) - (t.has("ArrowUp") ? 1 : 0);
+    if (x === 0 && y === 0) return;
+    const step = (this.renderer.domElement.clientHeight || 1) * 0.6 * dt;
+    // La flecha mueve la cámara; arrastrar mueve el mapa: van al revés.
+    if (t.has("ControlLeft") || t.has("ControlRight") || t.has("MetaLeft")) this.look(-x * step, -y * step);
+    else if (t.has("ShiftLeft") || t.has("ShiftRight")) this.tilt(x * step, y * step);
+    else this.drag(-x * step, -y * step);
+    e.update();
   }
 
   private resize(): void {
@@ -392,7 +508,17 @@ export class OrbitalScene {
       return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
     };
 
+    // Ctrl + clic no abre menú: sirve para mirar alrededor.
+    canvasHost.addEventListener("contextmenu", (ev) => ev.preventDefault());
+    canvasHost.addEventListener("dblclick", (ev) => {
+      if (!this.state.WalkMode) this.flyTo(ev.clientX, ev.clientY);
+    });
+    const twist = () => {
+      const [a, b] = [...pointers.values()];
+      return a && b ? { angle: Math.atan2(b.y - a.y, b.x - a.x), middle: (a.y + b.y) / 2 } : null;
+    };
     canvasHost.addEventListener("pointerdown", (ev) => {
+      this.flight = null;
       pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
       canvasHost.setPointerCapture(ev.pointerId);
     });
@@ -406,10 +532,18 @@ export class OrbitalScene {
       const previous = pointers.get(ev.pointerId);
       if (!previous) return;
       const before = spread();
+      const was = twist();
       pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
       if (pointers.size > 1) {
         const after = spread();
         if (before > 0 && after > 0) this.zoomBy(after / before);
+        const is = twist();
+        if (was && is && !this.state.WalkMode) {
+          // Dos dedos: girar rota y arrastrar arriba o abajo inclina.
+          const turned = Math.atan2(Math.sin(is.angle - was.angle), Math.cos(is.angle - was.angle)) / toRadians(1);
+          this.tilt((turned / ROTATE_DEG) * (canvasHost.clientWidth || 1), is.middle - was.middle);
+          this.state.update();
+        }
         return;
       }
       const width = canvasHost.clientWidth || 1;
@@ -425,10 +559,9 @@ export class OrbitalScene {
         // Mirar: el rumbo gira con el arrastre horizontal y el cabeceo con el vertical.
         this.state.WalkHeading -= (dx / width) * ROTATE_DEG;
         this.state.WalkPitch -= (dy / high) * ROTATE_DEG * 0.6;
-      } else {
-        this.state.CameraDirection -= (dx / width) * ROTATE_DEG;
-        this.state.CameraHeight += (dy / high) * ROTATE_DEG;
-      }
+      } else if (ev.ctrlKey || ev.metaKey) this.look(dx, dy);
+      else if (ev.shiftKey) this.tilt(dx, dy);
+      else this.drag(dx, dy);
       this.state.update();
     });
 
@@ -449,8 +582,13 @@ export class OrbitalScene {
 
     const onKeyDown = (ev: KeyboardEvent) => {
       // Un control enfocado (la barra de altura) ya se ha quedado con la tecla.
-      if (ev.target instanceof HTMLInputElement || ev.defaultPrevented) return;
+      if (ev.target instanceof HTMLInputElement || ev.target instanceof HTMLSelectElement || ev.defaultPrevented) return;
       this.pressedKeys.add(ev.code);
+      if (!this.state.WalkMode && !ev.ctrlKey && !ev.metaKey) {
+        if (ev.code === "KeyN") this.northUp();
+        if (ev.code === "KeyR") this.home();
+      }
+      if (!this.state.WalkMode && ev.code.startsWith("Arrow")) ev.preventDefault();
       // V: tercera o primera persona.
       if (ev.code === "KeyV" && !ev.repeat && this.state.WalkMode) {
         this.state.HorizonMode = !this.state.HorizonMode;
@@ -463,6 +601,7 @@ export class OrbitalScene {
     const onKeyUp = (ev: KeyboardEvent) => this.pressedKeys.delete(ev.code);
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", () => this.pressedKeys.clear());
   }
 
   private animate = (): void => {
@@ -477,6 +616,7 @@ export class OrbitalScene {
 
     // `moveWalker` avisa a los suscriptores, que pueden salir del modo.
     if (this.landscape) this.moveWalker(dt);
+    this.steerCamera(dt);
     if (this.landscape) {
       this.landscape.renderScene(this.renderer);
       const width = this.renderer.domElement.clientWidth || 1;

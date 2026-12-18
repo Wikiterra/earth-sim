@@ -43,6 +43,7 @@ export class DemoPlayer {
     this.index = index;
     this.demoState = 0;
     this.isPlaying = true;
+    this.state.resetView();
     this.applyState(0);
     this.startAnimation();
     this.notify();

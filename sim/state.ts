@@ -19,6 +19,7 @@ import {
   WALK_FOV_MAX,
   WALK_FOV_MIN,
 } from "../core/walker";
+import { clampView } from "../core/camera";
 import { FOCAL_MAX_MM, FOCAL_MIN_MM, REFRACTIONS } from "../core/horizon-view";
 import { isShape, wrapLng, type Shape } from "../core/world-geometry";
 import type { Chart, FixedStar } from "../core/natal";
@@ -31,6 +32,12 @@ export const SAVABLE = [
   "CameraDirection",
   "CameraHeight",
   "CameraDistance",
+  "ViewX",
+  "ViewZ",
+  "ViewTilt",
+  "ViewTwist",
+  "LookYaw",
+  "LookPitch",
   "DateTime",
   "DomeSize",
   "DomeHeight",
@@ -85,6 +92,13 @@ export class SimState {
   CameraHeight = 25;
   /** km */
   CameraDistance = 200150;
+  /** Punto mirado en los mundos planos (km), inclinación y giro, y vista vuelta. */
+  ViewX = 0;
+  ViewZ = 0;
+  ViewTilt = 0;
+  ViewTwist = 0;
+  LookYaw = 0;
+  LookPitch = 0;
   /** Días desde el 1.1.2017 00:00 UTC. */
   DateTime = 360.5;
   DomeSize = 1;
@@ -185,6 +199,13 @@ export class SimState {
     this.Temperature = clamp(this.Temperature, 250, 310);
     this.RadiusSphere = Math.min(clamp(this.RadiusSphere, 2000, 5000), this.DomeHeight);
     this.CameraDistance = Math.max(this.CameraDistance, 2 * this.DomeSize * RADIUS_FE);
+    const view = clampView(this.WorldShape, RADIUS_FE, this.ViewX, this.ViewZ);
+    this.ViewX = view.x;
+    this.ViewZ = view.z;
+    this.ViewTilt = clamp(this.ViewTilt, 0, 80);
+    this.ViewTwist = ((this.ViewTwist % 360) + 360) % 360;
+    this.LookYaw = clamp(this.LookYaw, -90, 90);
+    this.LookPitch = clamp(this.LookPitch, -60, 60);
     // Se puede alejar por debajo de 1 para ver el mundo entero con aire alrededor.
     this.Zoom = clamp(this.Zoom, this.WorldShape === "sphere" ? 0.3 : 0.55, this.WorldShape === "sphere" ? 40 : 10);
 
@@ -251,5 +272,10 @@ export class SimState {
     this.update();
     return this.WorldShape;
   }
-}
 
+  /** Vuelve a la vista de partida: centrada, sin inclinar y con el norte arriba. */
+  resetView(): void {
+    Object.assign(this, { ViewX: 0, ViewZ: 0, ViewTilt: 0, ViewTwist: 0, LookYaw: 0, LookPitch: 0 });
+  }
+
+}

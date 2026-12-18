@@ -144,6 +144,7 @@ hud = createHud(hudRoot, state, {
   onOpenParams: () => paramsPanel.toggle(),
   onOpenTutorial: () => tutorial.toggle(),
   onZoom: (factor) => scene.zoomBy(factor),
+  onNorthUp: () => scene.northUp(),
 });
 measureChrome(hud.topBar, hud.footer);
 createJoystick(hud.footer, state, i18n, (forward, strafe) =>

@@ -15,6 +15,7 @@ import type { SimState } from "../sim/state";
 import type { DemoPlayer } from "../sim/demo-player";
 import { formatDistance } from "../core/units";
 import { createSettingsMenu } from "./settings";
+import { northAngle } from "../core/camera";
 import { button, bindLabel as rotularCon } from "./dom";
 import type { Preferences } from "./preferences";
 import { createTimeline } from "./timeline-bar";
@@ -113,6 +114,7 @@ export interface HudOptions {
   onOpenTutorial?: () => void;
   /** Zoom con los botones +/−: telescopio a pie u orbital según el modo. */
   onZoom?: (factor: number) => void;
+  onNorthUp?: () => void;
 }
 
 export function createHud(root: HTMLElement, state: SimState, options: HudOptions): Hud {
@@ -252,7 +254,15 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
   zoomInButton.addEventListener("click", () => changeZoom(1.25));
   const floatingZoom = document.createElement("div");
   floatingZoom.className = "floating-zoom";
-  floatingZoom.append(zoomOutButton, zoomValue, zoomInButton);
+  // La aguja señala el norte; tocarla lo pone arriba.
+  const compass = button("", "");
+  compass.className = "compass";
+  const needle = document.createElement("span");
+  needle.textContent = "▲";
+  compass.append(needle);
+  compass.addEventListener("click", () => options.onNorthUp?.());
+  bindLabel(compass, null, "compass_tip");
+  floatingZoom.append(compass, zoomOutButton, zoomValue, zoomInButton);
 
   const walkButton = dockButton("⌖", "explore", "explore_tip", bindLabel);
   const horizonButton = dockButton("∞", "horizon_mode", "horizon_mode_tip", bindLabel);
@@ -330,9 +340,9 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
     } else if (state.WalkMode) {
       // A pie las flechas andan: no mueven la fecha.
       return;
-    } else if (ev.code === "ArrowRight") {
+    } else if (ev.code === "Period") {
       state.advance(ev.shiftKey ? 1 / 24 : 1);
-    } else if (ev.code === "ArrowLeft") {
+    } else if (ev.code === "Comma") {
       state.advance(ev.shiftKey ? -1 / 24 : -1);
     }
   };
@@ -357,6 +367,10 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
     timelineBar.refresh();
 
     SHAPES.forEach((forma, i) => shapeButtons[i]?.setAttribute("aria-pressed", String(state.WorldShape === forma)));
+    compass.hidden = state.WalkMode;
+    const north = state.WorldShape === "sphere" ? state.ViewTwist : northAngle(state.WorldShape, state.CameraDirection, state.ViewX, state.ViewZ);
+    needle.style.transform = `rotate(${north.toFixed(1)}deg)`;
+    compass.setAttribute("aria-label", i18n.t("web.compass_tip"));
     zoomValue.textContent = state.HorizonMode
       ? `${Math.round(state.FocalMm)} mm`
       : `${(state.WalkMode ? WALK_FOV / state.WalkFov : state.Zoom).toFixed(1)}×`;
