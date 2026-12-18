@@ -6,7 +6,7 @@ import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { groundAt, offsetPoint } from "../core/local-terrain";
 import { paintMap } from "../core/map-paint";
-import { parseTerrain } from "../core/terrain";
+import { parseTerrain, tilesAround } from "../core/terrain";
 
 const terrain = parseTerrain(new Uint8Array(gunzipSync(readFileSync(new URL("../public/terrain/elevation.dat", import.meta.url)))));
 
@@ -67,5 +67,25 @@ describe("relieve del mapa", () => {
     expect(raisePoint("rect", 100, [1, 2, 0], 5)).toEqual([1, 2, 5]);
     const [x, y, z] = raisePoint("sphere", 100, [0, 60, 80], 5);
     expect(Math.hypot(x, y, z)).toBeCloseTo(105, 9);
+  });
+});
+
+describe("mosaicos de detalle", () => {
+  const read = (path: string) => new Uint8Array(gunzipSync(readFileSync(`public/terrain/${path}`)));
+
+  it("pide los de alrededor y cierra el meridiano 180", () => {
+    expect(tilesAround(46.5, 8, 3.5).sort()).toEqual(["18_4", "19_4"].sort());
+    expect(tilesAround(0.5, 179, 3.5).sort()).toEqual(["0_8", "0_9", "35_8", "35_9"].sort());
+  });
+
+  it("afina donde se carga y no toca el resto", () => {
+    const terrain = parseTerrain(read("elevation.dat"));
+    const far = terrain.elevationAt(28, 86.9);
+    const near = terrain.elevationAt(46.5, 8);
+    terrain.addTile("26_6", read("detail/26_6.dat"));
+    expect(terrain.elevationAt(46.5, 8)).toBe(near);
+    expect(terrain.elevationAt(28, 86.9)).not.toBe(far);
+    // Sin escalón al salir del mosaico.
+    expect(Math.abs(terrain.elevationAt(28, 89.999) - terrain.elevationAt(28, 90.001))).toBeLessThan(60);
   });
 });

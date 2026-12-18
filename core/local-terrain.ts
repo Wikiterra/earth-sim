@@ -1,7 +1,7 @@
 /**
  * local-terrain.ts — el suelo que se ve a pie: la elevación real más un detalle
  * inventado donde los datos ya dicen que el terreno es abrupto. Los datos van
- * por celdas de unos 18 km; la forma grande es la real y lo fino, no.
+ * por celdas de unos 9 km alrededor del personaje; la forma grande es la real y lo fino, no.
  */
 
 import type { Terrain } from "./terrain";

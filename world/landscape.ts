@@ -63,7 +63,7 @@ import { EYE_HEIGHT_M } from "../core/walker";
 import { apparentRefraction } from "../core/physics";
 import type { SimState } from "../sim/state";
 import { groundAt, offsetPoint } from "../core/local-terrain";
-import { createLuminary, currentTerrain, isWaterAt } from "./sky";
+import { createLuminary, currentTerrain, isWaterAt, terrainVersion } from "./sky";
 import { drawHorizon } from "./horizon";
 
 const RINGS = 220;
@@ -440,7 +440,7 @@ export class Landscape {
   private sampleTerrain(water: boolean): void {
     const terrain = currentTerrain();
     const moved = Math.hypot(this.walked.x - this.sampledAt.x, this.walked.z - this.sampledAt.z);
-    const key = `${this.groundKey}|${terrain ? 1 : water}`;
+    const key = `${this.groundKey}|${terrain ? terrainVersion() : water}`;
     if (key === this.sampled && moved < RESAMPLE_M) return;
     this.sampled = key;
     this.sampledAt = { ...this.walked };

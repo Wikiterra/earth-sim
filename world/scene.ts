@@ -25,6 +25,7 @@ import type { SimState } from "../sim/state";
 import {
   loadMap,
   currentTerrain,
+  loadDetail,
   loadRelief,
   placeLuminary,
   createAtmosphere,
@@ -262,6 +263,11 @@ export class OrbitalScene {
 
   refresh(): void {
     const e = this.state;
+    if (e.WalkMode) {
+      void loadDetail(e.ObserverLat, e.ObserverLong).then((added) => {
+        if (added) this.refresh();
+      });
+    }
     if (this.currentShape !== e.WorldShape) this.createMesh(e.WorldShape);
     else if (this.mesh && this.reliefKey !== this.reliefNow()) {
       this.reliefKey = this.reliefNow();

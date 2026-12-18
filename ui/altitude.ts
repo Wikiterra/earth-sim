@@ -16,7 +16,6 @@ import type { Preferences } from "./preferences";
 import type { I18n } from "./i18n";
 
 const TRACK = 6;
-const TRACK_HEIGHT = 240;
 
 /** Alturas rotuladas junto a la barra, en metros. */
 const ALTITUDE_MARKS: Record<UnitSystem, ReadonlyArray<readonly [number, string]>> = {
@@ -67,7 +66,10 @@ export function createAltitudeBar(
   track.append(scaleName, knob);
   box.append(value, track);
   /** Posición vertical en la pista de una altura. */
-  const up = (meters: number) => `${TRACK + (1 - fractionFromAltitude(meters)) * (TRACK_HEIGHT - 2 * TRACK)}px`;
+  const up = (meters: number) => {
+    const below = 1 - fractionFromAltitude(meters);
+    return `calc(${TRACK}px + ${below.toFixed(4)} * (100% - ${2 * TRACK}px))`;
+  };
   root.append(box);
 
   const setFromY = (clientY: number) => {

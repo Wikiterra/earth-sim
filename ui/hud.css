@@ -1403,3 +1403,17 @@ button.primary:hover {
     display: none;
   }
 }
+
+/* En escritorio la barra de altura se apoya sobre los controles del mapa y se
+   acorta en ventanas bajas: así no tapa el botón de salir. */
+@media (min-width: 721px) {
+  .altitude {
+    top: auto;
+    bottom: calc(var(--footer-height, 130px) + 56px);
+    transform: none;
+  }
+
+  .altitude-track {
+    height: clamp(90px, calc(100vh - var(--footer-height, 130px) - 340px), 240px);
+  }
+}

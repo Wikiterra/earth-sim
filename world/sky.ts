@@ -26,7 +26,7 @@ import {
 } from "three";
 import { TorusGeometry, RingGeometry, MeshBasicMaterial } from "three";
 import { paintMap } from "../core/map-paint";
-import { loadTerrain, type Terrain } from "../core/terrain";
+import { fetchPacked, loadTerrain, tilesAround, type Terrain } from "../core/terrain";
 import { latLngToScene, type Shape } from "../core/world-geometry";
 import { aThree, UNITS_PER_KM } from "./space";
 
@@ -58,9 +58,50 @@ export async function loadMap(url = "earth_map.svg", width = 2048): Promise<Text
   return texture;
 }
 
+/** Alcance del detalle alrededor del personaje: lo que dibuja el paisaje. */
+const DETAIL_REACH_DEG = 3.5;
+
 let terrain: Terrain | null = null;
 
 export const currentTerrain = () => terrain;
+/** Cambia cuando entra un mosaico de detalle: quien muestrea tiene que repetir. */
+let detailVersion = 0;
+export const terrainVersion = () => detailVersion;
+
+let detailIndex: Promise<Set<string>> | null = null;
+const requested = new Set<string>();
+
+/** Baja los mosaicos de 9 km de alrededor; devuelve si ha entrado alguno nuevo. */
+export async function loadDetail(lat: number, lng: number): Promise<boolean> {
+  const target = terrain;
+  if (!target) return false;
+  const wanted = tilesAround(lat, lng, DETAIL_REACH_DEG).filter((name) => !requested.has(name));
+  if (wanted.length === 0) return false;
+  for (const name of wanted) requested.add(name);
+  detailIndex ??= fetch("terrain/detail/index.json")
+    .then((r) => r.json() as Promise<string[]>)
+    .then((names) => new Set(names))
+    .catch(() => new Set<string>());
+  const known = await detailIndex;
+  const loaded = await Promise.all(
+    wanted
+      .filter((name) => known.has(name))
+      .map(async (name) => {
+        try {
+          target.addTile(name, await fetchPacked(`terrain/detail/${name}.dat`));
+          return true;
+        } catch {
+          // Sin red se reintenta la próxima vez; mientras, queda la rejilla general.
+          requested.delete(name);
+          return false;
+        }
+      }),
+  );
+  if (!loaded.includes(true)) return false;
+  detailVersion += 1;
+  return true;
+}
+
 /** El mapa ya pintado, para el minimapa. */
 export const mapImage = (): HTMLCanvasElement | null => mapCanvas;
 
