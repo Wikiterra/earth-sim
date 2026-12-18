@@ -72,6 +72,8 @@ node tools/sync-from-godot.mjs --check  # falla si algo se desvía
 - [`data/PROVENANCE.md`](data/PROVENANCE.md) — origen, commit y licencia de cada
   dato.
 
+El relieve del mapa en volumen se ajusta en «Parámetros» → «Relieve del mapa» (0 lo deja liso).
+
 ## Controles
 
 | Dónde | Cómo |

@@ -20,8 +20,9 @@ import {
   ShaderMaterial,
   Vector3,
 } from "three";
-import { GRID_LAT, GRID_LNG, meshNode, type Shape } from "../core/world-geometry";
+import { GRID_LAT, GRID_LNG, latLngToScene, raisePoint, type Shape } from "../core/world-geometry";
 import { aThree } from "./space";
+import type { Terrain } from "../core/terrain";
 
 /** Albedo que queda en la cara nocturna: casi negro, lo justo para ver el continente. */
 export const NIGHT_ALBEDO = 0.07;
@@ -75,24 +76,42 @@ export interface Surface {
   material: ShaderMaterial;
 }
 
-/** Geometría de la superficie para una forma: rejilla lat/lng de 2° de lado. */
-export function buildGeometry(forma: Shape, radius: number): BufferGeometry {
+/** Cuántas veces más fina es la malla cuando lleva relieve (0,5° de lado). */
+const RELIEF_DETAIL = 4;
+
+export interface Relief {
+  terrain: Terrain;
+  /** Exageración vertical: a escala real las montañas no se ven. */
+  scale: number;
+}
+
+/** Geometría de la superficie para una forma: rejilla lat/lng de 2°, o más fina con relieve. */
+export function buildGeometry(forma: Shape, radius: number, relief?: Relief): BufferGeometry {
+  const columns = relief ? GRID_LNG * RELIEF_DETAIL : GRID_LNG;
+  const rows = relief ? GRID_LAT * RELIEF_DETAIL : GRID_LAT;
   const positions: number[] = [];
   const uvs: number[] = [];
 
-  for (let j = 0; j <= GRID_LAT; j += 1) {
-    for (let i = 0; i <= GRID_LNG; i += 1) {
-      const p = meshNode(forma, radius, i, j);
+  for (let j = 0; j <= rows; j += 1) {
+    const lat = 90 - (j * 180) / rows;
+    for (let i = 0; i <= columns; i += 1) {
+      const lng = -180 + (i * 360) / columns;
+      let p = latLngToScene(forma, radius, lat, lng);
+      if (relief) {
+        // El mar queda a ras: solo sube la tierra.
+        const km = (Math.max(relief.terrain.elevationAt(lat, lng), 0) / 1000) * relief.scale;
+        p = raisePoint(forma, radius, p, km);
+      }
       const v = aThree(p);
       positions.push(v.x, v.y, v.z);
-      uvs.push(i / GRID_LNG, j / GRID_LAT);
+      uvs.push(i / columns, j / rows);
     }
   }
 
   const indexList: number[] = [];
-  const row = GRID_LNG + 1;
-  for (let j = 0; j < GRID_LAT; j += 1) {
-    for (let i = 0; i < GRID_LNG; i += 1) {
+  const row = columns + 1;
+  for (let j = 0; j < rows; j += 1) {
+    for (let i = 0; i < columns; i += 1) {
       const a = j * row + i;
       const b = a + 1;
       const c = a + row;

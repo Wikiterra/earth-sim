@@ -14,7 +14,7 @@ import type { Preferences } from "./preferences";
 import type { I18n } from "./i18n";
 
 interface Control {
-  key: "DomeSize" | "DomeHeight" | "RadiusSphere" | "Pressure" | "Temperature";
+  key: "DomeSize" | "DomeHeight" | "RadiusSphere" | "Pressure" | "Temperature" | "MapRelief";
   text: string;
   min: number;
   max: number;
@@ -25,6 +25,7 @@ interface Control {
 const enKm = (v: number, p: Preferences) => formatKilometers(v, p.units);
 
 const CONTROLS: Control[] = [
+  { key: "MapRelief", text: "p_relief", min: 0, max: 40, step: 5, format: (v) => (v > 0 ? `${v.toFixed(0)}×` : "—") },
   { key: "DomeSize", text: "p_dome_size", min: 1, max: 5, step: 0.1, format: (v) => `${v.toFixed(1)}×` },
   { key: "DomeHeight", text: "p_dome_height", min: 2000, max: 20015, step: 100, format: enKm },
   { key: "RadiusSphere", text: "layer_pdome", min: 2000, max: 5000, step: 100, format: enKm },

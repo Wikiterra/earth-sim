@@ -60,6 +60,7 @@ export const SAVABLE = [
   "RaySource",
   "Pressure",
   "Temperature",
+  "MapRelief",
   "WalkMode",
   "WalkHeading",
   "WalkPitch",
@@ -130,6 +131,9 @@ export class SimState {
   /** K */
   Temperature = 288.15;
 
+  /** Exageración del relieve en el mapa; 0 lo deja liso. */
+  MapRelief = 15;
+
   WalkMode = false;
   WalkHeading = 0;
   WalkPitch = 0;
@@ -197,6 +201,7 @@ export class SimState {
     this.RaySource = clamp(this.RaySource, 0, 2);
     this.Pressure = clamp(this.Pressure, 500, 1100);
     this.Temperature = clamp(this.Temperature, 250, 310);
+    this.MapRelief = clamp(this.MapRelief, 0, 40);
     this.RadiusSphere = Math.min(clamp(this.RadiusSphere, 2000, 5000), this.DomeHeight);
     this.CameraDistance = Math.max(this.CameraDistance, 2 * this.DomeSize * RADIUS_FE);
     const view = clampView(this.WorldShape, RADIUS_FE, this.ViewX, this.ViewZ);

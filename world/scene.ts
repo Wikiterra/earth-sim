@@ -24,6 +24,7 @@ import type { Shape } from "../core/world-geometry";
 import type { SimState } from "../sim/state";
 import {
   loadMap,
+  currentTerrain,
   loadRelief,
   placeLuminary,
   createAtmosphere,
@@ -80,6 +81,7 @@ export class OrbitalScene {
 
   private mesh: Mesh | null = null;
   private currentShape: Shape | null = null;
+  private reliefKey = "";
   private grid: ReturnType<typeof createGrid> | null = null;
   private dome: ReturnType<typeof createDome> | null = null;
   private atmosphere: Mesh | null = null;
@@ -178,6 +180,16 @@ export class OrbitalScene {
     this.animate();
   }
 
+  private relief() {
+    const terrain = currentTerrain();
+    const scale = this.state.MapRelief;
+    return terrain && scale > 0 ? { terrain, scale } : undefined;
+  }
+
+  private reliefNow(): string {
+    return this.relief() ? String(this.state.MapRelief) : "";
+  }
+
   private createMesh(forma: Shape): void {
     if (this.mesh) {
       this.surfaceGroup.remove(this.mesh);
@@ -213,7 +225,8 @@ export class OrbitalScene {
 
     const material = createMaterial(this.map);
     this.surfaceUniforms = material.uniforms as unknown as SurfaceUniforms;
-    this.mesh = new Mesh(buildGeometry(forma, RADIUS_FE), material);
+    this.reliefKey = this.reliefNow();
+    this.mesh = new Mesh(buildGeometry(forma, RADIUS_FE, this.relief()), material);
     this.surfaceGroup.add(this.mesh);
 
     this.grid = createGrid(forma, RADIUS_FE);
@@ -250,6 +263,11 @@ export class OrbitalScene {
   refresh(): void {
     const e = this.state;
     if (this.currentShape !== e.WorldShape) this.createMesh(e.WorldShape);
+    else if (this.mesh && this.reliefKey !== this.reliefNow()) {
+      this.reliefKey = this.reliefNow();
+      this.mesh.geometry.dispose();
+      this.mesh.geometry = buildGeometry(e.WorldShape, RADIUS_FE, this.relief());
+    }
 
     const u = this.surfaceUniforms;
     if (u) {

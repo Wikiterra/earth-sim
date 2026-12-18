@@ -188,6 +188,8 @@ async function run(index) {
   const total = (key) =>
     performanceData.resources.reduce((s, r) => s + r[key], 0) + (performanceData.nav?.[key] ?? 0);
 
+  await browser.close();
+
   return {
     index: index,
     url,

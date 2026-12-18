@@ -62,6 +62,13 @@ export function meshCell(latDeg: number, lngDeg: number): [number, number, numbe
   return [i, j, x - i, y - j];
 }
 
+/** Lleva un punto de la superficie `km` por encima de ella. */
+export function raisePoint(forma: Shape, radius: number, [x, y, z]: ModelPoint, km: number): ModelPoint {
+  if (forma !== "sphere") return [x, y, z + km];
+  const k = 1 + km / radius;
+  return [x * k, y * k, z * k];
+}
+
 /** Posición del nodo (i, j) de la malla. */
 export function meshNode(forma: Shape, radius: number, i: number, j: number): ModelPoint {
   return latLngToScene(forma, radius, 90 - (j * 180) / GRID_LAT, -180 + (i * 360) / GRID_LNG);

@@ -1,4 +1,5 @@
 // La elevación contra lugares cuya altura y orilla se conocen.
+import { raisePoint } from "../core/world-geometry";
 
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
@@ -58,5 +59,13 @@ describe("suelo a pie", () => {
     expect(b1!).toBeGreaterThan(r1!);
     const [, g2, b2] = at(40.4, -3.7);
     expect(g2!).toBeGreaterThan(b2!);
+  });
+});
+
+describe("relieve del mapa", () => {
+  it("sube el punto por la normal de cada forma", () => {
+    expect(raisePoint("rect", 100, [1, 2, 0], 5)).toEqual([1, 2, 5]);
+    const [x, y, z] = raisePoint("sphere", 100, [0, 60, 80], 5);
+    expect(Math.hypot(x, y, z)).toBeCloseTo(105, 9);
   });
 });
