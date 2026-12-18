@@ -69,3 +69,18 @@ export function text(dateTime: number): string {
   const dd = (n: number) => String(n).padStart(2, "0");
   return `${String(p.year).padStart(4, "0")}-${dd(p.month)}-${dd(p.day)} ${dd(p.hour)}:${dd(p.minute)} UTC`;
 }
+
+/** Hora UTC del día, en [0, 24). */
+export function utcHours(dateTime: number): number {
+  return posMod(dateTime, 1) * 24;
+}
+
+/**
+ * Longitud donde va una hora en la esfera horaria. En esfera y disco, vistos
+ * desde el norte, sigue las agujas del reloj (hacia el oeste): es el meridiano
+ * donde es medianoche a esa hora UTC. En el rectángulo se lee de izquierda a
+ * derecha (hacia el este).
+ */
+export function dialLng(hour: number, clockwiseWest: boolean): number {
+  return posMod((clockwiseWest ? -15 : 15) * hour + 180, 360) - 180;
+}

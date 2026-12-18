@@ -40,6 +40,7 @@ import {
 } from "./sky";
 import { northDirection, orbitPose, panFlat } from "../core/camera";
 import { offsetPoint } from "../core/local-terrain";
+import { utcHours } from "../core/dates";
 import { wrapLng } from "../core/world-geometry";
 import { DetailPatch } from "./detail-patch";
 import { UtcDial } from "./utc-dial";
@@ -300,7 +301,7 @@ export class OrbitalScene {
   refresh(): void {
     const e = this.state;
     this.restyle();
-    this.utc.show(e.ShowUtc && !e.WalkMode, e.WorldShape);
+    this.utc.show(e.ShowUtc && !e.WalkMode, e.WorldShape, utcHours(e.DateTime));
     if (e.WalkMode) {
       void loadFine(e.ObserverLat, e.ObserverLong).then((added) => {
         if (added) this.refresh();

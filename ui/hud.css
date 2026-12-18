@@ -1763,3 +1763,9 @@ button.primary:hover {
     display: none;
   }
 }
+
+.utc-hour.now {
+  background: var(--brand);
+  color: #000;
+  font-weight: 700;
+}

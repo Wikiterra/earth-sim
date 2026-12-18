@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { terrarium, tileBlock, tileLat, tileLng, tileX, tileY, zoomFor } from "../core/tiles";
+import { dialLng, utcHours } from "../core/dates";
 import { paintPatch } from "../core/map-paint";
 import { walkSpeed } from "../core/walker";
 
@@ -45,5 +46,19 @@ describe("velocidad a pie", () => {
     expect(walkSpeed(1.7, false)).toBe(4);
     expect(walkSpeed(1000, false)).toBeGreaterThan(400);
     expect(walkSpeed(1.7, true)).toBe(24);
+  });
+});
+
+describe("esfera horaria", () => {
+  it("pone el 00 en Greenwich y gira como un reloj", () => {
+    expect(dialLng(0, true)).toBe(0);
+    expect(dialLng(1, true)).toBe(-15);
+    expect(dialLng(23, true)).toBe(15);
+    expect(dialLng(1, false)).toBe(15);
+  });
+
+  it("a las 00:00 UTC la aguja está en el 00", () => {
+    expect(utcHours(360)).toBe(0);
+    expect(utcHours(360.5)).toBe(12);
   });
 });
