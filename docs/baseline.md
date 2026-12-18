@@ -94,3 +94,10 @@ incremento sobre los 259 KB es el relieve, que se carga tras la primera vista.
 A pie (una corrida de 8 s por caso, Alpes): 60 fps quieto y andando; corriendo,
 59,1 fps con un único fotograma de 50 ms al remuestrear el terreno. Sin medir en
 un móvil real. `bench/measure.mjs` escribe el JSON pero a veces no termina solo.
+
+## 18 dic: montañas en volumen y detalle de 9 km
+
+Una corrida de 3 s, 1280×760: **1.145 KB** codificados, FCP 1.124 ms, 59,9 fps
+y heap **23 MB** (antes 7: es la malla del relieve). Rehacer la malla al cambiar
+de forma o exageración cuesta 35-70 ms. A pie los mosaicos suman unos 5 KB cada
+uno; corriendo, 59 fps con algún fotograma de 50-67 ms.
