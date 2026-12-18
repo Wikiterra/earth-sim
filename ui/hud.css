@@ -178,17 +178,6 @@ button.principal:hover {
   filter: brightness(1.06);
 }
 
-button.forma {
-  min-width: 96px;
-  font-weight: 600;
-}
-
-button.tema {
-  width: 36px;
-  padding: 0;
-  font-size: 1rem;
-}
-
 .grupo {
   display: flex;
   gap: var(--espacio-1);
@@ -244,16 +233,21 @@ button.tema {
 
 /* --- pie --- */
 
+/* Los huecos del pie dejan pasar el arrastre a la escena. */
+#hud > .pie {
+  pointer-events: none;
+}
+
+.pie > * {
+  pointer-events: auto;
+}
+
 .pie {
   display: flex;
   flex-direction: column;
   gap: var(--espacio-2);
   padding: var(--espacio-2) var(--espacio-4) var(--espacio-3);
   background: linear-gradient(to top, color-mix(in srgb, var(--fondo) 94%, transparent), transparent);
-}
-
-.solo-movil {
-  display: none;
 }
 
 .valor-zoom {
@@ -315,35 +309,7 @@ button.tema {
   font-weight: 600;
 }
 
-.grupos {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--espacio-2) var(--espacio-4);
-}
-
-.grupo-pie {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-}
-
-.grupo-pie[hidden] {
-  display: none;
-}
-
-.grupo-pie > div {
-  display: flex;
-  gap: var(--espacio-1);
-  flex-wrap: wrap;
-}
-
-.grupo-pie > .rotulo {
-  width: 100%;
-  text-align: left;
-}
+/* --- dock: una sola barra flotante, centrada --- */
 
 .rotulo {
   margin: 0;
@@ -354,19 +320,153 @@ button.tema {
   color: var(--texto-suave);
 }
 
-.grupo-pie button {
-  min-height: 34px;
-  padding: 0 var(--espacio-3);
+.dock {
+  /* Por encima del zoom: sus menús tienen que taparlo. */
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-1);
+  align-self: center;
+  max-width: 100%;
+  padding: 4px;
+  border: 1px solid var(--borde);
   border-radius: 999px;
-  font-size: 0.8125rem;
-  color: var(--texto-suave);
+  background: color-mix(in srgb, var(--superficie) 92%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 30%);
 }
 
-.grupo-pie button[aria-pressed="true"] {
+.dock [hidden] {
+  display: none !important;
+}
+
+.dock button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 40px;
+  min-height: 40px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--texto-suave);
+  font-size: 0.875rem;
+}
+
+.dock button:hover {
+  background: var(--superficie-alta);
+  color: var(--texto);
+}
+
+.dock button[aria-pressed="true"],
+.dock .menu > button[aria-expanded="true"] {
   background: var(--marca-suave);
-  border-color: var(--marca);
   color: var(--texto);
   font-weight: 600;
+}
+
+.dock .ic {
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.segmentado {
+  display: flex;
+  padding: 2px;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+}
+
+.segmentado button {
+  min-height: 34px;
+}
+
+.menu {
+  position: relative;
+}
+
+.menu-panel {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-2);
+  min-width: 220px;
+  max-height: 55vh;
+  overflow-y: auto;
+  padding: var(--espacio-2);
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  background: var(--superficie);
+  box-shadow: 0 16px 40px rgb(0 0 0 / 40%);
+  z-index: 30;
+}
+
+.menu:last-child .menu-panel {
+  left: auto;
+  right: 0;
+}
+
+.menu-panel section {
+  display: flex;
+  flex-direction: column;
+}
+
+.menu-panel h3 {
+  padding: 2px var(--espacio-2);
+}
+
+.dock .menu-panel button {
+  justify-content: flex-start;
+  min-height: 36px;
+  border-radius: var(--radio);
+  color: var(--texto);
+}
+
+/* Interruptor: el estado se ve en la posición del mando, no solo en el color. */
+.dock .menu-panel .interruptor {
+  justify-content: space-between;
+  gap: var(--espacio-3);
+  background: transparent;
+  font-weight: 400;
+}
+
+.dock .menu-panel .interruptor:hover {
+  background: var(--superficie-alta);
+}
+
+.interruptor::after {
+  content: "";
+  flex: 0 0 auto;
+  width: 30px;
+  height: 18px;
+  border-radius: 999px;
+  background:
+    radial-gradient(circle at 9px 9px, var(--superficie) 6px, transparent 7px),
+    var(--borde);
+}
+
+.interruptor[aria-pressed="true"]::after {
+  background:
+    radial-gradient(circle at 21px 9px, var(--marca-texto) 6px, transparent 7px),
+    var(--marca);
+}
+
+.linea-tiempo .reproducir {
+  width: 32px;
+  min-height: 32px;
+  padding: 0;
+  background: var(--marca);
+  color: var(--marca-texto);
+}
+
+.linea-tiempo .reproducir:hover {
+  background: var(--marca);
+  filter: brightness(1.06);
 }
 
 .descripcion {
@@ -497,14 +597,6 @@ button.tema {
     justify-content: space-between;
   }
 
-  .barra-lado.derecha > .carta {
-    display: none;
-  }
-
-  .solo-movil {
-    display: inline-flex;
-  }
-
   .reloj-texto {
     font-size: 0.75rem;
     padding: 0 var(--espacio-2);
@@ -518,23 +610,13 @@ button.tema {
     font-size: 0.8125rem;
   }
 
-  .grupos {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    padding-bottom: var(--espacio-1);
-    scrollbar-width: thin;
-  }
-
-  .grupo-pie {
-    flex: 0 0 auto;
-  }
 }
 
 /* Zoom dentro del lienzo, abajo a la derecha. */
 .zoom-flotante {
-  position: fixed;
+  position: absolute;
   right: var(--espacio-4);
-  bottom: 120px;
+  bottom: calc(100% + var(--espacio-1));
   display: flex;
   align-items: center;
   gap: 2px;
@@ -589,9 +671,47 @@ button.tema {
 }
 
 @media (max-width: 720px) {
-  /* Por encima del pie, para no tapar la fila de velocidad. */
-  .zoom-flotante {
-    bottom: 156px;
+  .pie {
+    padding-inline: var(--espacio-2);
+  }
+
+  /* En estrecho el dock se queda en iconos, en una sola fila. */
+  .dock {
+    gap: 0;
+  }
+
+  .dock > button .txt,
+  .dock > .menu > button .txt,
+  .segmentado .txt {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .dock button {
+    min-width: 36px;
+    padding: 0 6px;
+  }
+
+  /* Los menús salen como hoja sobre el pie, a todo el ancho. */
+  .menu {
+    position: static;
+  }
+
+  .menu-panel,
+  .menu:last-child .menu-panel {
+    left: var(--espacio-2);
+    right: var(--espacio-2);
+  }
+
+  .linea-tiempo {
+    gap: 4px;
+  }
+
+  .linea-tiempo button {
+    padding: 0 6px;
   }
 }
 
@@ -871,10 +991,10 @@ button.tema {
     top: auto;
     left: var(--espacio-2);
     right: var(--espacio-2);
-    bottom: 214px;
+    bottom: 176px;
     width: auto;
     /* Acaba bajo el centro del lienzo: el horizonte sigue a la vista. */
-    max-height: max(160px, calc(50vh - 230px));
+    max-height: max(160px, calc(50vh - 200px));
   }
 }
 

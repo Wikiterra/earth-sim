@@ -1,9 +1,9 @@
 /**
  * hud.ts — la interfaz, con la disposición de Godot.
  *
- * Arriba: marca y pestañas de demo al centro; a la derecha, Carta, reproducción
- * y reloj. Abajo: la línea de tiempo y el pie por grupos con rúbrica (Capas,
- * Astros, Aplicación), como el pie de Godot. Todo lo que cambia sale del estado.
+ * Arriba: marca y pestañas de demo al centro; a la derecha, ±1 día y reloj.
+ * Abajo: la barra de tiempo (con reproducir) y un dock con las capas en un menú,
+ * la forma del mundo, los modos y el resto en «⋯». Todo sale del estado.
  */
 
 import { partes, desdePartes, DIAS_UNIX_HASTA_CERO } from "../core/fechas";
@@ -158,25 +158,18 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
   }
   centro.append(demos);
 
-  const botonTema = boton("◐", "");
-  rotular(botonTema, null, "theme_tip");
-  botonTema.className = "tema";
   const derecha = document.createElement("div");
   derecha.className = "barra-lado derecha";
-  const botonCarta = boton("", "");
-  rotular(botonCarta, "chart", "chart_tip");
-  botonCarta.classList.add("carta");
-  botonCarta.addEventListener("click", () => opciones.alAbrirCarta?.());
   const reproduccion = document.createElement("div");
   reproduccion.className = "grupo";
   const botonAtras = boton("", "");
   rotular(botonAtras, "back_day", "back_day_tip");
   const botonPlay = boton("", "");
   rotular(botonPlay, null, "play_tip");
-  botonPlay.classList.add("principal");
+  botonPlay.classList.add("reproducir");
   const botonAdelante = boton("", "");
   rotular(botonAdelante, "fwd_day", "fwd_day_tip");
-  reproduccion.append(botonAtras, botonPlay, botonAdelante);
+  reproduccion.append(botonAtras, botonAdelante);
 
   const reloj = document.createElement("div");
   reloj.className = "reloj";
@@ -187,7 +180,7 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
   relojEntrada.type = "datetime-local";
   relojEntrada.hidden = true;
   reloj.append(relojBoton, relojEntrada);
-  derecha.append(botonCarta, reproduccion, reloj, botonTema);
+  derecha.append(reproduccion, reloj);
 
   barra.append(izquierda, centro, derecha);
 
@@ -211,7 +204,7 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
   velocidades.className = "velocidades";
   velocidades.setAttribute("role", "group");
   textos.pintar(() => velocidades.setAttribute("aria-label", t("speed")));
-  lineaTiempo.append(velocidades);
+  lineaTiempo.append(botonPlay, velocidades);
   const botonesVelocidad: HTMLButtonElement[] = [];
   let velocidad = 0;
   VELOCIDADES.forEach((v, i) => {
@@ -249,15 +242,23 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
   });
   lineaTiempo.append(linea, horaSalida, botonHoy);
 
-  const grupos = document.createElement("div");
-  grupos.className = "grupos";
+  // --- dock: capas · forma · modos · más ---
+  const dock = document.createElement("nav");
+  dock.className = "dock";
+  textos.pintar(() => dock.setAttribute("aria-label", t("group_app")));
 
+  const botonCapas = botonDock(ICONO.capas, "group_layers", "layers_tip", rotular);
+  const menuCapas = crearMenu(botonCapas);
   const botonesCapa: HTMLButtonElement[] = [];
-  const cuerpoCapas = document.createElement("div");
-  const cuerpoAstros = document.createElement("div");
-  const cuerpoCarta = document.createElement("div");
+  const secciones = {
+    capas: seccionMenu("group_layers", rotular),
+    astros: seccionMenu("group_bodies", rotular),
+    carta: seccionMenu("group_chart", rotular),
+  };
+  menuCapas.panel.append(secciones.capas, secciones.astros, secciones.carta);
   for (const capa of CAPAS) {
     const b = boton("", "");
+    b.className = "interruptor";
     textos.pintar(() => {
       b.textContent = `${capa.icono} ${t(capa.etiqueta)}`;
       b.title = t(capa.ayuda);
@@ -268,8 +269,22 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
       estado.update();
     });
     botonesCapa.push(b);
-    (capa.grupo === "capas" ? cuerpoCapas : capa.grupo === "astros" ? cuerpoAstros : cuerpoCarta).append(b);
+    secciones[capa.grupo].append(b);
   }
+
+  const formas = document.createElement("div");
+  formas.className = "segmentado";
+  formas.setAttribute("role", "group");
+  textos.pintar(() => formas.setAttribute("aria-label", t("shape_tip")));
+  const botonesForma = FORMAS.map((forma) => {
+    const b = botonDock(iconoForma(forma), `shape_${forma}`, `shape_${forma}`, rotular);
+    b.addEventListener("click", () => {
+      estado.WorldShape = forma;
+      estado.update();
+    });
+    formas.append(b);
+    return b;
+  });
 
   const botonAlejar = boton("−", "");
   rotular(botonAlejar, null, "zoom_out");
@@ -289,16 +304,9 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
   const zoomFlotante = document.createElement("div");
   zoomFlotante.className = "zoom-flotante";
   zoomFlotante.append(botonAlejar, zoomValor, botonAcercar);
-  raiz.append(zoomFlotante);
 
-  const cuerpoApp = document.createElement("div");
-  const botonForma = boton("", "");
-  rotular(botonForma, null, "shape_tip");
-  botonForma.className = "forma";
-  const botonPaseo = boton("", "");
-  rotular(botonPaseo, null, "explore_tip");
-  const botonHorizonte = boton("", "");
-  rotular(botonHorizonte, "horizon_mode", "horizon_mode_tip");
+  const botonPaseo = botonDock("⌖", "explore", "explore_tip", rotular);
+  const botonHorizonte = botonDock("∞", "horizon_mode", "horizon_mode_tip", rotular);
   botonHorizonte.addEventListener("click", () => {
     if (estado.HorizonMode && estado.FocalMm >= FOCAL_MARCO_MM) {
       estado.HorizonMode = false;
@@ -312,13 +320,23 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
     }
     estado.update();
   });
-  // En móvil el botón Carta vive en el pie: en la barra no cabe con el reloj.
-  const botonCartaPie = boton("", "");
-  rotular(botonCartaPie, "chart", "chart_tip");
-  botonCartaPie.classList.add("solo-movil");
-  botonCartaPie.addEventListener("click", () => opciones.alAbrirCarta?.());
+  const botonCarta = botonDock("✶", "chart", "chart_tip", rotular);
+  botonCarta.addEventListener("click", () => opciones.alAbrirCarta?.());
+
+  const botonMas = botonDock("⋯", "more", "more_tip", rotular);
+  const menuMas = crearMenu(botonMas);
   const botonParametros = boton("", "");
   rotular(botonParametros, "params", "params_tip");
+  botonParametros.addEventListener("click", () => {
+    menuMas.cerrar();
+    opciones.alAbrirParametros?.();
+  });
+  const botonTutorial = boton("", "");
+  rotular(botonTutorial, "tutorial", "tutorial_tip");
+  botonTutorial.addEventListener("click", () => {
+    menuMas.cerrar();
+    opciones.alAbrirTutorial?.();
+  });
   // El botón se escribe en el idioma al que cambia.
   const botonIdioma = boton("", "");
   rotular(botonIdioma, "lang", "lang_tip");
@@ -327,36 +345,24 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
     guardarIdioma(nuevo);
     textos.cambiar(nuevo);
   });
-  botonParametros.addEventListener("click", () => opciones.alAbrirParametros?.());
-  const botonTutorial = boton("", "");
-  rotular(botonTutorial, "tutorial", "tutorial_tip");
-  botonTutorial.addEventListener("click", () => opciones.alAbrirTutorial?.());
-  cuerpoApp.append(botonForma, botonPaseo, botonHorizonte, botonCartaPie, botonParametros, botonTutorial, botonIdioma, botonTema);
+  const botonTema = boton("", "");
+  rotular(botonTema, "theme", "theme_tip");
+  menuMas.panel.append(botonParametros, botonTutorial, botonIdioma, botonTema);
 
-  const grupoApp = grupo(cuerpoApp, (h) => rotular(h, "group_app"));
-  grupoApp.classList.add("grupo-app");
-  const grupoCarta = grupo(cuerpoCarta, (h) => rotular(h, "group_chart"));
-  grupoCarta.hidden = true;
-  const grupoCapas = grupo(cuerpoCapas, (h) => rotular(h, "group_layers"));
-  grupos.append(
-    grupoCapas,
-    grupo(cuerpoAstros, (h) => rotular(h, "group_bodies")),
-    grupoCarta,
-    grupoApp,
-  );
+  dock.append(menuCapas.caja, formas, botonPaseo, botonHorizonte, botonCarta, menuMas.caja);
 
   const descripcion = document.createElement("p");
   descripcion.className = "descripcion";
   descripcion.hidden = true;
 
-  pie.append(lineaTiempo, descripcion, grupos);
+  // El zoom va colgado del pie: así nunca lo pisa, mida lo que mida.
+  pie.append(zoomFlotante, lineaTiempo, descripcion, dock);
   raiz.append(barra, lectura, pie);
 
   // --- acciones ---
   botonAtras.addEventListener("click", () => estado.avanzar(-1));
   botonAdelante.addEventListener("click", () => estado.avanzar(1));
   botonPlay.addEventListener("click", () => alternarReproduccion());
-  botonForma.addEventListener("click", () => estado.ciclarForma(FORMAS));
   botonTema.addEventListener("click", () => {
     const claro = document.documentElement.style.colorScheme === "light";
     ponerTema(claro ? "oscuro" : "claro");
@@ -405,7 +411,8 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
 
   const pintarPlay = () => {
     const jugando = temporizador !== null;
-    botonPlay.textContent = t(jugando ? "pause" : "play");
+    botonPlay.textContent = jugando ? "⏸" : "▶";
+    botonPlay.setAttribute("aria-label", t(jugando ? "pause" : "play").replace(/^\S+\s/, ""));
     botonPlay.setAttribute("aria-pressed", String(jugando));
     for (const b of botonesDemo) b.classList.toggle("atenuada", jugando);
   };
@@ -416,7 +423,7 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
 
   const alTeclear = (ev: KeyboardEvent) => {
     if (ev.target instanceof HTMLInputElement) return;
-    if (ev.code === "Space") {
+    if (ev.code === "Space" && !(ev.target instanceof HTMLButtonElement)) {
       ev.preventDefault();
       alternarReproduccion();
     } else if (estado.WalkMode) {
@@ -451,7 +458,7 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
     if (document.activeElement !== linea) linea.value = String(minutos);
     horaSalida.textContent = `${dd(p.hour)}:${dd(p.minute)}`;
 
-    botonForma.textContent = `${iconoForma(estado.WorldShape)} ${t(`shape_${estado.WorldShape}`)}`;
+    FORMAS.forEach((forma, i) => botonesForma[i]?.setAttribute("aria-pressed", String(estado.WorldShape === forma)));
     zoomValor.textContent = estado.HorizonMode
       ? `${Math.round(estado.FocalMm)} mm`
       : `${(estado.WalkMode ? WALK_FOV / estado.WalkFov : estado.Zoom).toFixed(1)}×`;
@@ -476,11 +483,14 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
         .replace("%s", h.geometric.toFixed(3))
         .replace("%s", h.refracted.toFixed(3));
     }
-    grupoCarta.hidden = !estado.ChartMode;
-    // A pie las capas de la escena orbital no cambian nada.
-    grupoCapas.hidden = estado.WalkMode;
+    secciones.carta.hidden = !estado.ChartMode || estado.WalkMode;
+    // A pie solo Sol y Luna cambian algo: el resto es de la escena orbital.
+    secciones.capas.hidden = estado.WalkMode;
 
-    botonPaseo.textContent = t(estado.WalkMode ? "leave" : "explore");
+    // El texto de `explore` trae su icono en el CSV; aquí el icono va aparte.
+    const texto2 = botonPaseo.querySelector(".txt");
+    if (texto2) texto2.textContent = t(estado.WalkMode ? "leave" : "explore");
+    botonPaseo.title = t("explore_tip");
     botonPaseo.setAttribute("aria-pressed", String(estado.WalkMode));
 
     const reproductor = opciones.reproductor;
@@ -494,7 +504,9 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
 
     CAPAS.forEach((capa, i) => {
       const b = botonesCapa[i];
-      if (b) b.setAttribute("aria-pressed", String(capa.claves.every((clave) => Boolean(estado[clave]))));
+      if (!b) return;
+      b.setAttribute("aria-pressed", String(capa.claves.every((clave) => Boolean(estado[clave]))));
+      b.hidden = estado.WalkMode && !(capa.claves[0] === "ShowSun" || capa.claves[0] === "ShowMoon");
     });
   };
 
@@ -504,14 +516,56 @@ export function crearHud(raiz: HTMLElement, estado: Estado, opciones: OpcionesHu
   return { actualizar };
 }
 
-/** Un grupo del pie: rúbrica en versalitas y una fila de controles. */
-function grupo(contenido: HTMLElement, titular: (rotulo: HTMLElement) => void): HTMLElement {
+type Rotular = (b: HTMLElement, texto: string | null, ayuda?: string) => void;
+
+/** Botón del dock: icono y texto aparte, para quedarse en icono en estrecho. */
+function botonDock(icono: string, texto: string, ayuda: string, rotular: Rotular): HTMLButtonElement {
+  const b = boton("", "");
+  const ic = document.createElement("span");
+  ic.className = "ic";
+  ic.setAttribute("aria-hidden", "true");
+  ic.textContent = icono;
+  const txt = document.createElement("span");
+  txt.className = "txt";
+  rotular(txt, texto);
+  rotular(b, null, ayuda);
+  b.append(ic, txt);
+  return b;
+}
+
+/** Menú emergente sobre su botón: se cierra con Esc o pulsando fuera. */
+function crearMenu(disparador: HTMLButtonElement): { caja: HTMLElement; panel: HTMLElement; cerrar(): void } {
+  const caja = document.createElement("div");
+  caja.className = "menu";
+  const panel = document.createElement("div");
+  panel.className = "menu-panel";
+  panel.hidden = true;
+  const abrir = (abierto: boolean) => {
+    panel.hidden = !abierto;
+    disparador.setAttribute("aria-expanded", String(abierto));
+  };
+  abrir(false);
+  disparador.addEventListener("click", () => abrir(panel.hidden === true));
+  document.addEventListener("pointerdown", (ev) => {
+    if (!caja.contains(ev.target as Node)) abrir(false);
+  });
+  caja.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Escape" || panel.hidden) return;
+    ev.stopPropagation();
+    abrir(false);
+    disparador.focus();
+  });
+  caja.append(disparador, panel);
+  return { caja, panel, cerrar: () => abrir(false) };
+}
+
+/** Bloque de un menú con su rúbrica. */
+function seccionMenu(rotulo: string, rotular: Rotular): HTMLElement {
   const seccion = document.createElement("section");
-  seccion.className = "grupo-pie";
-  const rotulo = document.createElement("h3");
-  rotulo.className = "rotulo";
-  titular(rotulo);
-  seccion.append(rotulo, contenido);
+  const titulo = document.createElement("h3");
+  titulo.className = "rotulo";
+  rotular(titulo, rotulo);
+  seccion.append(titulo);
   return seccion;
 }
 

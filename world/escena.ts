@@ -348,6 +348,8 @@ export class Escena {
     this.camara.position.copy(ojo);
     this.camara.up.set(0, 1, 0);
     this.camara.lookAt(centro);
+    // Sin esto el fov cambia pero se sigue dibujando con la proyección anterior.
+    this.camara.updateProjectionMatrix();
   }
 
   private redimensionar(): void {
