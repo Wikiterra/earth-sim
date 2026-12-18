@@ -192,3 +192,20 @@ export function pointerIndex(key: string): { name: string; index: number } {
   if (!found) return { name: "", index: 0 };
   return { name: found[1] ?? "", index: Number(found[2] ?? 0) };
 }
+
+/**
+ * La misma demo con las horas corridas `days`. Las del archivo se ajustaron al
+ * Sol medio; con el real, los ortos y ocasos necesitan la ecuación del tiempo.
+ */
+export function shiftClock<T>(demo: T, days: number): T {
+  return JSON.parse(JSON.stringify(demo), (_key, node: unknown) => {
+    if (node === null || typeof node !== "object") return node;
+    const item = node as Record<string, unknown>;
+    if (typeof item.DateTime === "number") item.DateTime += days;
+    if (typeof item.EndValue === "number") {
+      if (item.ValueRef === "DateTime") item.EndValue += days;
+      if (item.ValueRef === "Time") item.EndValue += days * 24;
+    }
+    return item;
+  }) as T;
+}

@@ -37,7 +37,8 @@ import type { SimState } from "../sim/state";
 import { aThree } from "./space";
 
 const DOME_AXIS = new Color(0.35, 0.45, 1.0);
-const PERSONAL = new Color(0, 0, 0);
+/** Dorado, para distinguirlo del domo grande (plateado) y que se vea de noche. */
+const PERSONAL = new Color("#ffc93c");
 const SUN = new Color("orange");
 const MOON = new Color(0.45, 0.85, 0.45);
 const MOON_RAY = new Color(0.75, 0.75, 0.75);
@@ -187,9 +188,9 @@ export class DiagramLayers {
     const skyKey = `${base}|${e.DateTime}|${radius}`;
     this.setOpen("domo_personal", e.ShowSphere && flat && observerMode && inOrbit, `${skyKey}|${e.ShowStars}`, () => {
       const batches: Batch[] = [
-        { lineList: personalDomeGrid(lat, lng, rot, obs, radius), color: PERSONAL, opacity: 0.25 },
-        { lineList: personalDomeLatitude(0, lat, lng, rot, obs, radius), color: PERSONAL, opacity: 0.6 },
-        { lineList: lifted([groundCircle(obs, radius)], shape), color: PERSONAL, opacity: 0.85 },
+        { lineList: personalDomeGrid(lat, lng, rot, obs, radius), color: PERSONAL, opacity: 0.4 },
+        { lineList: personalDomeLatitude(0, lat, lng, rot, obs, radius), color: PERSONAL, opacity: 0.75 },
+        { lineList: lifted([groundCircle(obs, radius)], shape), color: PERSONAL, opacity: 0.95 },
       ];
       if (!e.ShowStars) {
         const sunDirection = d.SunCelestLatLong as { lat: number };

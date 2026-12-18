@@ -48,6 +48,10 @@ La esfera del botón **UTC** lleva el 00 arriba (antimeridiano), el 12 en
 Greenwich y la aguja en la hora UTC. Sin fecha en la URL, la app abre en el
 momento actual.
 
+La tarjeta de datos da el mediodía solar en Greenwich, salta al próximo eclipse
+de Sol o de Luna y avisa fuera de 1850–2100. El domo personal es dorado y el
+grande, plateado.
+
 ## Carta natal
 
 El botón **Carta** abre el panel, que comparte sitio con Parámetros y Tutorial. Al elegir un precargado o calcular un perfil, la

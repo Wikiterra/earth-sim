@@ -115,3 +115,7 @@ Andando: 59,5 fps.
 peticiones), primer canvas 946 ms, FCP 1284 ms, 59,9 fps. El heap va de 10 a
 28 MB entre corridas según cuándo pasa el recolector, así que 3 corridas no
 bastan para afirmar que cumple los 10 MB.
+
+Desde ahora `measure.mjs` recoge la basura antes de leer el heap. Con eso, 3
+corridas de 6 s dan **5,1 MB** (1423 KB, 59,9 fps): las cifras de heap de arriba,
+sin recogida, no son comparables.

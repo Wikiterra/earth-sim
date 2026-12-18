@@ -10,9 +10,10 @@
  */
 
 import deltaT from "../data/delta_t.json";
-import { AXIAL_TILT, rotX, type Sky } from "./astro";
+import { AXIAL_TILT, coordToLatLng, rotX, type Sky } from "./astro";
 import { deltaTFromTable } from "./ephemeris";
 import { gast, nutation, simToJd } from "./natal";
+import { lunation, newMoon } from "./timeline";
 import { type Vec3 } from "./vec3";
 
 /** Años comprobados contra JPL: cerca de un 70 % antes de hoy y un 30 % después. */
@@ -105,3 +106,64 @@ export const REAL_SKY: Sky = {
     return ecliptic(angle, onOrbit(angle) + moon.lat - onOrbit(moon.lon));
   },
 };
+
+/** Instante en que el Sol cruza el meridiano 0° el día UTC de `dateTime`. */
+export function greenwichNoon(dateTime: number): number {
+  let t = Math.floor(dateTime) + 0.5;
+  for (let i = 0; i < 3; i += 1) {
+    const sun = coordToLatLng(ecliptic(REAL_SKY.sunAngle(t), 0));
+    const lng = ((((sun.lng - REAL_SKY.earthRot(t)) % 360) + 540) % 360) - 180;
+    t += lng / 360;
+  }
+  return t;
+}
+
+export interface Eclipse {
+  kind: "solar" | "lunar";
+  time: number;
+}
+
+/** Instante en que la Luna está a `elongation` grados del Sol, partiendo de una estimación. */
+function syzygy(estimate: number, elongation: number): number {
+  let t = estimate;
+  for (let i = 0; i < 4; i += 1) {
+    const jdTT = toTT(t);
+    const off = wrap(moonPosition(jdTT).lon - sunLongitude(jdTT) - elongation + 180) - 180;
+    t -= off / 12.1908; // grados que la Luna le gana al Sol cada día
+  }
+  return t;
+}
+
+/** ¿Alcanza la sombra? Depende de la latitud de la Luna y de lo lejos que esté (su paralaje). */
+function eclipses(kind: Eclipse["kind"], time: number): boolean {
+  const jdTT = toTT(time);
+  const t = (jdTT - J2000) / 36525;
+  const d = 297.8501921 + 445267.1114034 * t;
+  const mp = 134.9633964 + 477198.8675055 * t;
+  const parallax =
+    0.9508 + 0.0518 * cos(mp) + 0.0095 * cos(2 * d - mp) + 0.0078 * cos(2 * d) + 0.0028 * cos(2 * mp);
+  // Distancia mínima entre centros, en grados, con la órbita inclinada unos 5,7° sobre la sombra.
+  const miss = Math.abs(moonPosition(jdTT).lat) * cos(5.7);
+  const moonRadius = 0.2725 * parallax;
+  // Solar: la penumbra toca la Tierra. Lunar: la Luna toca la umbra (los penumbrales no cuentan).
+  const reach =
+    kind === "solar" ? parallax + moonRadius + 0.2666 : 1.02 * (parallax + 0.0024 - 0.2666) + moonRadius;
+  return miss < reach;
+}
+
+/** El primer eclipse posterior a `dateTime`, visible desde algún punto de la Tierra. */
+export function nextEclipse(dateTime: number): Eclipse | null {
+  const first = lunation(dateTime);
+  // Nunca pasan más de unos meses sin eclipse: 14 lunaciones sobran.
+  for (let k = first; k < first + 14; k += 1) {
+    for (const [kind, estimate, elongation] of [
+      ["solar", newMoon(k), 0],
+      ["lunar", newMoon(k) + 14.765, 180],
+    ] as const) {
+      const time = syzygy(estimate, elongation);
+      if (time <= dateTime + 1 / 24) continue;
+      if (eclipses(kind, time)) return { kind, time };
+    }
+  }
+  return null;
+}

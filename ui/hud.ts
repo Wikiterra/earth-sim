@@ -7,7 +7,7 @@
  * los prismáticos, la brújula y el zoom. La carta va en la tarjeta de datos.
  */
 
-import { YEARS } from "../core/solar";
+import { greenwichNoon, nextEclipse, YEARS, type Eclipse } from "../core/solar";
 import { createInstallEntry } from "./install";
 import { toParts, fromParts } from "../core/dates";
 import { SHAPES, type Shape } from "../core/world-geometry";
@@ -190,6 +190,18 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
   const sunReadout = document.createElement("span");
   const moonReadout = document.createElement("span");
   const placeReadout = document.createElement("span");
+  const noonReadout = document.createElement("span");
+  const rangeReadout = document.createElement("span");
+  rangeReadout.className = "range-note";
+  const eclipseButton = button("", "");
+  eclipseButton.className = "eclipse-next";
+  let eclipse: Eclipse | null = null;
+  eclipseButton.addEventListener("click", () => {
+    eclipse = nextEclipse(state.DateTime);
+    if (!eclipse) return;
+    state.DateTime = eclipse.time;
+    state.update();
+  });
   const horizonReadout = document.createElement("span");
   horizonReadout.hidden = true;
   const chartReadout = button();
@@ -211,7 +223,7 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
   });
   readout.addEventListener("click", () => openReadout(true));
   i18n.paint(() => readoutToggle.setAttribute("aria-label", i18n.t("web.details")));
-  readout.append(readoutToggle, sunReadout, moonReadout, placeReadout, horizonReadout, chartReadout);
+  readout.append(readoutToggle, sunReadout, moonReadout, placeReadout, noonReadout, rangeReadout, horizonReadout, eclipseButton, chartReadout);
 
   // --- pie: línea de tiempo y grupos ---
   const footer = document.createElement("footer");
@@ -496,6 +508,14 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
     placeReadout.textContent = state.WalkMode
       ? t(window.matchMedia("(pointer: coarse)").matches ? "walk_hint_touch" : "walk_hint")
       : `${t("observer")} ${degreesText(state.ObserverLat, "N", "S")}, ${degreesText(state.ObserverLong, t("east"), t("west"))} · zoom ${state.Zoom.toFixed(1)}×`;
+    const noon = clockSeconds(greenwichNoon(state.DateTime) + 0.5 / 86400);
+    noonReadout.textContent = `${t("noon")} ${noon}`;
+    rangeReadout.hidden = p.year >= YEARS.first && p.year <= YEARS.last;
+    rangeReadout.textContent = t("unverified");
+    noonReadout.hidden = eclipseButton.hidden = state.WalkMode;
+    // Tras saltar a un eclipse, el botón dice cuál es el que se está viendo.
+    const here = eclipse && Math.abs(state.DateTime - eclipse.time) < 1 / 24 ? eclipse : null;
+    eclipseButton.textContent = here ? `${t(`eclipse_${here.kind}`)} · ${t("next_eclipse")} ▸` : `${t("next_eclipse")} ▸`;
     // En primera persona las cifras son las del panel, con su refracción.
     horizonReadout.hidden = !state.WalkMode || state.HorizonMode;
     if (state.WalkMode) {
@@ -536,6 +556,11 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
   i18n.paint(refresh);
 
   return { refresh, topBar, footer, readout, params: paramsMenu.panel };
+}
+
+/** `HH:MM:SS` UTC de un instante en días de simulación. */
+function clockSeconds(days: number): string {
+  return new Date((days - Math.floor(days)) * 86_400_000).toISOString().slice(11, 19);
 }
 
 type BindLabel = (b: HTMLElement, text: string | null, help?: string) => void;

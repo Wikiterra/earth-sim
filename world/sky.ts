@@ -247,7 +247,7 @@ export function createGrid(forma: Shape, radius: number, step = 15): LineSegment
  * La geometría es unitaria (radio 1, altura 1) y se escala al colocarla; con
  * `escalaY` negativa sirve de cúpula inferior (el "infierno" del disco).
  */
-export function createDome(color = "#7c93b8", opacity = 0.18): LineSegments {
+export function createDome(color = "#d5dde8", opacity = 0.28): LineSegments {
   const points: number[] = [];
   const point = (lngDegrees: number, elevationDegrees: number) => {
     const lng = (lngDegrees * Math.PI) / 180;

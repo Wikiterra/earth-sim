@@ -1800,3 +1800,16 @@ button.primary:hover {
     mask-image: none;
   }
 }
+
+.readout .range-note {
+  color: var(--brand);
+}
+
+.readout .range-note[hidden],
+.readout .eclipse-next[hidden] {
+  display: none;
+}
+
+.readout .eclipse-next {
+  margin-top: var(--space-1);
+}

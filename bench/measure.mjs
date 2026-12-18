@@ -167,6 +167,8 @@ async function run(index) {
     };
   });
 
+  // Sin recoger la basura antes, la cifra depende de cuándo pase el recolector.
+  await cdp.send("HeapProfiler.collectGarbage");
   const heap = await cdp.send("Runtime.getHeapUsage").catch(() => null);
   const cdpMetrics = await cdp.send("Performance.getMetrics").catch(() => ({ metrics: [] }));
   const gpu = await pagina.evaluate(() => {

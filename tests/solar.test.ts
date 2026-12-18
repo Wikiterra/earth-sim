@@ -1,11 +1,13 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import header from "../data/ephemeris.json";
+import demos from "../data/demos.json";
 import { fromParts } from "../core/dates";
+import { shiftClock } from "../core/demos";
 import { compute, MODEL_SKY, useSky } from "../core/astro";
 import { Ephemeris } from "../core/ephemeris";
 import { jdToSim, simToJd } from "../core/natal";
-import { moonPosition, REAL_SKY, sunLongitude, YEARS } from "../core/solar";
+import { greenwichNoon, moonPosition, nextEclipse, REAL_SKY, sunLongitude, YEARS } from "../core/solar";
 
 const bin = readFileSync(new URL("../data/ephemeris.bin", import.meta.url));
 const oracle = new Ephemeris(header, bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength));
@@ -59,5 +61,41 @@ describe("cielo real", () => {
     expect(gap(sunLongitude(jd), moonPosition(jd).lon)).toBeLessThan(0.6);
     expect(Math.abs(moonPosition(jd).lat)).toBeLessThan(0.6);
     expect(jdToSim(jd)).toBeCloseTo(232.768, 2);
+  });
+
+  it("da el mediodía solar de Greenwich", () => {
+    const t = greenwichNoon(fromParts(2028, 9, 22, 3, 0));
+    expect(Math.abs((t - Math.floor(t)) * 86400 - (11 * 3600 + 52 * 60 + 32))).toBeLessThan(2);
+  });
+
+  it("recorre los eclipses conocidos sin inventar ni saltarse ninguno", () => {
+    const found: string[] = [];
+    let t = fromParts(2024, 1, 1, 0, 0);
+    while (found.length < 12) {
+      const e = nextEclipse(t)!;
+      found.push(`${e.kind} ${new Date((e.time + 17167) * 86_400_000).toISOString().slice(0, 10)}`);
+      t = e.time;
+    }
+    // Catálogo de la NASA, sin los lunares penumbrales.
+    expect(found).toEqual([
+      "solar 2024-04-08", "lunar 2024-09-18", "solar 2024-10-02", "lunar 2025-03-14",
+      "solar 2025-03-29", "lunar 2025-09-07", "solar 2025-09-21", "solar 2026-02-17",
+      "lunar 2026-03-03", "solar 2026-08-12", "lunar 2026-08-28", "solar 2027-02-06",
+    ]);
+  });
+
+  it("corre las horas de la demo del equinoccio para que el Sol se ponga al oeste", () => {
+    const at = fromParts(2017, 3, 20, 12, 0);
+    const shifted = shiftClock(demos.demos[2]!, greenwichNoon(at) - at);
+    // 17:54 del Sol medio es 18:01 del reloj con el Sol real.
+    const sunset = fromParts(2017, 3, 20, 17, 54) + (greenwichNoon(at) - at);
+    useSky(REAL_SKY);
+    try {
+      const sun = compute(sunset, 0, 0, "sphere", 1, 9000, 5000).SunAnglesGlobe as { elevation: number };
+      expect(Math.abs(sun.elevation)).toBeLessThan(2);
+    } finally {
+      useSky(MODEL_SKY);
+    }
+    expect(JSON.stringify(shifted)).not.toBe(JSON.stringify(demos.demos[2]));
   });
 });

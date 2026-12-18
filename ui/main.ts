@@ -13,6 +13,8 @@
  *   ?lang=es|en|de             idioma de la interfaz
  */
 
+import { greenwichNoon } from "../core/solar";
+import { shiftClock } from "../core/demos";
 import demosUrl from "../data/demos.json?url";
 import ciphersUrl from "../data/ciphers.json?url";
 import deltaTUrl from "../data/delta_t.json?url";
@@ -137,7 +139,11 @@ const preferences = createPreferences(() => i18n.repaint());
 const tutorial = createTutorial(document.body, i18n);
 const demoText = (key: string) => (key.startsWith("demo.") ? i18n.t(key) : key);
 
-const player = new DemoPlayer(state, demosData.demos, () => hud?.refresh());
+// La demo del equinoccio promete orto al este y ocaso al oeste: sus horas pasan al Sol real.
+const EQUINOX = fromParts(2017, 3, 20, 12, 0);
+const equationOfTime = greenwichNoon(EQUINOX) - EQUINOX;
+const demos = demosData.demos.map((demo) => (demo.name === "Equinox" ? shiftClock(demo, equationOfTime) : demo));
+const player = new DemoPlayer(state, demos, () => hud?.refresh());
 const scene = new OrbitalScene(canvasHost, state, { onFrame: (dt) => player.step(dt) });
 hud = createHud(hudRoot, state, {
   player,

@@ -244,3 +244,8 @@ web.utc_tip,"Reloj de 24 h: 12 en Greenwich; la aguja marca la hora UTC","24-hou
 web.install,"Instalar app","Install app"
 web.install_ios,"En iPhone o iPad: Compartir → Añadir a pantalla de inicio.","On iPhone or iPad: Share → Add to Home Screen."
 web.details,"Más datos","More details"
+web.noon,"Mediodía solar en Greenwich","Solar noon at Greenwich"
+web.next_eclipse,"Próximo eclipse","Next eclipse"
+web.eclipse_solar,"Eclipse de Sol","Solar eclipse"
+web.eclipse_lunar,"Eclipse de Luna","Lunar eclipse"
+web.unverified,"Fuera de 1850–2100: posiciones sin comprobar","Outside 1850–2100: positions not verified"
