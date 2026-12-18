@@ -15,12 +15,11 @@
     "skipLibCheck": true,
     "noEmit": true,
     "resolveJsonModule": true,
-    "baseUrl": ".",
     "paths": {
-      "@core/*": ["core/*"],
-      "@sim/*": ["sim/*"],
-      "@world/*": ["world/*"],
-      "@ui/*": ["ui/*"]
+      "@core/*": ["./core/*"],
+      "@sim/*": ["./sim/*"],
+      "@world/*": ["./world/*"],
+      "@ui/*": ["./ui/*"]
     }
   },
   "include": ["core", "sim", "world", "ui", "tests", "bench", "vite.config.ts", "eslint.config.js"]
