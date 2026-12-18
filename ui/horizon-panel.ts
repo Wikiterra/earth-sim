@@ -14,11 +14,11 @@ import {
   FOCAL_MIN_MM,
   REFRACTIONS,
 } from "../core/horizon-view";
-import { EARTH_RADIUS_M } from "../core/physics";
 import { heightField, distanceField, formatHeight, formatDistance, formatTemperature } from "../core/units";
 import type { SimState } from "../sim/state";
 import { TARGET_AZIMUTH } from "../world/landscape";
 import { node } from "./dom";
+import { frac, math, row, sqrt, sup, words, type Term } from "./mathml";
 import type { Preferences } from "./preferences";
 import type { I18n } from "./i18n";
 
@@ -245,19 +245,24 @@ export function createHorizonPanel(
       }),
     );
 
-    const R = EARTH_RADIUS_M;
+    const k = v.k.toFixed(3);
+    const Rr = "R′";
+    /** α o d/R′ dentro de un coseno, con su paréntesis. */
+    const cos = (...of: Term[]) => row("cos", "(", ...of, ")");
+    const formulas: Array<[string, MathMLElement]> = [
+      ["", math("k", "=", "503", "·", frac("P", sup("T", "2")), "·", "(", "0.0343", "+", frac("dT", "dh"), ")", "=", k)],
+      ["", math(Rr, "=", frac("R", row("1", "−", "k")), "=", words(span(v.radius)))],
+      [t("hz_dip"), math("α", "=", "arccos", frac(Rr, row(Rr, "+", "h")), "=", words(degreesText(v.refractedDip)))],
+      [t("hz_horizon_dist"), math("s", "=", Rr, "·", "α", "=", words(span(v.distance)))],
+      [t("hz_drop"), math(Rr, "·", "(", "1", "−", cos(frac("d", Rr)), ")")],
+      [t("hz_bulge"), math(Rr, "·", "(", "1", "−", sqrt("1", "−", sup("sin", "2"), frac("d", row("2", Rr))), ")")],
+      [t("hz_hidden"), math(Rr, "·", frac(row("1", "−", cos("β")), cos("β")), words(", "), "β", "=", frac("d", Rr), "−", "α")],
+    ];
     list.replaceChildren(
-      ...[
-        `k = 503 · P/T² · (0.0343 + dT/dh) = ${v.k.toFixed(3)}`,
-        `R′ = R / (1 − k) = ${span(R)} / (1 − ${v.k.toFixed(3)}) = ${span(v.radius)}`,
-        `${t("hz_dip")}: α = acos(R′ / (R′ + h)) = ${degreesText(v.refractedDip)}`,
-        `${t("hz_horizon_dist")}: s = R′ · α = ${span(v.distance)}`,
-        `${t("hz_drop")}: R′ · (1 − cos(d / R′))`,
-        `${t("hz_bulge")}: R′ · (1 − √(1 − sin²(d / 2R′)))`,
-        `${t("hz_hidden")}: R′ · (1 − cos β) / cos β, β = d / R′ − α`,
-      ].map((text) => {
+      ...formulas.map(([label, formula]) => {
         const li = node("li");
-        li.textContent = text;
+        if (label) li.append(label);
+        li.append(formula);
         return li;
       }),
     );

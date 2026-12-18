@@ -1159,7 +1159,20 @@ button.primary:hover {
 
 .hz-formulas {
   margin: 0;
-  padding-left: var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.hz-formulas li {
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Una fórmula ancha se desplaza dentro de su caja, no estira el panel. */
+.hz-formulas math {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 0;
 }
 
 .hz-credit {
