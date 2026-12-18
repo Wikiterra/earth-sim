@@ -1,7 +1,7 @@
 # data — datos heredados de Godot
 
-Todo lo de esta carpeta viene de `../earth-sim-godot` en el commit
-`3c330bc` y es de **solo lectura** aquí. `data/manifest.json` guarda el sha256
+Todo lo de esta carpeta viene de `../earth-sim-archive/earth-sim-godot` en el commit
+`4bc0677` y es de **solo lectura** aquí. `data/manifest.json` guarda el sha256
 de cada fichero; `node tools/sync-from-godot.mjs --check` falla si algo se
 desvía.
 
@@ -28,3 +28,9 @@ Generación original: `earth-sim-godot/tools/README-datos.md`
 - **BSC5** (Yale Bright Star Catalogue): uso libre con atribución.
 - **Noto Sans Symbols / Symbols 2**: SIL OFL 1.1 (glifos de la carta, se copiarán
   en `ui/fonts/` al llegar el corte 5).
+
+## Fórmulas
+
+- Sol y Luna de `core/solar.ts`: J. Meeus, *Astronomical Algorithms* (cap. 25 y 47).
+- Horizonte y curvatura: Walter Bislin,
+  [Advanced Earth Curvature Calculator](https://walter.bislins.ch/bloge/index.asp?page=Advanced+Earth+Curvature+Calculator).

@@ -10,7 +10,8 @@
  * "Copiar estado" de Godot.
  */
 
-import { compute, RADIUS_FE, type Derived } from "../core/astro";
+import { compute, RADIUS_FE, useSky, type Derived } from "../core/astro";
+import { REAL_SKY } from "../core/solar";
 import {
   MAX_ALTITUDE_M,
   MIN_ALTITUDE_M,
@@ -88,6 +89,9 @@ export type SavedState = Record<SavableKey, number | string | boolean>;
 
 const clamp = (x: number, min: number, max: number) => Math.min(Math.max(x, min), max);
 
+
+// El simulador enseña el Sol y la Luna reales; el modelo queda para los golden.
+useSky(REAL_SKY);
 export class SimState {
   ObserverLat = 0;
   ObserverLong = 15;
@@ -302,10 +306,10 @@ export class SimState {
   }
 
   /** Vista desde arriba con Greenwich en lo alto (en el plano, norte arriba). */
-  faceGreenwich(): void {
+  faceDial(): void {
     Object.assign(this, {
       WalkMode: false,
-      CameraDirection: this.WorldShape === "rect" ? 0 : 180,
+      CameraDirection: 0,
       CameraHeight: 89.9,
       ViewX: 0,
       ViewZ: 0,

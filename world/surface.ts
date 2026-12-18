@@ -26,7 +26,7 @@ import { aThree } from "./space";
 import type { Terrain } from "../core/terrain";
 
 /** Albedo que queda en la cara nocturna: casi negro, lo justo para ver el continente. */
-export const NIGHT_ALBEDO = 0.07;
+export const NIGHT_ALBEDO = 0.2;
 /** Relleno de la luna sobre la cara nocturna que mira hacia ella. */
 export const MOON_ALBEDO = 0.1;
 

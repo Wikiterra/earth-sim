@@ -7,6 +7,7 @@
  * los prismáticos, la brújula y el zoom. La carta va en la tarjeta de datos.
  */
 
+import { YEARS } from "../core/solar";
 import { createInstallEntry } from "./install";
 import { toParts, fromParts } from "../core/dates";
 import { SHAPES, type Shape } from "../core/world-geometry";
@@ -256,7 +257,7 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
     const b = dockButton(shapeIcon(forma), `shape_${forma}`, `shape_${forma}`, bindLabel);
     b.addEventListener("click", () => {
       state.WorldShape = forma;
-      if (state.ShowUtc) state.faceGreenwich();
+      if (state.ShowUtc) state.faceDial();
       else state.update();
       shapeMenu.close();
     });
@@ -403,6 +404,8 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
     clockInput.hidden = true;
     clockButton.hidden = false;
   };
+  clockInput.min = `${YEARS.first}-01-01T00:00`;
+  clockInput.max = `${YEARS.last}-12-31T23:59`;
   clockInput.addEventListener("blur", closeClock);
   clockInput.addEventListener("change", () => {
     const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(clockInput.value);

@@ -108,3 +108,10 @@ uno; corriendo, 59 fps con algún fotograma de 50-67 ms.
 59,9 fps, heap 11,0 MB (el objetivo era ≤ 10 MB). La vista inicial no pide teselas:
 la elevación detallada solo se baja al acercarse o a pie, y no entra en esa cifra.
 Andando: 59,5 fps.
+
+## 18 dic: cielo real
+
+`dist` local, 1280×760, 3 corridas de 8 s: **1422 KB** codificados (13
+peticiones), primer canvas 946 ms, FCP 1284 ms, 59,9 fps. El heap va de 10 a
+28 MB entre corridas según cuándo pasa el recolector, así que 3 corridas no
+bastan para afirmar que cumple los 10 MB.

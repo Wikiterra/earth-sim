@@ -76,11 +76,11 @@ export function utcHours(dateTime: number): number {
 }
 
 /**
- * Longitud donde va una hora en la esfera horaria. En esfera y disco, vistos
- * desde el norte, sigue las agujas del reloj (hacia el oeste): es el meridiano
- * donde es medianoche a esa hora UTC. En el rectángulo se lee de izquierda a
- * derecha (hacia el este).
+ * Longitud donde va una hora en la esfera horaria: el 12 en Greenwich y el 00 en
+ * el antimeridiano (arriba al mirar desde el norte), así la aguja sigue al Sol.
+ * En esfera y disco gira como un reloj (hacia el oeste); en el rectángulo se lee
+ * de izquierda a derecha.
  */
 export function dialLng(hour: number, clockwiseWest: boolean): number {
-  return posMod((clockwiseWest ? -15 : 15) * hour + 180, 360) - 180;
+  return posMod((clockwiseWest ? -15 : 15) * hour, 360) - 180;
 }

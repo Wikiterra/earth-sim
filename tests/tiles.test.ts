@@ -50,11 +50,13 @@ describe("velocidad a pie", () => {
 });
 
 describe("esfera horaria", () => {
-  it("pone el 00 en Greenwich y gira como un reloj", () => {
-    expect(dialLng(0, true)).toBe(0);
-    expect(dialLng(1, true)).toBe(-15);
-    expect(dialLng(23, true)).toBe(15);
-    expect(dialLng(1, false)).toBe(15);
+  it("pone el 12 en Greenwich, el 00 en el antimeridiano y gira como un reloj", () => {
+    expect(dialLng(12, true)).toBe(0);
+    expect(dialLng(0, true)).toBe(-180);
+    expect(dialLng(1, true)).toBe(165);
+    expect(dialLng(13, true)).toBe(-15);
+    expect(dialLng(12, false)).toBe(0);
+    expect(dialLng(13, false)).toBe(15);
   });
 
   it("a las 00:00 UTC la aguja está en el 00", () => {

@@ -1,6 +1,7 @@
 /**
  * utc-dial.ts — las 24 horas sobre el mapa como la esfera de un reloj: el 00 en
- * Greenwich (arriba), cada número sobre su línea y una aguja en la hora UTC.
+ * el antimeridiano (arriba), el 12 en Greenwich, cada número sobre su línea, el
+ * borde y una aguja en la hora UTC.
  */
 
 import { BufferGeometry, Float32BufferAttribute, Group, Line, LineBasicMaterial, LineSegments, type Vector3 } from "three";
@@ -20,7 +21,7 @@ export class UtcDial {
   readonly group = new Group();
   private shape: Shape | null = null;
   private readonly labels: CSS2DObject[] = [];
-  private readonly hand = new Line(new BufferGeometry(), new LineBasicMaterial({ color: 0xffffff }));
+  private readonly hand = new Line(new BufferGeometry(), new LineBasicMaterial({ color: 0xff9a4d }));
 
   constructor(private readonly radius: number) {
     this.group.visible = false;
@@ -78,8 +79,15 @@ export class UtcDial {
       this.labels.push(label);
       this.group.add(label);
     }
+    // El círculo exterior de la esfera (en el rectángulo, su borde sur).
+    for (let lng = -180; lng < 180; lng += STEP_LAT) {
+      for (const at of [lng, lng + STEP_LAT]) {
+        const p = this.point(shape, -EDGE_LAT, at, 1);
+        segments.push(p.x, p.y, p.z);
+      }
+    }
     const geometry = new BufferGeometry();
     geometry.setAttribute("position", new Float32BufferAttribute(segments, 3));
-    this.group.add(new LineSegments(geometry, new LineBasicMaterial({ color: 0xffc070, transparent: true, opacity: 0.6 })), this.hand);
+    this.group.add(new LineSegments(geometry, new LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 })), this.hand);
   }
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Sincroniza el oráculo y los datos desde ../earth-sim-godot.
+// Sincroniza el oráculo y los datos desde ../earth-sim-archive/earth-sim-godot.
 //
 //   node tools/sync-from-godot.mjs           copia y regenera el manifiesto
 //   node tools/sync-from-godot.mjs --check   falla si el origen o un fichero
@@ -19,8 +19,8 @@ import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, "..");
-const GODOT = process.env.GODOT_REPO ?? resolve(ROOT, "..", "earth-sim-godot");
-const ORIGIN_COMMIT = "3c330bc8fb81f8400fb0a1001a427a76d551ca47";
+const GODOT = process.env.GODOT_REPO ?? resolve(ROOT, "..", "earth-sim-archive", "earth-sim-godot");
+const ORIGIN_COMMIT = "4bc0677be6aad8891497ef86f0b241b50e077ebd";
 const MANIFEST = join(ROOT, "data", "manifest.json");
 const CHECK = process.argv.includes("--check");
 
@@ -66,7 +66,7 @@ async function main() {
   }
 
   const manifest = {
-    origin: "../earth-sim-godot",
+    origin: "../earth-sim-archive/earth-sim-godot",
     origin_commit: head,
     expected_commit: ORIGIN_COMMIT,
     generated_by: "tools/sync-from-godot.mjs",

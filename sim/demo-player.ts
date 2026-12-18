@@ -25,6 +25,8 @@ export class DemoPlayer {
   private timeline: DemoTimeline | null = null;
   private values: Record<string, unknown> = {};
   private applying = false;
+  /** El estado tal como lo dejó la demo. */
+  private written = "";
   private readonly unsubscribe: () => void;
 
   constructor(
@@ -33,8 +35,12 @@ export class DemoPlayer {
     private readonly notify: () => void = () => {},
   ) {
     this.names = demos.map((d) => d.name);
+    // Para la demo un cambio de quien usa la app, no un aviso de repintado (el
+    // relieve que termina de cargar avisa sin cambiar nada).
     this.unsubscribe = state.on(() => {
-      if (this.isPlaying && !this.applying) this.stop();
+      const now = JSON.stringify(state.toJSON());
+      if (this.applying) this.written = now;
+      else if (this.isPlaying && now !== this.written) this.stop();
     });
   }
 

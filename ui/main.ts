@@ -22,7 +22,7 @@ import csvAleman from "../i18n/de.csv?raw";
 import csvDemo from "../i18n/demo.csv?raw";
 import csvUi from "../i18n/ui.csv?raw";
 import csvWeb from "../i18n/web.csv?raw";
-import { fromParts } from "../core/dates";
+import { fromParts, UNIX_DAYS_TO_EPOCH } from "../core/dates";
 import { isShape } from "../core/world-geometry";
 import { deltaTFromTable, type DeltaTTable } from "../core/ephemeris";
 import { ShardedEphemeris, type ShardIndex } from "../core/ephemeris-shards";
@@ -49,6 +49,8 @@ import { createPreferences } from "./preferences";
 import { createHorizonPanel } from "./horizon-panel";
 import { migrateStorage } from "./storage-migration";
 import { applyTokens, savedTheme } from "./tokens";
+
+const startTime = Date.now() / 86_400_000 - UNIX_DAYS_TO_EPOCH;
 
 function stateFromUrl(): SimState {
   const params = new URLSearchParams(window.location.search);
@@ -86,6 +88,9 @@ function stateFromUrl(): SimState {
   const height = Number(rawHeight);
   if (Number.isFinite(height) && rawHeight !== null) initial.WalkAltitude = height;
 
+  // Sin fecha en la URL ni demo, se abre en el momento actual.
+  if (initial.DateTime === undefined && !params.has("demo")) initial.DateTime = startTime;
+
   return new SimState(initial);
 }
 
@@ -100,6 +105,7 @@ if (import.meta.env.PROD) registerServiceWorker();
 const state = stateFromUrl();
 applyTokens(savedTheme());
 
+const boot = document.getElementById("boot");
 const canvasHost = document.getElementById("canvas-host");
 const hudRoot = document.getElementById("hud");
 if (!canvasHost || !hudRoot) throw new Error("faltan #canvas-host o #hud en el documento");
@@ -167,10 +173,18 @@ panel = createChartPanel(hud.readout, {
 });
 
 const defaultDemo = new URLSearchParams(window.location.search).get("demo");
-if (defaultDemo !== null) player.start(Number(defaultDemo));
+// Con un fotograma ya pintado se quita el aviso de carga y arranca la demo de la
+// URL: antes, los ajustes del arranque la paraban nada más empezar.
+requestAnimationFrame(() =>
+  requestAnimationFrame(() => {
+    boot?.remove();
+    if (defaultDemo !== null) player.start(Number(defaultDemo));
+  }),
+);
 
 // La URL sigue al estado, cuando deja de cambiar.
-const initialState = new SimState().toJSON();
+// La hora de apertura no se escribe en la URL: recargar vuelve a «ahora».
+const initialState = { ...new SimState().toJSON(), DateTime: startTime };
 let urlTimer = 0;
 state.on(() => {
   window.clearTimeout(urlTimer);

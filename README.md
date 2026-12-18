@@ -2,8 +2,8 @@
 
 Simulador de la Tierra en el navegador: globo, domo, disco y rectángulo, con
 calendario UTC, capas, demos, primera persona con óptica, carta natal y
-gematría. Es el relevo de `../earth-sim-godot`, que a su vez porta la web
-`../earth-sim-jsgraph` (legacy, publicada y sin desarrollo nuevo).
+gematría. Es el relevo de `../earth-sim-archive/earth-sim-godot`, que a su vez porta la web
+`../earth-sim-archive/earth-sim-jsgraph` (legacy, publicada y sin desarrollo nuevo).
 
 Estado: **jugable y publicada** en
 <https://wikiterra.github.io/earth-sim/>; cada push a `main` la
@@ -34,6 +34,19 @@ pnpm bench        # medidas de rendimiento en Chromium
 | Interfaz (`ui/`) | reloj UTC, barra de tiempo por hora, día, semana, mes lunar o año; unidades métricas o imperiales; K, °C o °F; temas claro/oscuro con contraste AA |
 | Demos | Las seis de Godot (Intro, Eclipses, Equinox, DayNight, Poles, Stars) con su reproductor y textos del CSV |
 | Carta natal | Rueda, posiciones, aspectos, elementos y gematría; 48 precargados y perfiles propios; **viaja a la fecha del nacimiento** y restaura al salir; efemérides por partes (solo el año necesario) |
+
+## Sol, Luna y hora
+
+La app enseña el Sol y la Luna **reales** (`core/solar.ts`: series de Meeus, ΔT y
+tiempo sidéreo), comprobados contra JPL de 1850 a 2100: el Sol se desvía menos de
+0,008° (2 s de reloj) y la Luna menos de 0,06°. Por eso el Sol no pasa por
+Greenwich a las 12:00 exactas: la ecuación del tiempo lo adelanta o atrasa hasta
+16 min (el 22.9.2028 cruza a las 11:52:32 UTC). El modelo simplificado de
+`astro.ts` sigue siendo lo que comparan los golden.
+
+La esfera del botón **UTC** lleva el 00 arriba (antimeridiano), el 12 en
+Greenwich y la aguja en la hora UTC. Sin fecha en la URL, la app abre en el
+momento actual.
 
 ## Carta natal
 

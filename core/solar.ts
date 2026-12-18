@@ -1,0 +1,107 @@
+/**
+ * solar.ts — cielo real: Sol, Luna y rotación terrestre para un instante UTC.
+ *
+ * El modelo heredado (`astro.ts`) usa un Sol medio, que pasa por Greenwich a las
+ * 12:00 casi todo el año. El Sol real adelanta o atrasa hasta 16 min (ecuación
+ * del tiempo): el 22.9.2028 cruza el meridiano 0° hacia las 11:52:35 UTC.
+ *
+ * Son las series de Meeus (cap. 25 y 47, recortadas) con ΔT, sin descargar nada.
+ * `tests/solar.test.ts` las compara con las efemérides JPL en los años de `YEARS`.
+ */
+
+import deltaT from "../data/delta_t.json";
+import { AXIAL_TILT, rotX, type Sky } from "./astro";
+import { deltaTFromTable } from "./ephemeris";
+import { gast, nutation, simToJd } from "./natal";
+import { type Vec3 } from "./vec3";
+
+/** Años comprobados contra JPL: cerca de un 70 % antes de hoy y un 30 % después. */
+export const YEARS = { first: 1850, last: 2100 } as const;
+
+const J2000 = 2451545.0;
+const J1900 = 2415020.0;
+const MOON_INCLINATION = 5.145;
+
+const rad = (deg: number) => (deg * Math.PI) / 180;
+const deg = (r: number) => (r * 180) / Math.PI;
+const wrap = (x: number) => ((x % 360) + 360) % 360;
+const sin = (d: number) => Math.sin(rad(d));
+const cos = (d: number) => Math.cos(rad(d));
+
+const deltaTDays = (jdUT: number) => deltaTFromTable(deltaT, jdUT);
+const toTT = (dateTime: number) => simToJd(dateTime) + deltaTDays(simToJd(dateTime));
+
+/** Longitud eclíptica aparente del Sol, grados. */
+export function sunLongitude(jdTT: number): number {
+  const t = (jdTT - J2000) / 36525;
+  const mean = 280.46646 + 36000.76983 * t + 0.0003032 * t * t;
+  const m = 357.52911 + 35999.05029 * t - 0.0001537 * t * t;
+  const center =
+    (1.914602 - 0.004817 * t - 0.000014 * t * t) * sin(m) +
+    (0.019993 - 0.000101 * t) * sin(2 * m) +
+    0.000289 * sin(3 * m);
+  // Perturbaciones de Venus, Júpiter y la Luna (argumentos desde 1900).
+  const u = (jdTT - J1900) / 36525;
+  const planets =
+    0.00134 * cos(153.23 + 22518.7541 * u) +
+    0.00154 * cos(216.57 + 45037.5082 * u) +
+    0.002 * cos(312.69 + 32964.3577 * u) +
+    0.00179 * sin(350.74 + 445267.1142 * u - 0.00144 * u * u) +
+    0.00178 * sin(231.19 + 20.2 * u);
+  return wrap(mean + center + planets - 0.005694 + nutation(jdTT)[0]);
+}
+
+/* [D, M, M', F, coeficiente en millonésimas de grado] — Meeus, tablas 47.A y B. */
+type Term = readonly [number, number, number, number, number];
+const MOON_LON: readonly Term[] = [
+  [0, 0, 1, 0, 6288774], [2, 0, -1, 0, 1274027], [2, 0, 0, 0, 658314], [0, 0, 2, 0, 213618],
+  [0, 1, 0, 0, -185116], [0, 0, 0, 2, -114332], [2, 0, -2, 0, 58793], [2, -1, -1, 0, 57066],
+  [2, 0, 1, 0, 53322], [2, -1, 0, 0, 45758], [0, 1, -1, 0, -40923], [1, 0, 0, 0, -34720],
+  [0, 1, 1, 0, -30383], [2, 0, 0, -2, 15327], [0, 0, 1, 2, -12528], [0, 0, 1, -2, 10980],
+  [4, 0, -1, 0, 10675], [0, 0, 3, 0, 10034], [4, 0, -2, 0, 8548], [2, 1, -1, 0, -7888],
+  [2, 1, 0, 0, -6766], [1, 0, -1, 0, -5163], [1, 1, 0, 0, 4987], [2, -1, 1, 0, 4036],
+  [2, 0, 2, 0, 3994], [4, 0, 0, 0, 3861], [2, 0, -3, 0, 3665],
+];
+const MOON_LAT: readonly Term[] = [
+  [0, 0, 0, 1, 5128122], [0, 0, 1, 1, 280602], [0, 0, 1, -1, 277693], [2, 0, 0, -1, 173237],
+  [2, 0, -1, 1, 55413], [2, 0, -1, -1, 46271], [2, 0, 0, 1, 32573], [0, 0, 2, 1, 17198],
+  [2, 0, 1, -1, 9266], [0, 0, 2, -1, 8822], [2, -1, 0, -1, 8216], [2, 0, -2, -1, 4324],
+  [2, 0, 1, 1, 4200],
+];
+
+/** Posición eclíptica aparente de la Luna, grados. */
+export function moonPosition(jdTT: number): { lon: number; lat: number } {
+  const t = (jdTT - J2000) / 36525;
+  const mean = 218.3164477 + 481267.88123421 * t - 0.0015786 * t * t;
+  const d = 297.8501921 + 445267.1114034 * t - 0.0018819 * t * t;
+  const m = 357.5291092 + 35999.0502909 * t - 0.0001536 * t * t;
+  const mp = 134.9633964 + 477198.8675055 * t + 0.0087414 * t * t;
+  const f = 93.272095 + 483202.0175233 * t - 0.0036539 * t * t;
+  const e = 1 - 0.002516 * t;
+  const sum = (terms: readonly Term[]) =>
+    terms.reduce((acc, [a, b, c, g, k]) => acc + k * (b === 0 ? 1 : e) * sin(a * d + b * m + c * mp + g * f), 0) / 1e6;
+  return { lon: wrap(mean + sum(MOON_LON) + nutation(jdTT)[0]), lat: sum(MOON_LAT) };
+}
+
+/** Longitud media del nodo ascendente lunar, grados. */
+function moonNode(jdTT: number): number {
+  return wrap(125.0445479 - 1934.1362891 * ((jdTT - J2000) / 36525));
+}
+
+const ecliptic = (lon: number, lat: number): Vec3 =>
+  rotX([cos(lat) * cos(lon), cos(lat) * sin(lon), sin(lat)], AXIAL_TILT);
+
+export const REAL_SKY: Sky = {
+  earthRot: (dateTime) => gast(simToJd(dateTime), deltaTDays),
+  sunAngle: (dateTime) => sunLongitude(toTT(dateTime)),
+  moonAngle: (dateTime) => moonPosition(toTT(dateTime)).lon,
+  moonPrecess: (dateTime) => moonNode(toTT(dateTime)),
+  // Sobre la órbita inclinada, corregida para que pase justo por la Luna de ese instante.
+  moonCelest: (angle, dateTime) => {
+    const jdTT = toTT(dateTime);
+    const node = moonNode(jdTT);
+    const moon = moonPosition(jdTT);
+    const onOrbit = (lon: number) => deg(Math.atan(Math.tan(rad(MOON_INCLINATION)) * sin(lon - node)));
+    return ecliptic(angle, onOrbit(angle) + moon.lat - onOrbit(moon.lon));
+  },
+};

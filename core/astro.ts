@@ -61,20 +61,46 @@ export function toRange(x: number, max: number): number {
   return x < 0 ? max - v : v;
 }
 
+/**
+ * Lo que mueve el cielo. Por defecto, el modelo heredado (lo que comparan los
+ * golden); la app pone el real con `useSky(REAL_SKY)` de `solar.ts`.
+ */
+export interface Sky {
+  earthRot(dateTime: number): number;
+  sunAngle(dateTime: number): number;
+  moonAngle(dateTime: number): number;
+  moonPrecess(dateTime: number): number;
+  moonCelest(angle: number, dateTime: number): Vec3;
+}
+
+export const MODEL_SKY: Sky = {
+  earthRot: (dateTime) => toRange((360 * (dateTime - SUN_ANGLE_OFFSET) * 24) / SIDERIC_DAY, 360),
+  sunAngle: (dateTime) => (360 * (dateTime - SUN_ANGLE_OFFSET)) / SUN_PERIOD,
+  moonAngle: (dateTime) => (360 * (dateTime - MOON_ANGLE_OFFSET)) / MOON_PERIOD,
+  moonPrecess: (dateTime) => (360 * (dateTime - MOON_PRECESS_OFFSET)) / MOON_PRECESS_PERIOD,
+  moonCelest: (angle, dateTime) => moonToCelest([Math.cos(rad(angle)), Math.sin(rad(angle)), 0], dateTime),
+};
+
+let sky: Sky = MODEL_SKY;
+
+export function useSky(next: Sky): void {
+  sky = next;
+}
+
 export function earthRotAngle(dateTime: number): number {
-  return toRange((360 * (dateTime - SUN_ANGLE_OFFSET) * 24) / SIDERIC_DAY, 360);
+  return sky.earthRot(dateTime);
 }
 
 export function sunAngle(dateTime: number): number {
-  return (360 * (dateTime - SUN_ANGLE_OFFSET)) / SUN_PERIOD;
+  return sky.sunAngle(dateTime);
 }
 
 export function moonAngle(dateTime: number): number {
-  return (360 * (dateTime - MOON_ANGLE_OFFSET)) / MOON_PERIOD;
+  return sky.moonAngle(dateTime);
 }
 
 export function moonPrecessAngle(dateTime: number): number {
-  return (360 * (dateTime - MOON_PRECESS_OFFSET)) / MOON_PRECESS_PERIOD;
+  return sky.moonPrecess(dateTime);
 }
 
 /** Lleva un vector de la órbita lunar a coordenadas celestes. */
@@ -89,7 +115,7 @@ export function sunCelest(angle: number): Vec3 {
 
 /** Dirección celeste de la luna para un ángulo sobre su órbita. */
 export function moonCelest(angle: number, dateTime: number): Vec3 {
-  return moonToCelest([Math.cos(rad(angle)), Math.sin(rad(angle)), 0], dateTime);
+  return sky.moonCelest(angle, dateTime);
 }
 
 /** {lat, lng} en grados a vector de la longitud dada (inversa de coordToLatLng). */

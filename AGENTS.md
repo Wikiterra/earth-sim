@@ -59,6 +59,9 @@ tools/    utilidades de sincronización y generación.
   `earth-sim-jsgraph/packages/jsgraph-vendor/src/core/physics.ts` son la
   referencia numérica. No se cambian constantes ni se "mejora" una fórmula sin
   regenerar el golden y explicar por qué.
+- **Dos cielos** (18 dic): `MODEL_SKY` (heredado, lo comparan los golden) y
+  `REAL_SKY` (`core/solar.ts`, lo que enseña la app). Un cambio en el real se
+  valida con `tests/solar.test.ts` contra las efemérides JPL.
 - **No se inventan cifras.** Peso, memoria, FPS y primera vista salen de
   `bench/`. El presupuesto está en `docs/baseline.md`; si no hay medida, no
   hay afirmación.

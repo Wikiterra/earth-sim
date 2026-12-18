@@ -1,7 +1,7 @@
 {
-  "origin": "../earth-sim-godot",
-  "origin_commit": "3c330bc8fb81f8400fb0a1001a427a76d551ca47",
-  "expected_commit": "3c330bc8fb81f8400fb0a1001a427a76d551ca47",
+  "origin": "../earth-sim-archive/earth-sim-godot",
+  "origin_commit": "4bc0677be6aad8891497ef86f0b241b50e077ebd",
+  "expected_commit": "4bc0677be6aad8891497ef86f0b241b50e077ebd",
   "generated_by": "tools/sync-from-godot.mjs",
   "files": {
     "data/ciphers.json": "e7945376e6400b4f2e0bffc95acadab9f3eaff12dc42472b238b24acd8558e29",

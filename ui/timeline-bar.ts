@@ -108,7 +108,7 @@ export function createTimeline(state: SimState, i18n: I18n, onPlaybackChange: ()
   i18n.paint(() => (utcButton.title = t("utc_tip")));
   utcButton.addEventListener("click", () => {
     state.ShowUtc = !state.ShowUtc;
-    if (state.ShowUtc) state.faceGreenwich();
+    if (state.ShowUtc) state.faceDial();
     else state.update();
   });
   views.box.append(utcButton);

@@ -10,10 +10,23 @@
     <meta name="color-scheme" content="light dark" />
     <title>Earth Sim</title>
     <meta name="description" content="Simulador de la Tierra: disco, rectángulo y esfera, con sol, luna, capas y calendario UTC." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://wikiterra.github.io/earth-sim/" />
+    <meta property="og:title" content="Earth Sim" />
+    <meta property="og:description" content="Simulador de la Tierra: disco, rectángulo y esfera, con sol, luna, capas y calendario UTC." />
+    <meta property="og:image" content="https://wikiterra.github.io/earth-sim/og.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <style>
+      #boot { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; }
+      #boot::after { content: ""; width: 36px; height: 36px; border-radius: 50%; border: 3px solid #8884; border-top-color: #ff9a4d; animation: boot 0.8s linear infinite; }
+      @keyframes boot { to { transform: rotate(1turn); } }
+      @media (prefers-reduced-motion: reduce) { #boot::after { animation-duration: 3s; } }
+    </style>
   </head>
   <body>
     <div id="canvas-host"></div>
     <div id="hud"></div>
+    <div id="boot" role="status" aria-label="Cargando"></div>
     <script type="module" src="/ui/main.ts"></script>
   </body>
 </html>

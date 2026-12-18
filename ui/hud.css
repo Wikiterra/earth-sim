@@ -1769,3 +1769,34 @@ button.primary:hover {
   color: #000;
   font-weight: 700;
 }
+
+/* En móvil estrecho las demos van en su propia fila, para que se vean enteras. */
+@media (max-width: 560px) {
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    row-gap: 2px;
+  }
+
+  .topbar-center {
+    display: contents;
+  }
+
+  .brand {
+    order: 1;
+    align-self: center;
+  }
+
+  .topbar-side.right {
+    order: 2;
+  }
+
+  .demos {
+    order: 3;
+    flex: 1 0 100%;
+    justify-content: space-between;
+    padding-right: 0;
+    mask-image: none;
+  }
+}
