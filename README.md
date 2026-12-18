@@ -82,6 +82,9 @@ Al acercarse al mapa (y a pie) se baja elevación detallada de
 [atribución](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)); sin red se
 queda con los datos del repo.
 
+Se puede instalar como app (menú «Más» → «Instalar app»; en iPhone, «Añadir a
+pantalla de inicio») y abre sin conexión con lo ya visitado.
+
 El estado (fecha, lugar, forma, capas) queda escrito en la URL: copiarla comparte la vista.
 
 ## Controles

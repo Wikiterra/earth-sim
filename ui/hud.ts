@@ -7,6 +7,7 @@
  * los prismáticos, la brújula y el zoom. La carta va en la tarjeta de datos.
  */
 
+import { createInstallEntry } from "./install";
 import { toParts, fromParts } from "../core/dates";
 import { SHAPES, type Shape } from "../core/world-geometry";
 import { horizonData } from "../core/physics";
@@ -194,7 +195,22 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
   chartReadout.className = "chart-chip";
   bindLabel(chartReadout, null, "chart_tip");
   chartReadout.addEventListener("click", () => options.onOpenChart?.());
-  readout.append(sunReadout, moonReadout, placeReadout, horizonReadout, chartReadout);
+  // En pantallas pequeñas la tarjeta se queda en una línea hasta que se pide.
+  const readoutToggle = button("", "");
+  readoutToggle.className = "readout-toggle";
+  const openReadout = (open: boolean) => {
+    readout.classList.toggle("open", open);
+    readoutToggle.textContent = open ? "▴" : "▾";
+    readoutToggle.setAttribute("aria-expanded", String(open));
+  };
+  openReadout(false);
+  readoutToggle.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    openReadout(!readout.classList.contains("open"));
+  });
+  readout.addEventListener("click", () => openReadout(true));
+  i18n.paint(() => readoutToggle.setAttribute("aria-label", i18n.t("web.details")));
+  readout.append(readoutToggle, sunReadout, moonReadout, placeReadout, horizonReadout, chartReadout);
 
   // --- pie: línea de tiempo y grupos ---
   const footer = document.createElement("footer");
@@ -314,6 +330,7 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
     onOpenTutorial: () => options.onOpenTutorial?.(),
     close: moreMenu.close,
   });
+  createInstallEntry(moreMenu.panel, i18n);
 
   dock.append(layersMenu.box, shapeMenu.box, paramsMenu.box, moreMenu.box);
 
@@ -455,6 +472,7 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
       ? `${Math.round(state.FocalMm)} mm`
       : `${(state.WalkMode ? WALK_FOV / state.WalkFov : state.Zoom).toFixed(1)}×`;
     const other = state.MapStyle === "real" ? "carto" : "real";
+    document.body.classList.toggle("walking", state.WalkMode);
     styleButton.hidden = state.WalkMode;
     styleButton.dataset.style = other;
     styleButton.style.backgroundImage = other === "real" ? 'url("terrain/realistic.jpg")' : "";

@@ -751,7 +751,7 @@ button.primary:hover {
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px), (max-height: 500px) {
   /* En una fila: las demos se desplazan entre la marca y el reloj. */
   .topbar {
     padding-inline: var(--space-2);
@@ -830,7 +830,7 @@ button.primary:hover {
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px), (max-height: 500px) {
   .sheet {
     left: var(--space-2);
     right: var(--space-2);
@@ -1154,7 +1154,7 @@ button.primary:hover {
   color: inherit;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px), (max-height: 500px) {
   .horizon-panel {
     top: auto;
     left: var(--space-2);
@@ -1257,7 +1257,7 @@ button.primary:hover {
   cursor: crosshair !important;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px), (max-height: 500px) {
   /* Abajo están la palanca y el panel: en estrecho va a media altura. */
   .minimap {
     top: 32%;
@@ -1272,7 +1272,7 @@ button.primary:hover {
 }
 
 /* En estrecho el panel Horizonte va sobre la barra: la palanca se queda por encima. */
-@media (max-width: 720px) {
+@media (max-width: 720px), (max-height: 500px) {
   body.horizon-mode .joystick {
     bottom: calc(100% + 76px);
   }
@@ -1344,7 +1344,7 @@ button.primary:hover {
   display: none;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px), (max-height: 500px) {
   .street-view .txt {
     display: none;
   }
@@ -1359,7 +1359,7 @@ button.primary:hover {
   white-space: pre;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px), (max-height: 500px) {
   .dock > .menu > button.geometry .txt {
     position: static;
     width: auto;
@@ -1425,7 +1425,7 @@ button.primary:hover {
   font-size: 0.75rem;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px), (max-height: 500px) {
   .footer > .map-style {
     left: var(--space-2);
     width: 56px;
@@ -1467,7 +1467,7 @@ button.primary:hover {
   display: flex;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px), (max-height: 500px) {
   .timeline {
     flex-wrap: wrap;
   }
@@ -1522,13 +1522,13 @@ button.primary:hover {
   padding: var(--space-3);
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px), (max-height: 500px) {
   .dock .menu-panel.params {
     width: calc(100vw - 2 * var(--space-2));
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px), (max-height: 500px) {
   /* Primera fila fija: reproducir, deslizador y «⋯». */
   .timeline .time-slider {
     flex: 1 1 0;
@@ -1540,7 +1540,7 @@ button.primary:hover {
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px), (max-height: 500px) {
   .timeline {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
@@ -1598,4 +1598,168 @@ button.primary:hover {
 
 .credit[hidden] {
   display: none;
+}
+
+.readout-toggle {
+  display: none;
+}
+
+.install {
+  width: 100%;
+}
+
+.install-hint {
+  margin: var(--space-1) 0 0;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+/* Márgenes de la muesca y la barra del sistema, ya instalada. */
+.topbar {
+  padding-top: calc(var(--space-2) + env(safe-area-inset-top));
+}
+
+.footer {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* --- pantallas pequeñas: vertical estrecho o apaisado bajo --- */
+@media (max-width: 720px), (max-height: 500px) {
+  .readout {
+    position: relative;
+    inset: auto;
+    padding-right: 48px;
+  }
+
+  .readout-toggle {
+    display: block;
+    position: absolute;
+    top: 2px;
+    right: 4px;
+    width: 40px;
+    min-height: 36px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  .readout:not(.open) {
+    padding-block: var(--space-2);
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .readout:not(.open) > :not(.readout-toggle, :nth-child(2)) {
+    display: none;
+  }
+
+  /* A pie manda el paisaje: quedan la palanca, la altura y la salida. */
+  body.walking .timeline,
+  body.walking .dock,
+  body.walking .description,
+  body.walking .demos,
+  body.walking .floating-zoom > :not(.street-view, .binoculars-toggle, .compass) {
+    display: none;
+  }
+
+  body.walking .footer {
+    min-height: calc(var(--space-3) + env(safe-area-inset-bottom));
+  }
+
+  body.walking .floating-zoom {
+    right: var(--space-2);
+    bottom: 100%;
+  }
+
+  body.walking .street-view .txt {
+    display: inline;
+  }
+
+  body.walking .joystick {
+    left: var(--space-3);
+    bottom: 100%;
+  }
+
+  body.walking .minimap {
+    top: calc(var(--topbar-height, 56px) + 64px);
+    bottom: auto;
+    left: var(--space-2);
+  }
+
+  body.walking .minimap canvas {
+    width: 88px;
+    height: 88px;
+  }
+
+  body.walking .altitude {
+    top: calc(var(--topbar-height, 56px) + 64px);
+    bottom: auto;
+    right: var(--space-2);
+    transform: none;
+  }
+
+  body.walking .altitude-track {
+    height: clamp(70px, calc(100vh - var(--topbar-height, 56px) - 220px), 200px);
+  }
+}
+
+/* Apaisado: la tarjeta a la derecha y el pie en una sola fila. */
+@media (max-height: 500px) and (min-width: 561px) {
+  .readout {
+    position: relative;
+    align-self: flex-end;
+    max-width: 320px;
+    margin: var(--space-1) var(--space-2) auto;
+  }
+
+  .footer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    column-gap: var(--space-2);
+  }
+
+  .footer .description {
+    grid-column: 1 / -1;
+  }
+
+  .footer .timeline {
+    grid-column: 1;
+  }
+
+  .footer .dock {
+    grid-column: 2;
+  }
+
+  .dock > button .txt,
+  .dock > .menu > button .txt {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .map-style {
+    display: none;
+  }
+
+  body.walking .readout {
+    margin-right: 92px;
+  }
+
+  body.walking .altitude {
+    top: calc(var(--topbar-height, 56px) + var(--space-1));
+  }
+
+  body.walking .altitude-track {
+    height: clamp(60px, calc(100vh - var(--topbar-height, 56px) - 170px), 200px);
+  }
+}
+
+/* En muy estrecho la regla rotula una marca de cada dos. */
+@media (max-width: 420px) {
+  .ruler > .time-tick:nth-child(even) > span {
+    display: none;
+  }
 }

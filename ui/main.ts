@@ -40,6 +40,7 @@ import { createParamsPanel } from "./params-panel";
 import { createTutorial } from "./tutorial";
 import { createHud, type Hud } from "./hud";
 import { createI18n, initialLanguage, textTable } from "./i18n";
+import { registerServiceWorker } from "./install";
 import { createJoystick } from "./joystick";
 import { createMinimap } from "./minimap";
 import { createAltitudeBar } from "./altitude";
@@ -93,6 +94,8 @@ try {
 } catch {
   /* sin almacenamiento: no hay nada que migrar */
 }
+
+if (import.meta.env.PROD) registerServiceWorker();
 
 const state = stateFromUrl();
 applyTokens(savedTheme());
