@@ -15,7 +15,7 @@
  * note, y piedras en tierra. Se apaga antes del horizonte y nunca lo tapa.
  */
 
-import { createHero, createLaser } from "./hero";
+import { createHero, createLaser, HERO_PIVOT, poseHero, type Pose } from "./hero";
 import {
   AmbientLight,
   BackSide,
@@ -31,6 +31,7 @@ import {
   InstancedMesh,
   Matrix4,
   Mesh,
+  MeshBasicMaterial,
   MeshLambertMaterial,
   MeshStandardMaterial,
   PCFSoftShadowMap,
@@ -229,6 +230,12 @@ export class Landscape {
   private readonly laser = createLaser(LASER_M);
   /** Lo enciende la escena. */
   laserOn = false;
+  /** Segundos desde el disparo, para la animación. */
+  private shot = 0;
+  private clock = 0;
+  /** Giro extra de la figura (grados): hacia donde salta. */
+  private turn = 0;
+  private readonly flash = new Mesh(new SphereGeometry(0.09, 12, 8), new MeshBasicMaterial({ color: 0xffd0c0, transparent: true, depthWrite: false }));
   private readonly gnomon = new Mesh(new BoxGeometry(0.07, 2, 0.07), new MeshStandardMaterial({ color: 0xd9d4c8, roughness: 0.9 }));
   private readonly shadow = new Mesh(new CircleGeometry(FLAT_RADIUS_M, 48), new ShadowMaterial({ opacity: 0.45 }));
   private readonly nearSun = new DirectionalLight(0xfff4e0, 1);
@@ -317,7 +324,9 @@ export class Landscape {
     this.shadow.rotation.x = -Math.PI / 2;
     this.shadow.receiveShadow = true;
     this.gnomon.castShadow = true;
-    this.avatar.add(this.laser);
+    this.avatar.getObjectByName("body")!.add(this.laser);
+    this.laser.add(this.flash);
+    this.flash.visible = false;
     this.foreground.add(this.nearSun, this.nearAmbient, this.avatar, this.gnomon, this.shadow);
   }
 
@@ -683,10 +692,10 @@ export class Landscape {
     this.avatar.position.set(0, this.feetHeight(), 0);
     // Al disparar se pone de medio perfil: de espaldas los rayos no se verían.
     const turned = this.laserOn ? 55 : 0;
-    this.avatar.rotation.y = (-(e.WalkHeading + turned) * Math.PI) / 180;
+    this.avatar.rotation.y = (-(e.WalkHeading + turned + this.turn) * Math.PI) / 180;
     this.laser.visible = this.laserOn;
     // La mirada sigue a la vista: WalkPitch positivo mira arriba.
-    this.laser.rotation.x = (e.WalkPitch * Math.PI) / 180;
+    this.laser.rotation.x = (e.WalkPitch * Math.PI) / 180 - this.avatar.getObjectByName("body")!.rotation.x;
     // El gnomon (2 m) está clavado en el mundo: al andar se queda atrás.
     this.gnomon.position.set(1.6 - this.walked.x, 1, -5 - this.walked.z);
     this.gnomon.visible = !e.HorizonMode;
@@ -698,6 +707,27 @@ export class Landscape {
     this.nearCamera.aspect = this.camera.aspect;
     this.nearCamera.updateProjectionMatrix();
     this.nearCamera.updateMatrixWorld();
+  }
+
+  /** Cada fotograma: postura, capa y disparo. */
+  animate(dt: number, pose: Pose & { turn: number }): void {
+    this.clock += dt;
+    poseHero(this.avatar, pose, dt, this.clock);
+    if (pose.turn !== this.turn) {
+      this.turn = pose.turn;
+      this.refresh();
+    }
+    const e = this.state;
+    this.laser.rotation.x = (e.WalkPitch * Math.PI) / 180 - this.avatar.getObjectByName("body")!.rotation.x;
+    this.shot = this.laserOn ? this.shot + dt : 0;
+    // El rayo sale disparado, con un fogonazo, y después late.
+    const reach = Math.min(1, this.shot / 0.18);
+    this.laser.scale.z = Math.max(reach, 0.001);
+    const beat = 1 + 0.25 * Math.sin(this.shot * 38);
+    for (const beam of this.laser.children) if (beam !== this.flash) beam.scale.set(beat, 1, beat);
+    this.flash.visible = this.laserOn && this.shot < 0.3;
+    this.flash.scale.setScalar(1 + this.shot * 8);
+    (this.flash.material as MeshBasicMaterial).opacity = Math.max(0, 1 - this.shot / 0.3);
   }
 
   renderScene(renderer: WebGLRenderer): void {
@@ -732,8 +762,10 @@ export class Landscape {
   /** Borra de las líneas la silueta del personaje, que va por delante de ellas. */
   private cutOutCharacter(ctx: CanvasRenderingContext2D, width: number, high: number): void {
     const focal = high / 2 / Math.tan((this.camera.fov * Math.PI) / 360);
+    const body = this.avatar.getObjectByName("body")!;
+    this.avatar.updateMatrixWorld(true);
     const project = (y: number) => {
-      const v = new Vector3(0, this.feetHeight() + y, 0).applyMatrix4(this.camera.matrixWorldInverse);
+      const v = body.localToWorld(new Vector3(0, y - HERO_PIVOT, 0)).applyMatrix4(this.camera.matrixWorldInverse);
       const background = -v.z;
       v.applyMatrix4(this.camera.projectionMatrix);
       return { x: ((v.x + 1) / 2) * width, y: ((1 - v.y) / 2) * high, scaleName: background > 0 ? focal / background : 0 };

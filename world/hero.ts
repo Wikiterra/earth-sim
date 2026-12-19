@@ -19,12 +19,30 @@ import {
 
 /** Altura de los ojos de la figura, para que la mirada salga de ellos. */
 export const HERO_EYES = { y: 1.99, z: -0.2, apart: 0.075 } as const;
+/** Centro del cuerpo: sobre él se tumba al volar. */
+export const HERO_PIVOT = 1.1;
 
 const paint = (color: number, roughness = 0.55, metalness = 0.1) =>
   new MeshStandardMaterial({ color, roughness, metalness, side: DoubleSide, emissive: color, emissiveIntensity: 0.3 });
 
 export function createHero(): Group {
   const figure = new Group();
+  // La figura gira y sube; `body` se inclina, con los brazos y la capa aparte.
+  const body = new Group();
+  body.name = "body";
+  body.position.y = HERO_PIVOT;
+  figure.add(body);
+  const joint = (name: string, x: number, y: number, z = 0) => {
+    const group = new Group();
+    group.name = name;
+    group.position.set(x, y - HERO_PIVOT, z);
+    body.add(group);
+    return group;
+  };
+  const place = (mesh: Mesh, x: number, y: number, z: number) => {
+    mesh.position.set(x, y - HERO_PIVOT, z);
+    body.add(mesh);
+  };
   const suit = paint(0xf2b705);
   const dark = paint(0x2450c8);
   const skin = paint(0xd9a066, 0.75, 0);
@@ -32,9 +50,8 @@ export function createHero(): Group {
 
   const add = (geometry: BufferGeometry, material: MeshStandardMaterial, x: number, y: number, z = 0) => {
     const mesh = new Mesh(geometry, material);
-    mesh.position.set(x, y, z);
     mesh.castShadow = true;
-    figure.add(mesh);
+    place(mesh, x, y, z);
     return mesh;
   };
 
@@ -42,8 +59,13 @@ export function createHero(): Group {
     add(new CapsuleGeometry(0.11, 0.62, 4, 10), suit, side * 0.14, 0.52); // pierna
     add(new CapsuleGeometry(0.125, 0.22, 4, 10), dark, side * 0.14, 0.2); // bota
     add(new SphereGeometry(0.14, 14, 10), suit, side * 0.3, 1.42); // hombro
-    add(new CapsuleGeometry(0.075, 0.55, 4, 8), suit, side * 0.39, 1.09).rotation.z = side * 0.13; // brazo
-    add(new SphereGeometry(0.085, 10, 8), dark, side * 0.44, 0.7); // guante
+    const arm = joint(`arm${side}`, side * 0.3, 1.42);
+    const upper = add(new CapsuleGeometry(0.075, 0.55, 4, 8), suit, 0, 0); // brazo
+    upper.position.set(side * 0.09, -0.33, 0);
+    upper.rotation.z = side * 0.13;
+    const glove = add(new SphereGeometry(0.085, 10, 8), dark, 0, 0); // guante
+    glove.position.set(side * 0.14, -0.72, 0);
+    arm.add(upper, glove);
     add(new SphereGeometry(0.022, 8, 6), paint(0xffffff), side * HERO_EYES.apart, HERO_EYES.y, HERO_EYES.z); // ojo
   }
 
@@ -64,7 +86,10 @@ export function createHero(): Group {
     position.setXYZ(i, x, -down * 1.05, 0.04 * Math.sin(x * 16) * down + 0.3 * down * down);
   }
   cloth.computeVertexNormals();
-  add(cloth, dark, 0, 1.52, 0.2);
+  const cape = joint("cape", 0, 1.52, 0.2);
+  const sheet = add(cloth, dark, 0, 0);
+  sheet.position.set(0, 0, 0);
+  cape.add(sheet);
 
   // Emblema propio: un sol, en el pecho y en la capa.
   for (const [z, turn] of [
@@ -76,9 +101,8 @@ export function createHero(): Group {
       [0.075, 0xc4161c, 24],
     ] as const) {
       const badge = new Mesh(new CircleGeometry(radius, sides), new MeshBasicMaterial({ color }));
-      badge.position.set(0, 1.33, z + (turn ? -1 : 1) * (radius < 0.1 ? 0.004 : 0));
       badge.rotation.y = turn;
-      figure.add(badge);
+      place(badge, 0, 1.33, z + (turn ? -1 : 1) * (radius < 0.1 ? 0.004 : 0));
     }
   }
   return figure;
@@ -87,7 +111,7 @@ export function createHero(): Group {
 /** Los dos rayos de la mirada, `length` metros al frente. Se giran desde los ojos. */
 export function createLaser(length: number): Group {
   const beams = new Group();
-  beams.position.set(0, HERO_EYES.y, HERO_EYES.z);
+  beams.position.set(0, HERO_EYES.y - HERO_PIVOT, HERO_EYES.z);
   for (const side of [-1, 1]) {
     for (const [radius, color, opacity] of [
       [0.012, 0xffffff, 1],
@@ -104,4 +128,25 @@ export function createLaser(length: number): Group {
   }
   beams.visible = false;
   return beams;
+}
+
+export interface Pose {
+  airborne: boolean;
+  /** Avanzando en el aire: tumbado, con un puño por delante. */
+  soaring: boolean;
+}
+
+/** Acerca la figura a su postura; `time` en segundos mueve la capa y el flotar. */
+export function poseHero(figure: Group, pose: Pose, dt: number, time: number): void {
+  const body = figure.getObjectByName("body")!;
+  const arm = figure.getObjectByName("arm1")!;
+  const cape = figure.getObjectByName("cape")!;
+  const blend = Math.min(1, dt * 7);
+  const prone = pose.airborne && pose.soaring ? 1 : 0;
+  body.rotation.x += (-1.15 * prone - body.rotation.x) * blend;
+  arm.rotation.x += (Math.PI * prone - arm.rotation.x) * blend;
+  const hover = pose.airborne && !pose.soaring ? Math.sin(time * 2.2) * 0.05 : 0;
+  body.position.y = HERO_PIVOT + hover;
+  const flutter = pose.airborne ? Math.sin(time * (prone ? 17 : 5)) * (prone ? 0.09 : 0.05) : 0;
+  cape.rotation.x += (-0.4 * prone + flutter - cape.rotation.x) * Math.min(1, dt * 14);
 }

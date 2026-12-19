@@ -47,6 +47,7 @@ import { DetailPatch } from "./detail-patch";
 import { UtcDial } from "./utc-dial";
 import { EclipseLine } from "./eclipse-line";
 import { Landscape } from "./landscape";
+import { AIRBORNE_M, fly, jumpAltitude, jumpPlan } from "../core/flight";
 import { ChartLayers } from "./chart-layers";
 import { DiagramLayers } from "./diagram-layers";
 import {
@@ -128,6 +129,9 @@ export class OrbitalScene {
   /** Zoom dibujado: persigue a `state.Zoom` para que la rueda no dé saltos. */
   private smoothZoom = 1.4;
   private readonly pressedKeys = new Set<string>();
+  private readonly keyListeners: Array<(keys: ReadonlySet<string>) => void> = [];
+  /** Volando hacia delante: el héroe se tumba. */
+  private soaring = false;
   /** Empuje de la palanca táctil: adelante y lateral, de −1 a 1. */
   private thrust = { forward: 0, strafe: 0 };
   private readonly unsubscribe: () => void;
@@ -137,7 +141,7 @@ export class OrbitalScene {
   /** Poderes del héroe: los cambia la barra de la interfaz. */
   readonly powers = { laser: false, telescope: false };
   /** Paseo en curso tras un clic en el suelo. */
-  private stroll: { from: { lat: number; lng: number }; bearing: number; distance: number; progress: number } | null = null;
+  private stroll: { from: { lat: number; lng: number }; bearing: number; distance: number; progress: number; seconds: number; base: number; peak: number } | null = null;
   /** Destino del vuelo en curso tras un doble clic. */
   private flight: Partial<Record<"ViewX" | "ViewZ" | "CameraDirection" | "CameraHeight", number>> | null = null;
 
@@ -607,19 +611,21 @@ export class OrbitalScene {
     const hit = this.landscape.pick(((clientX - r.left) / r.width) * 2 - 1, 1 - ((clientY - r.top) / r.height) * 2);
     if (!hit || hit.distance > MAX_JUMP_M) return;
     const from = { lat: this.state.ObserverLat, lng: this.state.ObserverLong };
-    this.stroll = { from, bearing: hit.bearing, distance: hit.distance, progress: hit.distance > MAX_STROLL_M ? 1 : 0 };
-    // Un salto largo se funde, como al pasar de una foto a otra.
-    if (hit.distance > MAX_STROLL_M) this.renderer.domElement.animate([{ opacity: 0.2 }, { opacity: 1 }], 350);
+    // Cerca se anda; lejos se salta volando en arco. Un salto en curso conserva su suelo.
+    const base = this.stroll?.peak ? this.stroll.base : this.state.WalkAltitude;
+    const plan = hit.distance > MAX_STROLL_M ? jumpPlan(hit.distance) : { seconds: STROLL_S, peak: 0 };
+    this.stroll = { from, bearing: hit.bearing, distance: hit.distance, progress: 0, base, ...plan };
   }
 
   private advanceStroll(dt: number): void {
     const s = this.stroll;
     if (!s) return;
-    s.progress = Math.min(1, s.progress + dt / STROLL_S);
+    s.progress = Math.min(1, s.progress + dt / s.seconds);
     const eased = s.progress * s.progress * (3 - 2 * s.progress);
     const p = offsetPoint(s.from.lat, s.from.lng, s.bearing, s.distance * eased);
     this.state.ObserverLat = p.lat;
     this.state.ObserverLong = p.lng;
+    if (s.peak) this.state.WalkAltitude = jumpAltitude(s.base, s.peak, s.progress);
     if (s.progress >= 1) this.stroll = null;
     this.state.update();
   }
@@ -667,6 +673,21 @@ export class OrbitalScene {
     this.camera.updateProjectionMatrix();
     this.landscape?.resize(width, high);
     this.placeCamera();
+  }
+
+  /** Tecla o botón en pantalla mantenidos. */
+  press(code: string, down: boolean): void {
+    if (down) this.pressedKeys.add(code);
+    else this.pressedKeys.delete(code);
+    this.tellKeys();
+  }
+
+  onKeys(listener: (keys: ReadonlySet<string>) => void): void {
+    this.keyListeners.push(listener);
+  }
+
+  private tellKeys(): void {
+    for (const listener of this.keyListeners) listener(this.pressedKeys);
   }
 
   push(forward: number, strafe: number): void {
@@ -725,7 +746,7 @@ export class OrbitalScene {
     let pressedAt = { x: 0, y: 0 };
     canvasHost.addEventListener("pointerdown", (ev) => {
       pressedAt = { x: ev.clientX, y: ev.clientY };
-      this.stroll = null;
+      if (!this.stroll?.peak) this.stroll = null;
     });
     canvasHost.addEventListener("pointerup", (ev) => {
       // Un toque sin arrastrar, a pie, es «ve allí».
@@ -811,12 +832,21 @@ export class OrbitalScene {
         this.state.WalkFov = WALK_FOV;
         this.state.update();
       }
+      // A pie, Espacio sube: ni desplaza la página ni pulsa el botón enfocado.
+      if (ev.code === "Space" && this.state.WalkMode) ev.preventDefault();
       if (ev.code === "KeyE" || ev.code === "KeyQ") ev.preventDefault();
+      this.tellKeys();
     };
-    const onKeyUp = (ev: KeyboardEvent) => this.pressedKeys.delete(ev.key === "+" ? "Plus" : ev.key === "-" ? "Minus" : ev.code);
+    const onKeyUp = (ev: KeyboardEvent) => {
+      if (ev.code === "Space" && this.state.WalkMode) ev.preventDefault();
+      this.press(ev.key === "+" ? "Plus" : ev.key === "-" ? "Minus" : ev.code, false);
+    };
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
-    window.addEventListener("blur", () => this.pressedKeys.clear());
+    window.addEventListener("blur", () => {
+      this.pressedKeys.clear();
+      this.tellKeys();
+    });
   }
 
   private animate = (): void => {
@@ -832,9 +862,19 @@ export class OrbitalScene {
     // `moveWalker` avisa a los suscriptores, que pueden salir del modo.
     if (this.landscape) this.moveWalker(dt);
     if (this.landscape) this.advanceStroll(dt);
-    else this.stroll = null;
+    else {
+      // Salir a mitad de salto no deja al héroe en el aire.
+      if (this.stroll?.peak) this.state.WalkAltitude = this.stroll.base;
+      this.stroll = null;
+    }
     this.steerCamera(dt);
     if (this.landscape) {
+      const jumping = this.stroll?.peak ? this.stroll : null;
+      this.landscape.animate(dt, {
+        airborne: this.state.WalkAltitude > AIRBORNE_M,
+        soaring: jumping !== null || this.soaring,
+        turn: jumping ? jumping.bearing - this.state.WalkHeading : 0,
+      });
       this.landscape.renderScene(this.renderer);
       const width = this.renderer.domElement.clientWidth || 1;
       const high = this.renderer.domElement.clientHeight || 1;
@@ -858,13 +898,17 @@ export class OrbitalScene {
     }
   };
 
-  /** Teclado del caminante: WASD/flechas andan, Q/E suben y bajan, Mayús corre. */
+  /** Teclado del caminante: WASD/flechas andan; F vuela hacia donde se
+   * mira; Espacio o E suben y C o Q bajan; Mayús es el turbo, y avanzando, vuela.
+    */
   private moveWalker(dt: number): void {
-    if (dt <= 0) return;
+    this.soaring = false;
+    // Durante un salto manda el salto.
+    if (dt <= 0 || this.stroll?.peak) return;
     const t = this.pressedKeys;
     const axis = (plus: string[], minus: string[]) => (plus.some((k) => t.has(k)) ? 1 : 0) - (minus.some((k) => t.has(k)) ? 1 : 0);
     const turbo = t.has("ShiftLeft") || t.has("ShiftRight");
-    const climb = axis(["KeyE", "PageUp", "Plus"], ["KeyQ", "PageDown", "Minus"]);
+    const climb = axis(["Space", "KeyE", "PageUp", "Plus"], ["KeyC", "KeyQ", "PageDown", "Minus"]);
     // Las flechas laterales giran, como en los mapas de calle; A y D van de lado.
     const turn = axis(["ArrowRight"], ["ArrowLeft"]) * (turbo ? 150 : 80);
     const goal = {
@@ -884,7 +928,18 @@ export class OrbitalScene {
       const rate = climbSpeed(height) * (turbo ? 3 : 1);
       this.state.WalkAltitude = Math.min(Math.max(height + climb * rate * dt, MIN_ALTITUDE_M), MAX_ALTITUDE_M);
     }
-    if (forward === 0 && strafe === 0 && turn === 0) {
+    // Volar: con F, o avanzando con el turbo puesto.
+    const flying = t.has("KeyF") || (turbo && goal.forward > 0);
+    let speed = walkSpeed(this.state.WalkAltitude, turbo);
+    let ahead = forward;
+    if (flying) {
+      const next = fly(this.state.WalkAltitude, this.state.WalkPitch, turbo, dt);
+      this.state.WalkAltitude = next.altitude;
+      speed = next.ground;
+      ahead = 1;
+    }
+    this.soaring = flying || (this.state.WalkAltitude > AIRBORNE_M && forward > 0);
+    if (ahead === 0 && strafe === 0 && turn === 0) {
       if (climb !== 0) this.state.update();
       return;
     }
@@ -895,7 +950,7 @@ export class OrbitalScene {
       heading: this.state.WalkHeading,
       pitch: this.state.WalkPitch,
     };
-    const next = step(current, forward, strafe, turn, 0, dt, walkSpeed(this.state.WalkAltitude, turbo));
+    const next = step(current, ahead, strafe, turn, 0, dt, speed);
     this.state.ObserverLat = next.lat;
     this.state.ObserverLong = next.lng;
     this.state.WalkHeading = next.heading;

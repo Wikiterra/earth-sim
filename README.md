@@ -71,7 +71,9 @@ En el móvil la pantalla queda en la fecha, el menú ☰, el muñeco y el tiempo
 todo lo demás está en el menú.
 
 A pie te acompaña el **Capitán Cénit**, héroe propio de traje amarillo, con
-mirada láser y telescopio. Abajo, la barra de cámara da en vivo altura,
+mirada láser, prismáticos y telescopio, y vuela:
+`F` hacia donde miras, `Espacio` sube, `C` baja y `Mayús` es el turbo (en móvil,
+botones). Los mandos están en [`docs/VISTAS.md`](docs/VISTAS.md). Abajo, la barra de cámara da en vivo altura,
 posición, cota del terreno y escala;
 en órbita la altura es la «vista desde», equivalente a una cámara de 30°. La esfera usa latitud y longitud, y los planos usan km (x, z):
 

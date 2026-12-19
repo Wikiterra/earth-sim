@@ -43,6 +43,20 @@
 Marca y demos arriba, ficha a la derecha, poderes a media altura, minimapa,
 zoom, barra de tiempo, dock y barra de cámara abajo.
 
+## Mandos a pie
+
+| Acción | Teclado | Táctil |
+|---|---|---|
+| Andar y girar | WASD o flechas | palanca y arrastrar |
+| Volar hacia donde miras | `F` | ✈ mantenido |
+| Subir / bajar | `Espacio` / `C` (también `E`/`Q`, RePág/AvPág) | ▲ / ▼ mantenidos |
+| Turbo | `Mayús` (avanzando, vuela) | ⚡ se deja puesto |
+| Láser, prismáticos, telescopio, sus ojos | `L` `B` `T` `V` | «★ Poderes» |
+| Ir a un punto | clic en el suelo | toque en el suelo |
+
+Con teclado, cada botón enseña su tecla y se enciende al pulsarla. A más de 60 m
+se va volando en arco. A pie, `Espacio` sube y no reproduce el tiempo.
+
 ## Aplicado
 
 - Móvil: botones de 44 px con el dedo y la interfaz mínima de arriba; el panel

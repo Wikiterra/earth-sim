@@ -47,6 +47,7 @@ import { createJoystick } from "./joystick";
 import { createMinimap } from "./minimap";
 import { createCameraBar } from "./camera-bar";
 import { createHeroBar } from "./hero-bar";
+import { createFlightPad } from "./flight-pad";
 import { measureChrome } from "./panels";
 import { createPreferences } from "./preferences";
 import { createHorizonPanel } from "./horizon-panel";
@@ -169,6 +170,7 @@ createJoystick(hud.footer, state, i18n, (forward, strafe) =>
   scene.push(forward, strafe),
 );
 createHeroBar(hudRoot, state, i18n, scene.powers);
+createFlightPad(hudRoot, state, i18n, scene);
 hud.footer.append(createCameraBar(state, i18n, preferences, () => scene.cameraInfo(), (factor) => scene.zoomBy(factor)));
 createHorizonPanel(hudRoot, state, i18n, preferences);
 const compareSheet = createComparePanel(hudRoot, state, i18n, preferences);

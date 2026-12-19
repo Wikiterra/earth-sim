@@ -413,7 +413,7 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
 
   const onKey = (ev: KeyboardEvent) => {
     if (ev.target instanceof HTMLInputElement || ev.target instanceof HTMLSelectElement) return;
-    if (ev.code === "Space" && !(ev.target instanceof HTMLButtonElement)) {
+    if (ev.code === "Space" && !state.WalkMode && !(ev.target instanceof HTMLButtonElement)) {
       ev.preventDefault();
       timelineBar.toggle();
     } else if (state.WalkMode) {
