@@ -1,0 +1,15 @@
+/*
+ * Hojas de la interfaz, por componente. Todas siguen el mismo orden:
+ * base = móvil, y después las consultas en orden creciente (ver variables.css).
+ */
+@import "./variables.css";
+@import "./base.css";
+@import "./topbar.css";
+@import "./date-bar.css";
+@import "./readout.css";
+@import "./footer.css";
+@import "./timeline.css";
+@import "./dock.css";
+@import "./panels.css";
+@import "./horizon.css";
+@import "./walk.css";

@@ -1,0 +1,389 @@
+/* Pie: contenedor y lo que flota sobre él (zoom, palanca, minimapa, miniatura, cámara). */
+
+#hud > .footer {
+  /* Los huecos dejan pasar el arrastre a la escena. */
+  pointer-events: none;
+}
+
+.footer {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) calc(var(--space-3) + env(safe-area-inset-bottom));
+  background: linear-gradient(to top, color-mix(in srgb, var(--background) 94%, transparent), transparent);
+}
+
+.footer > * {
+  pointer-events: auto;
+}
+
+.description {
+  margin: 0;
+  max-width: 62ch;
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--brand);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  font-size: var(--font-base);
+}
+
+/* --- zoom y brújula, abajo a la derecha --- */
+.floating-zoom {
+  position: absolute;
+  right: var(--space-4);
+  bottom: calc(100% + var(--space-1));
+  z-index: var(--z-float);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.floating-zoom button {
+  width: 34px;
+  min-height: 34px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.zoom-value {
+  align-self: center;
+  min-width: 44px;
+  text-align: center;
+  font-size: var(--font-md);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.compass {
+  min-width: 32px;
+  min-height: 32px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--brand);
+}
+
+.compass span {
+  display: inline-block;
+}
+
+.floating-zoom .street-view {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto;
+  min-width: 34px;
+  padding: 0 var(--space-2);
+  color: var(--brand);
+  cursor: grab;
+  touch-action: none;
+}
+
+.street-view .txt {
+  display: none;
+  color: var(--text);
+}
+
+.floating-zoom .binoculars-toggle[aria-pressed="true"] {
+  background: var(--brand-soft);
+}
+
+.walker-ghost {
+  position: fixed;
+  top: -34px;
+  left: -16px;
+  z-index: var(--z-ghost);
+  color: var(--brand);
+  pointer-events: none;
+  filter: drop-shadow(0 0 2px #000);
+}
+
+.walker-ghost svg {
+  width: 32px;
+  height: 32px;
+}
+
+.walker-ghost[hidden] {
+  display: none;
+}
+
+/* --- miniatura para cambiar de vista del mapa --- */
+.footer > .map-style {
+  position: absolute;
+  left: var(--space-2);
+  bottom: calc(100% + var(--space-1));
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: var(--thumbnail-size);
+  height: var(--thumbnail-size);
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid var(--surface);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.footer > .map-style[hidden] {
+  display: none;
+}
+
+.map-style[data-style="real"] {
+  background-size: 720%;
+  background-position: 52% 26%;
+}
+
+.map-style[data-style="carto"] {
+  background: linear-gradient(135deg, #ece7d9 0 45%, #7092b2 45% 48%, #9ec4e8 48%);
+}
+
+.map-style span {
+  width: 100%;
+  padding: 1px 0;
+  background: var(--scrim);
+  color: var(--on-image);
+  font-size: var(--font-sm);
+}
+
+/* --- palanca para andar (solo táctil) --- */
+.joystick {
+  position: absolute;
+  left: var(--space-4);
+  bottom: calc(100% + var(--space-3));
+  display: none;
+  width: 112px;
+  height: 112px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.joystick span {
+  position: absolute;
+  top: 32px;
+  left: 32px;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--brand);
+}
+
+/* --- minimapa: en móvil a media altura, abajo están la palanca y el panel --- */
+.minimap {
+  position: fixed;
+  top: 32%;
+  left: var(--space-2);
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  cursor: crosshair;
+}
+
+.minimap canvas {
+  display: block;
+  width: var(--minimap-size);
+  height: var(--minimap-size);
+  border-radius: 11px;
+}
+
+.minimap[hidden] {
+  display: none;
+}
+
+/* --- barra de la cámara --- */
+.camera-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  gap: 2px var(--space-3);
+  padding: 2px var(--space-3);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  color: var(--text-muted);
+  font-size: var(--font-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.camera-scale {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.camera-ruler {
+  display: inline-block;
+  height: 8px;
+  border: solid var(--text);
+  border-width: 0 1px;
+  background: linear-gradient(var(--text), var(--text)) center / 100% 1px no-repeat;
+}
+
+.camera-bar .camera-step {
+  min-height: 22px;
+  min-width: 30px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.credit {
+  position: fixed;
+  right: 4px;
+  top: calc(var(--topbar-height, 56px) + 1px);
+  z-index: var(--z-credit);
+  color: var(--on-image);
+  font-size: var(--font-xs);
+  text-shadow: 0 0 3px #000;
+  opacity: 0.75;
+}
+
+.credit[hidden] {
+  display: none;
+}
+
+/* --- a pie en móvil manda el paisaje: palanca, cámara y salida --- */
+body.walking .description,
+body.walking .floating-zoom > :not(.street-view, .binoculars-toggle, .compass) {
+  display: none;
+}
+
+body.walking .footer {
+  min-height: calc(var(--space-3) + env(safe-area-inset-bottom));
+}
+
+body.walking .floating-zoom {
+  right: var(--space-2);
+  bottom: 100%;
+}
+
+body.walking .street-view .txt {
+  display: inline;
+}
+
+body.walking .joystick {
+  left: var(--space-3);
+  bottom: 100%;
+}
+
+body.walking .minimap {
+  top: calc(var(--topbar-height, 112px) + 108px);
+}
+
+body.walking .minimap canvas {
+  width: 88px;
+  height: 88px;
+}
+
+@media (pointer: coarse) {
+  .camera-bar .camera-step {
+    min-height: 32px;
+    min-width: var(--touch-size);
+  }
+
+  .floating-zoom button {
+    width: var(--touch-size);
+    min-height: var(--touch-size);
+  }
+
+  .joystick.is-active {
+    display: block;
+  }
+}
+
+@media (min-width: 561px) and (max-height: 500px) {
+  body.walking .minimap {
+    top: calc(var(--topbar-height, 72px) + var(--space-2));
+  }
+
+  .footer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    column-gap: var(--space-2);
+  }
+
+  .footer .description,
+  .footer .camera-bar {
+    grid-column: 1 / -1;
+  }
+
+  .footer .timeline {
+    grid-column: 1;
+  }
+
+  .footer .dock {
+    grid-column: 2;
+  }
+}
+
+@media (min-width: 721px) and (min-height: 501px) {
+  .footer {
+    padding-inline: var(--space-4);
+  }
+
+  .footer > .map-style {
+    left: var(--space-4);
+    width: 72px;
+    height: 72px;
+  }
+
+  .street-view .txt {
+    display: inline;
+  }
+
+  .minimap {
+    top: auto;
+    left: var(--space-4);
+    bottom: calc(var(--footer-height, 130px) + var(--space-2));
+  }
+
+  .minimap canvas {
+    width: 160px;
+    height: 160px;
+  }
+
+  body.walking .description:not([hidden]) {
+    display: block;
+  }
+
+  body.walking .floating-zoom > :not(.street-view, .binoculars-toggle, .compass, [hidden]) {
+    display: revert;
+  }
+
+  body.walking .footer {
+    min-height: 0;
+  }
+
+  body.walking .floating-zoom {
+    right: var(--space-4);
+    bottom: calc(100% + var(--space-1));
+  }
+
+  body.walking .joystick {
+    left: var(--space-4);
+    bottom: calc(100% + var(--space-3));
+  }
+
+  body.walking .minimap {
+    top: auto;
+  }
+
+  body.walking .minimap canvas {
+    width: 160px;
+    height: 160px;
+  }
+}

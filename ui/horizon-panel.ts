@@ -208,6 +208,8 @@ export function createHorizonPanel(
     const v = currentView();
     flatNote.hidden = !flat();
     refractionRow.hidden = flat();
+    // Las tres líneas solo se distinguen en el globo.
+    panel.querySelector<HTMLElement>(".hz-legend")!.hidden = flat();
 
     focalOutput.textContent = `${Math.round(state.FocalMm)} mm`;
     focal.value = String((Math.log(state.FocalMm / FOCAL_MIN_MM) / Math.log(ratio)) * 1000);

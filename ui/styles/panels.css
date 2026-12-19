@@ -1,0 +1,166 @@
+/* Paneles: carta, parámetros y tutorial, entre la barra y el pie. */
+
+.sheet {
+  position: fixed;
+  top: calc(var(--topbar-height, 56px) + var(--space-2));
+  left: var(--space-2);
+  right: var(--space-2);
+  z-index: var(--z-sheet);
+  max-height: calc(100vh - var(--topbar-height, 56px) - var(--footer-height, 130px) - 2 * var(--space-2));
+  max-height: calc(100dvh - var(--topbar-height, 56px) - var(--footer-height, 130px) - 2 * var(--space-2));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-3);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 45%);
+}
+
+.sheet[hidden] {
+  display: none;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.panel-header h2 {
+  margin: 0;
+  font-size: 1.125rem;
+  letter-spacing: -0.01em;
+}
+
+.panel-header .close {
+  flex: 0 0 auto;
+  width: 36px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.tabs {
+  margin-bottom: var(--space-2);
+}
+
+.chart-chip {
+  min-height: 28px;
+  margin-top: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-color: var(--brand);
+}
+
+.params-content {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.param-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2px var(--space-2);
+  font-size: var(--font-md);
+  color: var(--text-muted);
+}
+
+.param-row output {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.param-row input[type="range"] {
+  grid-column: 1 / -1;
+  width: 100%;
+  accent-color: var(--brand);
+}
+
+.param-row select {
+  background: var(--surface-high);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 2px 6px;
+  font: inherit;
+}
+
+.row-check {
+  grid-template-columns: 1fr auto;
+}
+
+.state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.params-panel textarea {
+  width: 100%;
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-high);
+  color: var(--text);
+  font: 0.75rem/1.4 ui-monospace, monospace;
+  resize: vertical;
+}
+
+.params-notice {
+  margin: 0;
+  min-height: 1.2em;
+  font-size: var(--font-sm);
+  color: var(--text-muted);
+}
+
+/* --- tutorial --- */
+.tutorial-subtitle,
+.tutorial-footer {
+  margin: 0;
+  font-size: var(--font-md);
+  color: var(--text-muted);
+}
+
+.tutorial-footer {
+  margin-top: var(--space-2);
+}
+
+.tutorial-content h3 {
+  margin: var(--space-3) 0 var(--space-1);
+  font-size: var(--font-sm);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.tutorial-content dl {
+  margin: 0;
+}
+
+.tutorial-content dt {
+  margin-top: var(--space-2);
+  font-weight: 600;
+  font-size: var(--font-base);
+  color: var(--text);
+}
+
+.tutorial-content dd {
+  margin: 2px 0 0;
+  font-size: var(--font-md);
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+@media (min-width: 721px) and (min-height: 501px) {
+  .sheet {
+    left: auto;
+    right: var(--space-4);
+    width: min(420px, calc(100vw - 2 * var(--space-4)));
+  }
+}

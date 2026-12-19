@@ -72,6 +72,13 @@ cámara de 30°. La esfera usa latitud y longitud, y los planos usan km (x, z):
 - Disco: origen en 0°, 0°; x al este y z al norte por Greenwich (el polo norte
   queda en 0, 10 008). Las distancias solo son exactas desde el polo.
 
+El horizonte depende de la geometría: en la esfera lo pone la curvatura (con
+refracción); en disco y rectángulo el suelo es plano, nada queda oculto y el
+horizonte es el borde del mundo en la dirección en que se mira.
+
+Las vistas, sus tamaños y las mejoras pendientes están en
+[`docs/VISTAS.md`](docs/VISTAS.md). El CSS vive en `ui/styles/`, móvil primero.
+
 ## Carta natal
 
 El botón **Carta** abre el panel, que comparte sitio con Parámetros y Tutorial. Al elegir un precargado o calcular un perfil, la

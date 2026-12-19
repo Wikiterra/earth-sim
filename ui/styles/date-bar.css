@@ -1,0 +1,92 @@
+/* Fecha y hora con reproducir. */
+
+.date-bar {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 1px 6px 1px 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-variant-numeric: tabular-nums;
+}
+
+.date-bar .play {
+  width: 34px;
+  min-height: 34px;
+  margin-right: var(--space-2);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--brand);
+  color: var(--brand-text);
+}
+
+.date-field {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.date-field input {
+  width: 2.6ch;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--font-base);
+  line-height: 1.3;
+  text-align: center;
+}
+
+.date-field.year input {
+  width: 4.8ch;
+}
+
+.date-field input:focus {
+  background: var(--brand-soft);
+}
+
+.date-bar .date-step {
+  width: 100%;
+  min-width: 22px;
+  min-height: 15px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.5rem;
+  line-height: 15px;
+}
+
+.date-bar .date-step:hover {
+  color: var(--brand);
+}
+
+.date-gap {
+  color: var(--text-muted);
+  white-space: pre;
+}
+
+.date-zone {
+  display: none;
+  margin-left: 4px;
+  color: var(--text-muted);
+  font-size: 0.6875rem;
+}
+
+@media (pointer: coarse) {
+  .date-bar .date-step {
+    min-width: 28px;
+    min-height: 22px;
+    line-height: 22px;
+  }
+}
+
+@media (min-width: 381px) {
+  .date-zone {
+    display: inline;
+  }
+}

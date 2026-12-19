@@ -1,0 +1,111 @@
+/* A pie: poderes del héroe, visor del telescopio, mirada láser y prismáticos. */
+
+.hero-bar {
+  position: absolute;
+  left: var(--space-2);
+  right: var(--space-2);
+  top: calc(var(--topbar-height, 112px) + 54px);
+  z-index: var(--z-float);
+  display: flex;
+  justify-content: center;
+  gap: var(--space-1);
+  pointer-events: none;
+}
+
+.hero-bar button {
+  min-height: var(--control-size);
+  pointer-events: auto;
+  font-size: var(--font-sm);
+}
+
+.hero-bar .caption {
+  display: none;
+}
+
+.hero-bar[hidden],
+.eyepiece[hidden],
+.eye-beams[hidden],
+.binoculars[hidden] {
+  display: none;
+}
+
+.hero-bar button[aria-pressed="true"] {
+  background: var(--brand);
+  color: var(--brand-text);
+}
+
+.eyepiece {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  /* Un solo visor redondo con cruz. */
+  background:
+    linear-gradient(#0009, #0009) center / 1px 12vmin no-repeat,
+    linear-gradient(#0009, #0009) center / 12vmin 1px no-repeat,
+    radial-gradient(circle at center, transparent 36vmin, var(--lens-rim) 36.3vmin, #000 37.2vmin);
+}
+
+.eye-beams {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.eye-beams i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 70vmax;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #fff, var(--beam) 30%, var(--beam));
+  box-shadow: 0 0 14px 4px color-mix(in srgb, var(--beam) 60%, transparent);
+  transform-origin: 0 50%;
+  rotate: 58deg;
+}
+
+.eye-beams i + i {
+  rotate: 122deg;
+}
+
+/* Marco de prismáticos: dentro de #canvas-host, por debajo de todo el HUD. */
+.binoculars {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+@media (min-width: 561px) and (max-height: 500px) {
+  .hero-bar {
+    left: auto;
+    top: calc(var(--topbar-height, 72px) + var(--space-2));
+    flex-direction: column;
+  }
+}
+
+@media (min-width: 721px) and (min-height: 501px) {
+  .hero-bar {
+    left: auto;
+    right: var(--space-4);
+    top: 50%;
+    flex-direction: column;
+    padding: var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    pointer-events: auto;
+  }
+
+  .hero-bar button {
+    font-size: var(--font-base);
+  }
+
+  .hero-bar .caption {
+    display: block;
+  }
+}

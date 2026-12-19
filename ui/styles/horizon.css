@@ -1,0 +1,200 @@
+/* Panel Horizonte. En móvil, sobre el pie; desde tablet, a la izquierda. */
+
+.horizon-panel {
+  position: fixed;
+  left: var(--space-2);
+  right: var(--space-2);
+  bottom: calc(var(--footer-height, 170px) + var(--space-1));
+  z-index: var(--z-horizon);
+  /* Acaba bajo el centro del lienzo: el horizonte sigue a la vista. */
+  max-height: max(160px, calc(50vh - 200px));
+  max-height: max(160px, calc(50dvh - 200px));
+  overflow-y: auto;
+  padding: var(--space-2) var(--space-3);
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  font-size: var(--font-md);
+}
+
+.horizon-panel[hidden],
+.hz-body[hidden],
+.hz-flat[hidden],
+.hz-legend[hidden],
+.hz-body .param-row[hidden] {
+  display: none;
+}
+
+.hz-head {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font-weight: 600;
+  padding: 0;
+}
+
+.hz-head::after {
+  content: " ▾";
+  color: var(--text-muted);
+}
+
+.hz-head[aria-expanded="false"]::after {
+  content: " ▸";
+}
+
+.hz-body {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+}
+
+.hz-flat {
+  margin: 0;
+  color: var(--brand);
+  font-size: var(--font-md);
+}
+
+.hz-target {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: end;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.hz-target label {
+  display: grid;
+  gap: 2px;
+  color: var(--text-muted);
+  font-size: var(--font-sm);
+}
+
+.hz-target input {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-high);
+  color: var(--text);
+  font: inherit;
+}
+
+.hz-result {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.hz-details summary {
+  cursor: pointer;
+  padding: var(--space-1) 0;
+  font-weight: 600;
+}
+
+.hz-data {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px var(--space-2);
+  margin: 0;
+}
+
+.hz-data dt {
+  color: var(--text-muted);
+}
+
+.hz-data dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.hz-formulas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hz-formulas li {
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Una fórmula ancha se desplaza dentro de su caja, no estira el panel. */
+.hz-formulas math {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 0;
+}
+
+.hz-credit {
+  margin: var(--space-2) 0 0;
+  color: var(--text-muted);
+  font-size: var(--font-sm);
+}
+
+.hz-credit a {
+  color: inherit;
+}
+
+.hz-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-muted);
+  font-size: var(--font-sm);
+}
+
+/* Los mismos colores que las líneas de world/horizon.ts. */
+.hz-legend li::before {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  margin-right: 4px;
+  vertical-align: middle;
+  border-top: 2px solid var(--line-geometric);
+}
+
+.hz-legend .eye::before {
+  border-top: 2px dashed var(--text);
+}
+
+.hz-legend .refracted::before {
+  border-top-color: var(--line-refracted);
+}
+
+/* A pie en estrecho: a la derecha de la palanca y por encima de «Salir». */
+body.walking .horizon-panel {
+  left: 140px;
+  bottom: calc(var(--footer-height, 96px) + 60px);
+}
+
+@media (min-width: 561px) and (max-height: 500px) {
+  body.walking .horizon-panel {
+    right: 210px;
+    bottom: calc(var(--footer-height, 56px) + var(--space-1));
+  }
+}
+
+@media (min-width: 721px) and (min-height: 501px) {
+  .horizon-panel,
+  body.walking .horizon-panel {
+    top: calc(var(--topbar-height, 56px) + var(--space-2));
+    left: var(--space-4);
+    right: auto;
+    bottom: auto;
+    width: 300px;
+    max-height: calc(100vh - var(--topbar-height, 56px) - var(--footer-height, 130px) - 2 * var(--space-2));
+    max-height: calc(100dvh - var(--topbar-height, 56px) - var(--footer-height, 130px) - 2 * var(--space-2));
+  }
+}

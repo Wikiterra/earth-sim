@@ -1,0 +1,57 @@
+/*
+ * Medidas y valores reutilizables. Los colores del tema (--surface, --text,
+ * --brand…) los publica ui/tokens.ts, donde una prueba comprueba su contraste.
+ *
+ * Puntos de corte (una consulta no admite var(), se repiten tal cual):
+ *   base                                          móvil en vertical
+ *   (min-width: 381px) / (min-width: 421px)       móvil ancho
+ *   (min-width: 561px) and (max-height: 500px)    móvil apaisado
+ *   (min-width: 721px) and (min-height: 501px)    tablet
+ *   (min-width: 901px)                            escritorio y tablet apaisada
+ */
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+
+  --radius: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  --font-xs: 0.625rem;
+  --font-sm: 0.75rem;
+  --font-md: 0.8125rem;
+  --font-base: 0.875rem;
+
+  --touch-size: 44px;
+  --control-size: 40px;
+  --minimap-size: 96px;
+  --thumbnail-size: 56px;
+
+  --z-credit: 3;
+  --z-float: 12;
+  --z-readout: 15;
+  --z-horizon: 16;
+  --z-dock: 20;
+  --z-popover: 22;
+  --z-sheet: 25;
+  --z-menu: 30;
+  --z-ghost: 40;
+
+  /* Colores fijos: son de la escena, no cambian con el tema. */
+  --line-geometric: rgb(140 204 255);
+  --line-refracted: rgb(255 217 77);
+  --beam: #ff2a2a;
+  --lens-rim: #c9a227;
+  --on-image: #fff;
+  --scrim: rgb(0 0 0 / 60%);
+}
+
+/* Con el dedo, todo control mide al menos lo que una yema. */
+@media (pointer: coarse) {
+  :root {
+    --control-size: var(--touch-size);
+  }
+}

@@ -84,13 +84,6 @@ export function applyTokens(palette: Palette = DARK): void {
     "--brand-soft": palette.brandSoft,
     "--sun": palette.sunDirection,
     "--moon": palette.moonValue,
-    "--radius": "10px",
-    "--space-1": "4px",
-    "--space-2": "8px",
-    "--space-3": "12px",
-    "--space-4": "16px",
-    "--space-5": "24px",
-    "--touch-size": "44px",
   };
   for (const [key, value] of Object.entries(vars)) root.style.setProperty(key, value);
   root.style.colorScheme = palette === LIGHT ? "light" : "dark";

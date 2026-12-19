@@ -1,4 +1,4 @@
-/* Contenido del panel de carta natal; la hoja en sí está en hud.css. */
+/* Contenido del panel de carta natal; la hoja en sí está en styles/panels.css. */
 
 /* Glifos de signos y cuerpos. Solo se descargan al abrir la carta (OFL, los
    mismos de Godot); el resto de la interfaz no los necesita. */

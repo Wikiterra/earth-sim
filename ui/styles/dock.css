@@ -1,0 +1,261 @@
+/*
+ * Dock: una sola barra flotante, y sus menús. Móvil: solo iconos y los menús
+ * salen como hoja a todo el ancho. Desde tablet: con texto y menús desplegables.
+ */
+
+.dock {
+  /* Por encima del zoom: sus menús tienen que taparlo. */
+  position: relative;
+  z-index: var(--z-dock);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  max-width: 100%;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 30%);
+}
+
+body.walking .dock {
+  display: none;
+}
+
+.dock [hidden] {
+  display: none !important;
+}
+
+.dock button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 36px;
+  min-height: var(--control-size);
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--font-base);
+}
+
+.dock button:hover {
+  background: var(--surface-high);
+  color: var(--text);
+}
+
+.dock button[aria-pressed="true"],
+.dock .menu > button[aria-expanded="true"] {
+  background: var(--brand-soft);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.dock .ic {
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.dock > button .txt,
+.dock > .menu > button:not(.geometry) .txt,
+.segmented .txt {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.geometry .prefix {
+  display: none;
+  white-space: pre;
+}
+
+.segmented {
+  display: flex;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+}
+
+.segmented button {
+  min-height: 34px;
+}
+
+.menu-panel .segmented,
+.tabs,
+.views {
+  gap: 2px;
+}
+
+.menu-panel .segmented button,
+.tabs button {
+  flex: 1 1 auto;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+}
+
+.tabs button[aria-pressed="true"],
+.chart-layers button[aria-pressed="true"],
+.dock .menu-panel .segmented button[aria-pressed="true"] {
+  background: var(--brand-soft);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.menu-panel {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 50%;
+  translate: -50%;
+  z-index: var(--z-menu);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: calc(100vw - 2 * var(--space-2));
+  max-height: 55vh;
+  max-height: 55dvh;
+  overflow-y: auto;
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: 0 16px 40px rgb(0 0 0 / 40%);
+}
+
+.menu-panel section {
+  display: flex;
+  flex-direction: column;
+}
+
+.menu-panel h3 {
+  padding: 2px var(--space-2);
+}
+
+.dock .menu-panel button {
+  justify-content: flex-start;
+  min-height: 36px;
+  border-radius: var(--radius);
+  color: var(--text);
+}
+
+.dock .menu-panel .segmented button {
+  justify-content: center;
+  border-radius: var(--radius-pill);
+}
+
+.settings {
+  max-height: min(70vh, calc(100vh - var(--topbar-height, 60px) - 90px));
+  max-height: min(70dvh, calc(100dvh - var(--topbar-height, 60px) - 90px));
+}
+
+.settings h3 {
+  margin-bottom: 4px;
+}
+
+.settings-actions {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+
+.dock .menu-panel.params {
+  max-height: min(70vh, calc(100vh - var(--topbar-height, 60px) - 90px));
+  max-height: min(70dvh, calc(100dvh - var(--topbar-height, 60px) - 90px));
+  padding: var(--space-3);
+}
+
+/* Interruptor: el estado se ve en la posición del mando, no solo en el color. */
+.dock .menu-panel .switch {
+  justify-content: space-between;
+  gap: var(--space-3);
+  background: transparent;
+  font-weight: 400;
+}
+
+.dock .menu-panel .switch:hover {
+  background: var(--surface-high);
+}
+
+.switch::after {
+  content: "";
+  flex: 0 0 auto;
+  width: 30px;
+  height: 18px;
+  border-radius: var(--radius-pill);
+  background:
+    radial-gradient(circle at 9px 9px, var(--surface) 6px, transparent 7px),
+    var(--border);
+}
+
+.switch[aria-pressed="true"]::after {
+  background:
+    radial-gradient(circle at 21px 9px, var(--brand-text) 6px, transparent 7px),
+    var(--brand);
+}
+
+.install {
+  width: 100%;
+}
+
+.install-hint {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-md);
+  color: var(--text-muted);
+}
+
+@media (min-width: 721px) and (min-height: 501px) {
+  .dock,
+  body.walking .dock {
+    display: flex;
+    gap: var(--space-1);
+  }
+
+  .dock button {
+    min-width: var(--control-size);
+    padding: 0 var(--space-3);
+  }
+
+  .dock > button .txt,
+  .dock > .menu > button:not(.geometry) .txt,
+  .segmented .txt {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  .geometry .prefix {
+    display: inline;
+  }
+
+  .menu {
+    position: relative;
+  }
+
+  .menu-panel {
+    left: 0;
+    translate: none;
+    width: auto;
+    min-width: 220px;
+  }
+
+  .menu:last-child .menu-panel {
+    left: auto;
+    right: 0;
+  }
+
+  .settings {
+    min-width: 260px;
+  }
+
+  .dock .menu-panel.params {
+    width: 320px;
+  }
+}

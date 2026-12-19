@@ -1,0 +1,174 @@
+/* Barra superior. En estrecho, dos filas: marca y fecha; debajo, las demos. */
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px var(--space-2);
+  padding: calc(var(--space-2) + env(safe-area-inset-top)) var(--space-2) var(--space-2);
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  border-bottom: 1px solid var(--border);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.topbar-side {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.topbar-side:first-child,
+.divider {
+  display: none;
+}
+
+.topbar-side.right {
+  order: 2;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+.topbar-center {
+  display: contents;
+}
+
+.brand {
+  display: none;
+  order: 1;
+  align-self: center;
+  font-size: 1rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--brand);
+  white-space: nowrap;
+}
+
+.demos {
+  order: 3;
+  display: flex;
+  flex: 1 0 100%;
+  justify-content: space-between;
+  gap: 2px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.demos::-webkit-scrollbar {
+  display: none;
+}
+
+.demos button {
+  border: 0;
+  background: transparent;
+  border-radius: var(--radius-pill);
+  min-height: 32px;
+  padding: 0 var(--space-2);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.demos button:hover {
+  background: var(--surface-high);
+  color: var(--text);
+}
+
+.demos button[aria-pressed="true"] {
+  background: var(--brand-soft);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.demos button.dimmed:not([aria-pressed="true"]) {
+  opacity: 0.55;
+}
+
+body.walking .demos {
+  display: none;
+}
+
+@media (min-width: 381px) {
+  .brand {
+    display: inline;
+  }
+}
+
+@media (min-width: 561px) and (max-height: 500px) {
+  .topbar {
+    flex-wrap: nowrap;
+  }
+
+  .brand {
+    order: 0;
+  }
+
+  .demos {
+    order: 1;
+    flex: 1 1 0;
+    justify-content: flex-start;
+  }
+}
+
+@media (min-width: 721px) and (min-height: 501px) {
+  .topbar {
+    padding-inline: var(--space-3);
+  }
+
+  body.walking .demos {
+    display: flex;
+  }
+
+  .demos {
+    justify-content: center;
+    gap: var(--space-3);
+  }
+}
+
+/* Una sola fila: las demos se desplazan entre la marca y la fecha. */
+@media (min-width: 901px) {
+  .topbar {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: var(--space-3);
+    padding-inline: var(--space-4);
+  }
+
+  .topbar-center {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .brand,
+  .demos,
+  .topbar-side.right {
+    order: 0;
+  }
+
+  .divider {
+    display: block;
+    width: 1px;
+    height: 20px;
+    background: var(--border);
+  }
+
+  .demos {
+    flex: 0 1 auto;
+    justify-content: flex-start;
+    /* Si no caben, el degradado avisa de que hay más a la derecha. */
+    mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent);
+    padding-right: 18px;
+  }
+
+  .demos button {
+    padding: 0 var(--space-3);
+  }
+}

@@ -36,7 +36,7 @@ import { ChartSession, type Preset } from "../sim/chart-session";
 import { fromQuery, toQuery } from "../sim/url-state";
 import { OrbitalScene } from "../world/scene";
 import "./chart.css";
-import "./hud.css";
+import "./styles/index.css";
 import { createChartPanel, type ChartPanel } from "./chart";
 import { createParamsPanel } from "./params-panel";
 import { createTutorial } from "./tutorial";
