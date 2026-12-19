@@ -1,0 +1,203 @@
+/*
+ * Interfaz mínima del móvil (ver ui/compact.ts). Va la última: es la única
+ * consulta que no sigue el orden creciente, porque junta vertical y apaisado.
+ */
+
+.date-summary,
+.menu-button,
+.compact-menu {
+  display: none;
+}
+
+@media (max-width: 720px), (max-height: 500px) {
+  #hud .brand,
+  #hud .divider,
+  .minimap,
+  body .floating-zoom > :not(.street-view),
+  body.walking .floating-zoom > :not(.street-view) {
+    display: none;
+  }
+
+  #hud .topbar-side.right {
+    flex: 1 1 auto;
+    justify-content: space-between;
+  }
+
+  .date-summary,
+  .menu-button {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--control-size);
+    border: 0;
+    background: transparent;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .menu-button {
+    font-size: 1.25rem;
+  }
+
+  /* Los campos de la fecha cuelgan bajo la barra, sin moverla. */
+  .topbar .date-bar {
+    display: none;
+  }
+
+  .topbar .date-bar.open {
+    display: flex;
+    position: absolute;
+    top: 100%;
+    left: var(--space-2);
+    z-index: var(--z-menu);
+  }
+
+  .date-bar .clock-toggle,
+  .date-bar .today {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--control-size);
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  .date-bar .clock-toggle[aria-pressed="true"] {
+    color: var(--brand);
+  }
+
+  .footer .timeline {
+    flex-wrap: nowrap;
+  }
+
+  .timeline .time-track {
+    flex: 1 1 0;
+    order: 1;
+  }
+
+  .timeline select {
+    order: 2;
+  }
+
+  .timeline button.play {
+    flex: 0 0 auto;
+    background: var(--brand);
+    color: var(--brand-text);
+  }
+
+  body .floating-zoom,
+  body.walking .floating-zoom {
+    right: var(--space-2);
+  }
+
+  #hud .hero-bar {
+    top: calc(var(--topbar-height, 56px) + var(--space-4) + var(--space-2));
+  }
+
+  /* --- el menú --- */
+  .sheet.compact-menu:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    max-height: calc(100vh - var(--topbar-height, 56px) - 2 * var(--space-2));
+    max-height: calc(100dvh - var(--topbar-height, 56px) - 2 * var(--space-2));
+  }
+
+  .compact-menu > * {
+    flex: 0 0 auto;
+  }
+
+  .compact-menu .panel-header {
+    margin: 0;
+  }
+
+  .compact-menu .demos {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    order: 0;
+  }
+
+  body.walking .compact-menu .demos {
+    display: none;
+  }
+
+  .compact-menu .dock,
+  body.walking .compact-menu .dock {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    align-self: stretch;
+    border-radius: var(--radius);
+    background: none;
+    box-shadow: none;
+  }
+
+  .compact-menu .dock > button,
+  .compact-menu .dock .menu > button {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .compact-menu .dock > button .txt,
+  .compact-menu .dock > .menu > button .txt {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  .compact-menu .geometry .prefix {
+    display: inline;
+  }
+
+  .compact-menu .menu-panel {
+    position: static;
+    width: auto;
+    max-height: none;
+    translate: none;
+    box-shadow: none;
+  }
+
+  .compact-menu > .map-style {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    width: var(--thumbnail-size);
+    height: var(--thumbnail-size);
+    padding: 0;
+    overflow: hidden;
+    border-radius: 12px;
+  }
+
+  .compact-menu > .map-style[hidden] {
+    display: none;
+  }
+
+  .compact-menu .readout {
+    position: static;
+    max-width: none;
+    width: auto;
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    overflow: visible;
+    white-space: normal;
+  }
+
+  .compact-menu .readout > :not(.readout-toggle, [hidden]) {
+    display: revert;
+  }
+
+  .compact-menu .readout .readout-toggle {
+    display: none;
+  }
+
+  .compact-menu .camera-bar .camera-extra {
+    display: inline;
+  }
+
+  .compact-menu .camera-bar .camera-scale {
+    display: inline-flex;
+  }
+}

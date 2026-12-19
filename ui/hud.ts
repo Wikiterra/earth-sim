@@ -598,7 +598,8 @@ function createMenu(trigger: HTMLButtonElement): { box: HTMLElement; panel: HTML
     if (!panel.hidden && ev.detail === 0) panel.querySelector("button")?.focus();
   });
   document.addEventListener("pointerdown", (ev) => {
-    if (!box.contains(ev.target as Node)) openSheet(false);
+    // En el menú del móvil los submenús van en línea: cerrarlos aquí movería lo que se va a pulsar.
+    if (!box.contains(ev.target as Node) && !box.closest(".compact-menu")) openSheet(false);
   });
   box.addEventListener("keydown", (ev) => {
     if (ev.key !== "Escape" || panel.hidden) return;

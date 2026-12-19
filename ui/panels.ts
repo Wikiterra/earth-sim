@@ -20,7 +20,7 @@ export function createSheet(panel: HTMLElement, onToggle: (isOpen: boolean) => v
   const setOpen = (isOpen: boolean) => {
     if (panel.hidden !== isOpen) return;
     if (isOpen) {
-      for (const other of sheets) if (other !== panel) other.dispatchEvent(new Event("cerrar-hoja"));
+      for (const other of sheets) if (other !== panel && !other.contains(panel)) other.dispatchEvent(new Event("cerrar-hoja"));
     }
     panel.hidden = !isOpen;
     onToggle(isOpen);

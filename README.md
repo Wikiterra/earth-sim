@@ -67,9 +67,12 @@ geometría, pone lado a lado horizonte, parte oculta y posición del Sol. A
 pie, cambiar de geometría conserva lugar, rumbo y altura; en disco y rectángulo
 el suelo es plano.
 
+En el móvil la pantalla queda en la fecha, el menú ☰, el muñeco y el tiempo;
+todo lo demás está en el menú.
+
 A pie te acompaña el **Capitán Cénit**, héroe propio de traje amarillo, con
 mirada láser y telescopio. Abajo, la barra de cámara da en vivo altura,
-posición, cota del terreno y escala (en móvil, la posición; el resto al tocarla);
+posición, cota del terreno y escala;
 en órbita la altura es la «vista desde», equivalente a una cámara de 30°. La esfera usa latitud y longitud, y los planos usan km (x, z):
 
 - Rectángulo: origen en 0°, 0°; x al este, z al norte.

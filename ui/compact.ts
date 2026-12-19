@@ -1,0 +1,94 @@
+/**
+ * compact.ts — la interfaz mínima del móvil (vertical y apaisado): arriba la
+ * fecha en una línea y el menú; abajo reproducir, deslizador y ciclo. Lo demás
+ * pasa al menú. No duplica nada: mueve las mismas piezas y las devuelve a su
+ * sitio en pantallas grandes.
+ */
+
+import { toParts } from "../core/dates";
+import type { SimState } from "../sim/state";
+import { button, node, panelHeader } from "./dom";
+import type { I18n } from "./i18n";
+import { createSheet } from "./panels";
+
+/** El complemento de la consulta de tablet y PC; la misma va en `compact.css`. */
+const COMPACT = "(max-width: 720px), (max-height: 500px)";
+
+export function createCompactLayout(root: HTMLElement, state: SimState, i18n: I18n): void {
+  const find = (selector: string) => {
+    const e = root.querySelector<HTMLElement>(selector);
+    if (!e) throw new Error(`falta ${selector}`);
+    return e;
+  };
+  const right = find(".topbar-side.right");
+  const dateBar = find(".date-bar");
+  const timeline = find(".timeline");
+
+  const panel = node("section", "compact-menu");
+  const summary = button();
+  summary.className = "date-summary";
+  const menuButton = button("☰");
+  menuButton.className = "menu-button";
+  const sheet = createSheet(panel, (open) => menuButton.setAttribute("aria-expanded", String(open)));
+  menuButton.setAttribute("aria-expanded", "false");
+  menuButton.addEventListener("click", sheet.toggle);
+  const { head } = panelHeader(i18n, "menu", () => sheet.close());
+  panel.append(head);
+  root.append(panel);
+  right.append(summary, menuButton);
+
+  // La fecha se despliega en sus campos al tocarla y se pliega al tocar fuera.
+  const openDate = (open: boolean) => {
+    dateBar.classList.toggle("open", open);
+    summary.setAttribute("aria-expanded", String(open));
+  };
+  openDate(false);
+  summary.addEventListener("click", () => openDate(!dateBar.classList.contains("open")));
+  document.addEventListener("pointerdown", (ev) => {
+    const target = ev.target as Node;
+    if (!dateBar.contains(target) && !summary.contains(target)) openDate(false);
+  });
+
+  const paint = () => {
+    const p = toParts(state.DateTime);
+    const day = new Intl.DateTimeFormat(i18n.language, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+    const clock = `${String(p.hour).padStart(2, "0")}:${String(p.minute).padStart(2, "0")}`;
+    summary.textContent = `${day.format(Date.UTC(p.year, p.month - 1, p.day))} · ${clock} UTC ▾`;
+  };
+  state.on(paint);
+  i18n.paint(() => {
+    paint();
+    menuButton.setAttribute("aria-label", i18n.t("web.menu"));
+  });
+
+  // Cada pieza deja una marca donde estaba, para volver.
+  const movable = (selector: string, to: HTMLElement) => {
+    const piece = find(selector);
+    const mark = document.createComment(selector);
+    piece.before(mark);
+    return (compact: boolean) => (compact ? to.append(piece) : mark.after(piece));
+  };
+  // El orden de la lista es el orden dentro de su destino.
+  const moves = [
+    movable(".demos", panel),
+    movable(".dock", panel),
+    movable(".map-style", panel),
+    movable(".readout", panel),
+    movable(".camera-bar", panel),
+    movable(".play", timeline),
+    movable(".clock-toggle", dateBar),
+    movable(".today", dateBar),
+  ];
+
+  const media = window.matchMedia(COMPACT);
+  const apply = () => {
+    if (!media.matches) {
+      sheet.close();
+      openDate(false);
+    }
+    // Al volver se recorre al revés: las marcas vecinas quedan como estaban.
+    for (const move of media.matches ? moves : [...moves].reverse()) move(media.matches);
+  };
+  media.addEventListener("change", apply);
+  if (media.matches) apply();
+}

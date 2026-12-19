@@ -20,31 +20,36 @@
 | Telescopio | ver lejos | visor redondo con cruz |
 | Paneles | carta, parámetros, tutorial, capas | hoja sobre la escena; una a la vez |
 
-### Disposición a pie
+### Móvil (vertical y apaisado): interfaz mínima
 
 ```
-Móvil vertical        Móvil apaisado             Tablet y escritorio
-┌──────────────┐      ┌──────────────────────┐   ┌──────────────────────────┐
-│ marca  fecha │      │ marca demos    fecha │   │ marca demos        fecha │
-│ Sol ▾        │      │ map    Sol ▾   láser │   │ Horizonte           Sol  │
-│    ★ poderes │      │               tele   │   │                          │
-│ map          │      │ palanca       👁      │   │           héroe   poderes│
-│    héroe     │      │ palanca  Horizonte   │   │ map                zoom  │
-│ palanca salir│      │               salir  │   │ barra de tiempo          │
-│ cámara       │      │ cámara               │   │ dock · cámara            │
-└──────────────┘      └──────────────────────┘   └──────────────────────────┘
+Órbita                      A pie
+┌──────────────────────┐    ┌──────────────────────┐
+│ fecha ▾           ☰  │    │ fecha ▾           ☰  │
+│        mundo         │    │       paisaje     ★  │
+│                [🚶]  │    │                      │
+│ ▶ ──●─────────── Día │    │ (palanca)     [Salir]│
+└──────────────────────┘    └──────────────────────┘
 ```
+
+- La fecha se toca para abrir sus campos, el reloj y «hoy».
+- ☰: demos, capas, geometría (y comparación), parámetros, «Más», vista del
+  mapa, datos de Sol y Luna, carta y barra de cámara.
+- Sin zoom (se pellizca), minimapa ni prismáticos (están en «★ Poderes»).
+- `ui/compact.ts` mueve las mismas piezas al menú y las devuelve en tablet y PC.
+
+### Disposición a pie en tablet y escritorio
+
+Marca y demos arriba, ficha a la derecha, poderes a media altura, minimapa,
+zoom, barra de tiempo, dock y barra de cámara abajo.
 
 ## Aplicado
 
-- Móvil: botones de 44 px con el dedo (▲▼, zoom, poderes, barra de tiempo);
-  poderes plegados en «★ Poderes»; la barra de cámara enseña la posición y el
-  resto al tocarla; el panel Horizonte no tapa la palanca ni «Salir».
-- Barra de tiempo: ciclo, reloj, hoy y deslizador (24 h con «Día», un año con
-  los demás); en móvil vertical el deslizador va en su propia fila.
+- Móvil: botones de 44 px con el dedo y la interfaz mínima de arriba; el panel
+  Horizonte no tapa la palanca ni «Salir».
+- Barra de tiempo: ciclo y deslizador (24 h con «Día», un año con los demás).
 - Tablet vertical y ventana media: tiempo y dock en una franja, dock en iconos.
 - Comparar globo y disco: hoja con los dos cortes y sus cifras.
-- Apaisado: barra superior en una fila; ficha centrada y poderes en columna.
 - Tablet: ficha bajo la barra sin tapar las demos; demos centradas.
 - Escritorio: foco visible en listas y desplegables; `dvh` y
   `-webkit-backdrop-filter` para Safari y móviles.
@@ -65,6 +70,7 @@ renombra a `.pen.json`.
 ## Reglas del CSS
 
 - Una hoja por componente en `ui/styles/`; `index.css` las importa.
-- Base = móvil; las consultas, en el orden de la tabla.
+- Base = móvil; las consultas, en el orden de la tabla. Excepción:
+  `compact.css`, con la consulta que junta móvil vertical y apaisado.
 - Medidas, radios, capas y colores fijos en `variables.css`; los colores del
   tema, en `ui/tokens.ts`.

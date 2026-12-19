@@ -51,6 +51,7 @@ import { measureChrome } from "./panels";
 import { createPreferences } from "./preferences";
 import { createHorizonPanel } from "./horizon-panel";
 import { createComparePanel } from "./compare-panel";
+import { createCompactLayout } from "./compact";
 import { migrateStorage } from "./storage-migration";
 import { applyTokens, savedTheme } from "./tokens";
 
@@ -182,6 +183,7 @@ panel = createChartPanel(hud.readout, {
   ciphers,
   i18n,
 });
+createCompactLayout(hudRoot, state, i18n);
 
 const defaultDemo = new URLSearchParams(window.location.search).get("demo");
 // Con un fotograma ya pintado se quita el aviso de carga y arranca la demo de la
