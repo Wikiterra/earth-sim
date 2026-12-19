@@ -42,7 +42,13 @@ export function createHeroBar(root: HTMLElement, state: SimState, i18n: I18n, po
     powers.telescope = false;
     view(!state.HorizonMode);
   });
-  box.append(title, laser, telescope, eyes);
+  // En móvil vertical los tres van plegados tras este.
+  const more = button();
+  more.className = "hero-toggle";
+  bindLabel(i18n, more, "powers");
+  more.setAttribute("aria-expanded", "false");
+  more.addEventListener("click", () => more.setAttribute("aria-expanded", String(box.classList.toggle("open"))));
+  box.append(title, more, laser, telescope, eyes);
   root.append(box);
 
   const refresh = () => {
@@ -53,6 +59,7 @@ export function createHeroBar(root: HTMLElement, state: SimState, i18n: I18n, po
     laser.setAttribute("aria-pressed", String(powers.laser));
     telescope.setAttribute("aria-pressed", String(powers.telescope));
     eyes.setAttribute("aria-pressed", String(state.HorizonMode && !powers.telescope));
+    more.setAttribute("aria-pressed", String(powers.laser || powers.telescope));
   };
   state.on(refresh);
   refresh();

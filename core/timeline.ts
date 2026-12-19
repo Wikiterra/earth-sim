@@ -1,6 +1,6 @@
 /**
- * timeline.ts — el deslizador de tiempo, que abarca un año (UTC), y los ritmos
- * de reproducción: cada ciclo (día, semana, mes, año) pasa entero en unos
+ * timeline.ts — el deslizador de tiempo (UTC), que abarca un día o un año, y los
+ * ritmos de reproducción: cada ciclo (día, semana, mes, año) pasa entero en unos
  * segundos. También las lunas nuevas, que usan los eclipses.
  */
 
@@ -79,6 +79,16 @@ export function yearWindow(days: number, labels: Labels): TimeWindow {
     if (m <= 12) ticks.push({ offset: offset + 15, major: false, label: labels.month(m) });
   }
   return { start, duration, step: 1, ticks };
+}
+
+/** El día que contiene `dias`, en cuartos de hora, rotulado cada tres horas. */
+export function dayWindow(days: number): TimeWindow {
+  const ticks: Tick[] = [];
+  for (let h = 0; h <= 24; h += 1) {
+    const major = h % 3 === 0;
+    ticks.push({ offset: h / 24, major, ...(major && h < 24 ? { label: `${String(h).padStart(2, "0")}h` } : {}) });
+  }
+  return { start: Math.floor(days + MINUTE / 2), duration: 1, step: 15 * MINUTE, ticks };
 }
 
 /**

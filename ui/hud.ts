@@ -111,6 +111,7 @@ export interface Hud {
 }
 
 export interface HudOptions {
+  onCompare?(): void;
   player?: DemoPlayer;
   i18n: I18n;
   preferences: Preferences;
@@ -337,6 +338,13 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
     close: moreMenu.close,
   });
   createInstallEntry(moreMenu.panel, i18n);
+
+  const compareButton = dockButton("⇆", "compare", "compare_tip", bindLabel);
+  compareButton.addEventListener("click", () => {
+    shapeMenu.close();
+    options.onCompare?.();
+  });
+  shapeMenu.panel.append(compareButton);
 
   dock.append(layersMenu.box, shapeMenu.box, paramsMenu.box, moreMenu.box);
 

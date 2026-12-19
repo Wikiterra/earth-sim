@@ -50,6 +50,7 @@ import { createHeroBar } from "./hero-bar";
 import { measureChrome } from "./panels";
 import { createPreferences } from "./preferences";
 import { createHorizonPanel } from "./horizon-panel";
+import { createComparePanel } from "./compare-panel";
 import { migrateStorage } from "./storage-migration";
 import { applyTokens, savedTheme } from "./tokens";
 
@@ -158,6 +159,7 @@ hud = createHud(hudRoot, state, {
   onZoom: (factor) => scene.zoomBy(factor),
   onNorthUp: () => scene.northUp(),
   onDrop: (x, y) => scene.dropWalker(x, y),
+  onCompare: () => compareSheet.toggle(),
 });
 measureChrome(hud.topBar, hud.footer);
 createParamsPanel(hud.params, state, i18n, preferences);
@@ -168,6 +170,7 @@ createJoystick(hud.footer, state, i18n, (forward, strafe) =>
 createHeroBar(hudRoot, state, i18n, scene.powers);
 hud.footer.append(createCameraBar(state, i18n, preferences, () => scene.cameraInfo(), (factor) => scene.zoomBy(factor)));
 createHorizonPanel(hudRoot, state, i18n, preferences);
+const compareSheet = createComparePanel(hudRoot, state, i18n, preferences);
 i18n.paint(() => {
   document.documentElement.lang = i18n.language;
 });

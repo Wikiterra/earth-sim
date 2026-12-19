@@ -259,3 +259,19 @@ body.walking .dock {
     width: 320px;
   }
 }
+
+/* Compartiendo franja con el tiempo, el dock se queda en iconos. */
+@media (min-width: 721px) and (max-width: 1100px) and (min-height: 501px) {
+  .dock > button .txt,
+  .dock > .menu > button:not(.geometry) .txt {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .dock .geometry .prefix {
+    display: none;
+  }
+}

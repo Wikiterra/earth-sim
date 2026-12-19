@@ -33,7 +33,14 @@ export function createCameraBar(
   zoom: (factor: number) => void,
 ): HTMLElement {
   const box = node("div", "camera-bar");
-  const text = node("output", "camera-text");
+  const text = node("button", "camera-text");
+  text.type = "button";
+  text.setAttribute("aria-expanded", "false");
+  text.addEventListener("click", () => text.setAttribute("aria-expanded", String(box.classList.toggle("expanded"))));
+  const label = node("span", "camera-extra");
+  const place = node("span");
+  const ground = node("span", "camera-extra");
+  text.append(label, place, ground);
   const scale = node("span", "camera-scale");
   const scaleText = node("span");
   const ruler = node("span", "camera-ruler");
@@ -71,11 +78,17 @@ export function createCameraBar(
             return `x ${formatNumber(p.x)} km · z ${formatNumber(p.z)} km`;
           })();
     const bar = scaleBar(c.metersPerPixel, SCALE_MAX_PX);
-    const line = `${i18n.t("web.camera")}: ${length(c.altitude)}, ${where}, ${length(c.surface)}`;
+    // En órbita la altura es la equivalente a lo que se ve, no la de una cámara real.
+    const from = state.WalkMode
+      ? `${i18n.t("web.camera")}: ${length(c.altitude)}, `
+      : `${i18n.t("web.camera_view")} ≈ ${length(c.altitude)}, `;
+    const line = `${from}${where}, ${length(c.surface)}`;
     const next = `${line}|${bar.px.toFixed(0)}|${bar.meters}|${state.WalkMode}`;
     if (next === last) return;
     last = next;
-    text.textContent = line;
+    label.textContent = from;
+    place.textContent = where;
+    ground.textContent = `, ${length(c.surface)}`;
     text.title = i18n.t("web.camera_tip");
     scaleText.textContent = `${i18n.t("web.scale")} ${length(bar.meters)}`;
     ruler.style.width = `${bar.px.toFixed(0)}px`;

@@ -127,12 +127,12 @@ body.walking .timeline {
 }
 
 /* En estrecho se rotula un mes de cada dos. */
-.ruler > .time-tick:nth-child(4n) > span {
+.ruler > .time-tick.alt > span {
   display: none;
 }
 
 @media (min-width: 561px) {
-  .ruler > .time-tick:nth-child(4n) > span {
+  .ruler > .time-tick.alt > span {
     display: inline;
   }
 

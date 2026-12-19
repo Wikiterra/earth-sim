@@ -31,7 +31,7 @@ pnpm bench        # medidas de rendimiento en Chromium
 | Disc Earth | domo general y **cúpula inferior (infierno)** con el toro electromagnético animado; el domo es azimutal y está centrado en el polo norte |
 | Profundidad | los mundos planos tienen **canto** (pared vertical de 350 km), no son una hoja de papel; las estrellas solo se dibujan en el hemisferio superior |
 | A pie | un solo paisaje curvo (radio efectivo R′) para la tercera persona y los prismáticos; de 0 a 12 km de altura con escala logarítmica; sombra y gnomon; objetivos y fórmulas del horizonte |
-| Interfaz (`ui/`) | reloj UTC, deslizador de un año que se reproduce por día, semana, mes o año; unidades métricas o imperiales; K, °C o °F; temas claro/oscuro con contraste AA |
+| Interfaz (`ui/`) | reloj UTC, deslizador de un día o un año que se reproduce por día, semana, mes o año; unidades métricas o imperiales; K, °C o °F; temas claro/oscuro con contraste AA |
 | Demos | Las seis de Godot (Intro, Eclipses, Equinox, DayNight, Poles, Stars) con su reproductor y textos del CSV |
 | Carta natal | Rueda, posiciones, aspectos, elementos y gematría; 48 precargados y perfiles propios; **viaja a la fecha del nacimiento** y restaura al salir; efemérides por partes (solo el año necesario) |
 
@@ -61,14 +61,16 @@ con el que daría la luz en línea recta.
 Arriba, la fecha UTC (`AAAA-MM-DD HH:MM`) con reproducir/pausa: cada campo se
 escribe o se sube y baja con ▲▼. La barra de tiempo tiene el ciclo que se
 reproduce (día en 10 s, semana en 20, mes en 30, año en 60), el reloj de 24
-husos, «hoy» (vuelve al momento actual y pausa) y el deslizador de un año. A
+husos, «hoy» (vuelve al momento actual y pausa) y el deslizador: las 24 horas con
+el ciclo «Día», el año con los demás. «Comparar globo y disco», en el menú de
+geometría, pone lado a lado horizonte, parte oculta y posición del Sol. A
 pie, cambiar de geometría conserva lugar, rumbo y altura; en disco y rectángulo
 el suelo es plano.
 
 A pie te acompaña el **Capitán Cénit**, héroe propio de traje amarillo, con
 mirada láser y telescopio. Abajo, la barra de cámara da en vivo altura,
-posición, cota del terreno y escala; en órbita la altura es la equivalente a una
-cámara de 30°. La esfera usa latitud y longitud, y los planos usan km (x, z):
+posición, cota del terreno y escala (en móvil, la posición; el resto al tocarla);
+en órbita la altura es la «vista desde», equivalente a una cámara de 30°. La esfera usa latitud y longitud, y los planos usan km (x, z):
 
 - Rectángulo: origen en 0°, 0°; x al este, z al norte.
 - Disco: origen en 0°, 0°; x al este y z al norte por Greenwich (el polo norte

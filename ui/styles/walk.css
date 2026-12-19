@@ -2,12 +2,12 @@
 
 .hero-bar {
   position: absolute;
-  left: var(--space-2);
   right: var(--space-2);
   top: calc(var(--topbar-height, 112px) + 54px);
   z-index: var(--z-float);
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: flex-end;
   gap: var(--space-1);
   pointer-events: none;
 }
@@ -18,7 +18,8 @@
   font-size: var(--font-sm);
 }
 
-.hero-bar .caption {
+.hero-bar .caption,
+.hero-bar:not(.open) > button:not(.hero-toggle) {
   display: none;
 }
 
@@ -78,6 +79,16 @@
   height: 100%;
   overflow: hidden;
   pointer-events: none;
+}
+
+@media (min-width: 561px) {
+  .hero-bar .hero-toggle {
+    display: none;
+  }
+
+  .hero-bar:not(.open) > button:not(.hero-toggle) {
+    display: block;
+  }
 }
 
 @media (min-width: 561px) and (max-height: 500px) {

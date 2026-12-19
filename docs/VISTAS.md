@@ -27,7 +27,7 @@ Móvil vertical        Móvil apaisado             Tablet y escritorio
 ┌──────────────┐      ┌──────────────────────┐   ┌──────────────────────────┐
 │ marca  fecha │      │ marca demos    fecha │   │ marca demos        fecha │
 │ Sol ▾        │      │ map    Sol ▾   láser │   │ Horizonte           Sol  │
-│ láser tele 👁 │      │               tele   │   │                          │
+│    ★ poderes │      │               tele   │   │                          │
 │ map          │      │ palanca       👁      │   │           héroe   poderes│
 │    héroe     │      │ palanca  Horizonte   │   │ map                zoom  │
 │ palanca salir│      │               salir  │   │ barra de tiempo          │
@@ -38,10 +38,12 @@ Móvil vertical        Móvil apaisado             Tablet y escritorio
 ## Aplicado
 
 - Móvil: botones de 44 px con el dedo (▲▼, zoom, poderes, barra de tiempo);
-  poderes en fila bajo la ficha; el panel Horizonte no tapa la palanca ni
-  «Salir».
-- Barra de tiempo: ciclo, reloj, hoy y deslizador de un año; en móvil
-  vertical el deslizador va en su propia fila.
+  poderes plegados en «★ Poderes»; la barra de cámara enseña la posición y el
+  resto al tocarla; el panel Horizonte no tapa la palanca ni «Salir».
+- Barra de tiempo: ciclo, reloj, hoy y deslizador (24 h con «Día», un año con
+  los demás); en móvil vertical el deslizador va en su propia fila.
+- Tablet vertical y ventana media: tiempo y dock en una franja, dock en iconos.
+- Comparar globo y disco: hoja con los dos cortes y sus cifras.
 - Apaisado: barra superior en una fila; ficha centrada y poderes en columna.
 - Tablet: ficha bajo la barra sin tapar las demos; demos centradas.
 - Escritorio: foco visible en listas y desplegables; `dvh` y
@@ -52,14 +54,9 @@ Móvil vertical        Móvil apaisado             Tablet y escritorio
 Por orden de provecho:
 
 1. Probar en un móvil y una tablet reales (hasta ahora, solo Chromium emulado).
-2. Móvil: la barra de cámara ocupa dos líneas; dejar coordenadas y escala en una
-   y el resto al tocarla.
-3. Móvil a pie: la ficha, los poderes y el minimapa suman tres franjas arriba;
-   juntar los poderes en un botón desplegable.
-4. Tablet vertical: dock y barra de tiempo en una sola franja.
-5. Escritorio: atajos de teclado para los poderes (`L` láser, `T` telescopio).
+2. Escritorio: atajos de teclado para los poderes (`L` láser, `T` telescopio).
 
-Las maquetas de las vistas, con las propuestas 2 a 4 dibujadas, están en
+Las maquetas de las vistas están en
 [`design/earth-sim.pen`](design/earth-sim.pen) (JSON) y su dibujo en
 [`design/earth-sim.svg`](design/earth-sim.svg). Se editan con `pen-cli`
 (Toolbox `design-art/pen-cli`), sin MCP. Si la extensión `.pen` da problemas, se

@@ -1,11 +1,11 @@
 /**
  * timeline-bar.ts — la barra de tiempo: el ciclo que se reproduce (día, semana,
- * mes o año), el reloj de 24 husos, «hoy» y el deslizador de un año.
+ * mes o año), el reloj de 24 husos, «hoy» y el deslizador: las 24 h con el ciclo «Día», el año con los demás.
  * Reproducir va junto a la fecha.
  */
 
 import { UNIX_DAYS_TO_EPOCH, toParts } from "../core/dates";
-import { CYCLES, dateAtStep, daysPerSecond, yearWindow, type Cycle, type TimeWindow } from "../core/timeline";
+import { CYCLES, dateAtStep, dayWindow, daysPerSecond, yearWindow, type Cycle, type TimeWindow } from "../core/timeline";
 import type { SimState } from "../sim/state";
 import { button, node, bindLabel } from "./dom";
 import type { I18n } from "./i18n";
@@ -68,6 +68,7 @@ export function createTimeline(state: SimState, i18n: I18n, onPlaybackChange: ()
   select.addEventListener("change", () => {
     cycle = select.value as Cycle;
     paintPace();
+    refresh();
     try {
       localStorage.setItem(CYCLE_KEY, cycle);
     } catch {
@@ -121,7 +122,8 @@ export function createTimeline(state: SimState, i18n: I18n, onPlaybackChange: ()
   };
   const describe = (days: number) => {
     const p = toParts(days);
-    return `${format({ day: "numeric", month: "short" }, days)} ${pad2(p.hour)}:${pad2(p.minute)}`;
+    const clock = `${pad2(p.hour)}:${pad2(p.minute)}`;
+    return cycle === "day" ? clock : `${format({ day: "numeric", month: "short" }, days)} ${clock}`;
   };
 
   /** Fecha de un punto del recorrido, encima del puntero. */
@@ -148,19 +150,23 @@ export function createTimeline(state: SimState, i18n: I18n, onPlaybackChange: ()
   );
 
   const paintRuler = (v: TimeWindow) => {
-    const key = `${v.start}|${i18n.language}`;
+    const key = `${cycle}|${v.start}|${i18n.language}`;
     if (key === ticksKey) return;
     ticksKey = key;
     // Nombres de mes del idioma vigente, sin tablas propias.
     const month = new Intl.DateTimeFormat(i18n.language, { month: "short", timeZone: "UTC" });
+    let labelled = 0;
     ruler.replaceChildren(
       ...v.ticks.map((tick) => {
-        // El rótulo va en medio del mes, sin raya.
-        const e = node("span", tick.label ? "time-tick caption-only" : "time-tick major");
+        // En el año el rótulo va en medio del mes, sin raya; en el día, sobre su hora.
+        const e = node("span", tick.major ? "time-tick major" : "time-tick");
+        if (!tick.major && tick.label) e.classList.add("caption-only");
         e.style.left = `${(tick.offset / v.duration) * 100}%`;
         if (tick.label) {
+          // En estrecho solo caben los pares.
+          if ((labelled += 1) % 2 === 0) e.classList.add("alt");
           const text = node("span");
-          text.textContent = month.format(Date.UTC(2017, Number(tick.label) - 1, 1));
+          text.textContent = cycle === "day" ? tick.label : month.format(Date.UTC(2017, Number(tick.label) - 1, 1));
           e.append(text);
         }
         return e;
@@ -170,11 +176,11 @@ export function createTimeline(state: SimState, i18n: I18n, onPlaybackChange: ()
 
   const refresh = () => {
     clockButton.setAttribute("aria-pressed", String(state.ShowUtc));
-    current = yearWindow(state.DateTime, { month: (m) => String(m) });
+    current = cycle === "day" ? dayWindow(state.DateTime) : yearWindow(state.DateTime, { month: (m) => String(m) });
     const stepCount = Math.round(current.duration / current.step);
     slider.max = String(stepCount - 1);
     const exact = (state.DateTime - current.start) / current.step;
-    // En marcha el mando se mueve seguido; parado, de día en día.
+    // En marcha el mando se mueve seguido; parado, de paso en paso.
     slider.step = running ? "any" : "1";
     slider.value = String(Math.min(running ? exact : Math.floor(exact + 1 / 2880), stepCount - 1));
     slider.setAttribute("aria-valuetext", describe(state.DateTime));

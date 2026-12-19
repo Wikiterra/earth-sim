@@ -217,6 +217,22 @@
   font-variant-numeric: tabular-nums;
 }
 
+.camera-bar .camera-text {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+  white-space: normal;
+}
+
+/* En estrecho, una línea: la posición. El resto, al tocarla. */
+.camera-bar:not(.expanded) .camera-extra,
+.camera-bar:not(.expanded) .camera-scale {
+  display: none;
+}
+
 .camera-scale {
   display: inline-flex;
   align-items: center;
@@ -280,7 +296,7 @@ body.walking .joystick {
 }
 
 body.walking .minimap {
-  top: calc(var(--topbar-height, 112px) + 108px);
+  top: calc(var(--topbar-height, 112px) + 54px);
 }
 
 body.walking .minimap canvas {
@@ -301,6 +317,16 @@ body.walking .minimap canvas {
 
   .joystick.is-active {
     display: block;
+  }
+}
+
+@media (min-width: 561px) {
+  .camera-bar:not(.expanded) .camera-extra {
+    display: inline;
+  }
+
+  .camera-bar:not(.expanded) .camera-scale {
+    display: inline-flex;
   }
 }
 
@@ -385,5 +411,28 @@ body.walking .minimap canvas {
   body.walking .minimap canvas {
     width: 160px;
     height: 160px;
+  }
+}
+
+/* Tablet vertical o ventana media: tiempo y dock en una franja. */
+@media (min-width: 721px) and (max-width: 1100px) and (min-height: 501px) {
+  .footer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--space-2);
+  }
+
+  .footer .description,
+  .footer .camera-bar {
+    grid-column: 1 / -1;
+  }
+
+  .footer .timeline {
+    grid-column: 1;
+  }
+
+  .footer .dock {
+    grid-column: 2;
   }
 }

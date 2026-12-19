@@ -3,7 +3,7 @@ import { fromParts as fromDate, stepDate, text, withField } from "../core/dates"
 
 import { describe, expect, it } from "vitest";
 import { fromParts, toParts } from "../core/dates";
-import { CYCLES, dateAtStep, daysPerSecond, lunation, newMoon, yearWindow, type Labels } from "../core/timeline";
+import { CYCLES, dateAtStep, dayWindow, daysPerSecond, lunation, newMoon, yearWindow, type Labels } from "../core/timeline";
 import { fromKelvin, formatHeight, formatDistance, formatTemperature } from "../core/units";
 
 const labels: Labels = { month: (m) => `m${m}` };
@@ -16,6 +16,12 @@ describe("línea de tiempo", () => {
     expect(year.duration).toBe(366);
     expect(year.ticks.flatMap((m) => m.label ?? [])).toHaveLength(12);
     expect(toParts(yearWindow(fromParts(2027, 1, 1, 0, 0), labels).start).year).toBe(2027);
+  });
+
+  it("con el ciclo «Día» abarca ese día en cuartos de hora", () => {
+    const day = dayWindow(date);
+    expect(day.duration / day.step).toBeCloseTo(96, 6);
+    expect(toParts(dateAtStep(day, date, 0))).toMatchObject({ day: 29, hour: 0 });
   });
 
   it("mover el deslizador cambia el día y conserva la hora", () => {
