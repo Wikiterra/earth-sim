@@ -145,3 +145,10 @@ El estado (fecha, lugar, forma, capas) queda escrito en la URL: copiarla compart
 | Tiempo | espacio reproduce; `,` `.` ±1 día (Mayús ±1 hora) |
 
 El relieve del mapa y del suelo sale de `public/terrain/` (ver su `README.md`).
+
+## Licencia
+
+Código bajo [GNU AGPL v3 o posterior](LICENSE): quien lo modifique y lo distribuya
+o lo ofrezca por red debe publicar su código con la misma licencia. Los datos y
+dependencias de terceros conservan las suyas ([`data/PROVENANCE.md`](data/PROVENANCE.md);
+`three` es MIT).
