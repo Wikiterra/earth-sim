@@ -1,0 +1,27 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+describe("héroe realista", () => {
+  it("public/hero/hero.glb trae las posturas stand y fly y pesa poco", () => {
+    const file = new URL("../public/hero/hero.glb", import.meta.url);
+    const bytes = readFileSync(file);
+    expect(bytes.readUInt32LE(0)).toBe(0x46546c67); // "glTF"
+    expect(bytes.readUInt32LE(4)).toBe(2);
+    const jsonLength = bytes.readUInt32LE(12);
+    const json = JSON.parse(bytes.subarray(20, 20 + jsonLength).toString("utf8")) as {
+      nodes: Array<{ name?: string; mesh?: number }>;
+      meshes: Array<{ name?: string }>;
+      materials: Array<{ name?: string }>;
+      images: unknown[];
+      skins?: unknown[];
+    };
+    expect(json.nodes.map((n) => n.name)).toEqual(expect.arrayContaining(["stand", "fly"]));
+    expect(json.meshes).toHaveLength(2);
+    expect(json.materials.map((m) => m.name)).toEqual(
+      expect.arrayContaining(["hero-suit", "hero-blue", "hero-skin", "hero-eye", "hero-hair"]),
+    );
+    expect(json.images.length).toBeLessThanOrEqual(5);
+    expect(json.skins).toBeUndefined(); // posturas estáticas: sin esqueleto
+    expect(bytes.length).toBeLessThan(2_500_000);
+  });
+});

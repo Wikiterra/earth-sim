@@ -1,16 +1,15 @@
 /**
- * hero-profile.ts — complexión del héroe según AI-Creative.
+ * hero-profile.ts — paleta y complexión de la figura procedural de reserva.
  *
- * El genoma sale de Character-Studio (`AI-Creative\Character-Studio`, plan
- * `humanoid-v1`, semilla 20261219) y vive entero en `docs/design/hero-genome.json`:
+ * El héroe principal es el humano realista de `public/hero/hero.glb`
+ * (Character-Studio: maestro MPFB2 horneado). Esta figura procedural solo se
+ * enseña mientras llega el GLB o si no se puede cargar; su genoma sale de
+ * Character-Studio (`AI-Creative\Character-Studio`, plan `humanoid-v1`, semilla
+ * 20261219) y vive entero en `docs/design/hero-genome.json`:
  *
  *   charstudio gen --plan humanoid-v1 --seed 20261219 --out docs/design/hero-genome.json
  *   charstudio set docs/design/hero-genome.json stature=1.12 torso.width=1.2 torso.depth=1.08 \
  *     pelvis.width=0.98 neck.width=1.08 neck.depth=1.05 --out docs/design/hero-genome.json
- *
- * Aquí solo se copian los multiplicadores que usa la figura procedural de
- * `hero.ts`; el paquete no crece con un modelo ni depende de AI-Creative en
- * tiempo de ejecución.
  */
 
 export const HERO_PROFILE = {

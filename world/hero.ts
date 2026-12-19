@@ -1,7 +1,13 @@
 /**
- * hero.ts — Capitán Cénit, el héroe de Explorar. Figura procedural de traje
- * amarillo, capa azul y un sol en el pecho; su complexión sale del genoma de
- * AI-Creative (`hero-profile.ts`). Mira hacia −z, con los pies en el origen.
+ * hero.ts — Capitán Cénit, el héroe de Explorar. Mira hacia −z, con los pies en
+ * el origen.
+ *
+ * El modelo principal es un humano realista de AI-Creative (Character-Studio:
+ * maestro MPFB2 horneado con piel, ojos, pelo, cejas y pestañas CC0) en
+ * `public/hero/hero.glb`, con dos posturas estáticas: de pie y volando. Se pide
+ * al entrar a Explorar, no al cargar la app. Hasta que llega (o si falla) se
+ * enseña la figura procedural de reserva, con la paleta y la complexión de
+ * `hero-profile.ts`.
  */
 
 import {
@@ -16,35 +22,64 @@ import {
   PlaneGeometry,
   SphereGeometry,
   type BufferGeometry,
+  type Object3D,
 } from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { HERO_PROFILE } from "./hero-profile";
 
-/** Estatura del genoma: escala las alturas de la figura base (1,72 m). */
+/** Estatura de la figura procedural de reserva. */
 const S = HERO_PROFILE.stature;
-/** Altura de los ojos de la figura, para que la mirada salga de ellos. */
-export const HERO_EYES = { y: 1.605 * S, z: -0.105, apart: 0.05 } as const;
+/** Ojos del modelo realista (m, en coordenadas de la figura): de ahí sale el láser. */
+export const HERO_EYES = { y: 1.7272, z: -0.1458, apart: 0.0312 } as const;
 /** Centro del cuerpo: sobre él se tumba al volar. */
-export const HERO_PIVOT = 1.02 * S;
+export const HERO_PIVOT = 1.02;
 
 const paint = (color: number, roughness: number, metalness: number, glow = 0) =>
   new MeshStandardMaterial({ color, roughness, metalness, side: DoubleSide, emissive: color, emissiveIntensity: glow });
 
-export function createHero(): Group {
+/** Capa azul con el sol a la espalda; la agita `poseHero`. */
+function createCape(body: Group): Group {
   const C = HERO_PROFILE.colors;
-  const figure = new Group();
-  // La figura gira y sube; `body` se inclina, con los brazos y la capa aparte.
-  const body = new Group();
-  body.name = "body";
-  body.position.y = HERO_PIVOT;
-  figure.add(body);
+  const capeMat = paint(C.cape, 0.5, 0.06, 0.12);
+  const cloth = new PlaneGeometry(1, 1.2, 10, 16);
+  const pos = cloth.getAttribute("position");
+  for (let i = 0; i < pos.count; i += 1) {
+    const down = 0.5 - pos.getY(i) / 1.2; // 0 en los hombros, 1 abajo
+    const x = pos.getX(i) * (0.46 + 0.42 * down);
+    pos.setXYZ(i, x, -down * 1.2, 0.1 * down * down + 0.035 * Math.sin(x * 15) * down);
+  }
+  cloth.computeVertexNormals();
+  const cape = new Group();
+  cape.name = "cape";
+  // Alas de la capa sobre los hombros del modelo procedural (1,45 · S).
+  cape.position.set(0, 1.45 * S - HERO_PIVOT, 0.125);
+  const sheet = new Mesh(cloth, capeMat);
+  sheet.castShadow = true;
+  cape.add(sheet);
+  // Sol también en la capa, a la espalda.
+  const back = new Mesh(new CircleGeometry(0.11, 28), new MeshBasicMaterial({ color: C.emblem, side: DoubleSide }));
+  back.position.set(0, -0.34, 0.085);
+  const backCore = new Mesh(new CircleGeometry(0.062, 24), new MeshBasicMaterial({ color: C.emblemCore, side: DoubleSide }));
+  backCore.position.set(0, -0.34, 0.088);
+  cape.add(back, backCore);
+  body.add(cape);
+  return cape;
+}
+
+/** Figura procedural de reserva (la de antes del modelo realista). */
+function createFallback(body: Group): { group: Group; eyeMaterial: MeshStandardMaterial } {
+  const C = HERO_PROFILE.colors;
+  const fallback = new Group();
+  fallback.name = "fallback";
+  body.add(fallback);
   const joint = (name: string, x: number, y: number, z = 0) => {
     const group = new Group();
     group.name = name;
     group.position.set(x, y * S - HERO_PIVOT, z);
-    body.add(group);
+    fallback.add(group);
     return group;
   };
-  const place = (mesh: Mesh, x: number, y: number, z: number, parent: Group = body) => {
+  const place = (mesh: Mesh, x: number, y: number, z: number, parent: Group = fallback) => {
     mesh.position.set(x, y * S - HERO_PIVOT, z);
     parent.add(mesh);
     return mesh;
@@ -52,7 +87,6 @@ export function createHero(): Group {
   const suit = paint(C.suit, 0.36, 0.28, 0.07);
   const suitShade = paint(C.suitShade, 0.5, 0.2, 0.03);
   const blue = paint(C.boots, 0.4, 0.22, 0.08);
-  const capeMat = paint(C.cape, 0.5, 0.06, 0.12);
   const skin = paint(C.skin, 0.62, 0.02, 0.05);
   const hair = paint(C.hair, 0.82, 0.02, 0.04);
   const eyeMat = new MeshStandardMaterial({
@@ -62,14 +96,13 @@ export function createHero(): Group {
     emissive: C.eye,
     emissiveIntensity: 0.6,
   });
-
   const add = (
     geometry: BufferGeometry,
     material: MeshStandardMaterial,
     x: number,
     y: number,
     z = 0,
-    parent: Group = body,
+    parent: Group = fallback,
   ) => {
     const mesh = new Mesh(geometry, material);
     mesh.castShadow = true;
@@ -164,7 +197,6 @@ export function createHero(): Group {
   const mouth = new Mesh(new SphereGeometry(0.02, 10, 6), hair); // boca
   mouth.scale.set(1.5, 0.22, 0.5);
   place(mouth, 0, 1.565, -0.094, head);
-  body.userData.eyeMaterial = eyeMat;
 
   // Emblema propio: un sol, en el pecho.
   const chestZ = -0.148 * HERO_PROFILE.torsoDepth - 0.004;
@@ -177,29 +209,134 @@ export function createHero(): Group {
     badge.rotation.y = Math.PI;
     place(badge, 0, 1.315, z);
   }
+  return { group: fallback, eyeMaterial: eyeMat };
+}
 
-  // --- capa: se abre y se aparta de la espalda según baja ---
-  const cloth = new PlaneGeometry(1, 1.2, 10, 16);
-  const pos = cloth.getAttribute("position");
-  for (let i = 0; i < pos.count; i += 1) {
-    const down = 0.5 - pos.getY(i) / 1.2; // 0 en los hombros, 1 abajo
-    const x = pos.getX(i) * (0.46 + 0.42 * down);
-    pos.setXYZ(i, x, -down * 1.2, 0.1 * down * down + 0.035 * Math.sin(x * 15) * down);
-  }
-  cloth.computeVertexNormals();
-  const cape = joint("cape", 0, 1.45, 0.125);
-  const sheet = add(cloth, capeMat, 0, 0, 0, cape);
-  sheet.position.set(0, 0, 0);
-  // Sol también en la capa, a la espalda.
-  const back = new Mesh(new CircleGeometry(0.11, 28), new MeshBasicMaterial({ color: C.emblem, side: DoubleSide }));
-  cape.add(back);
-  back.position.set(0, -0.34, 0.085);
-  const backCore = new Mesh(new CircleGeometry(0.062, 24), new MeshBasicMaterial({ color: C.emblemCore, side: DoubleSide }));
-  cape.add(backCore);
-  backCore.position.set(0, -0.34, 0.088);
+/** Cinturón y emblema del modelo realista, colocados sobre el cuerpo de 1,86 m. */
+function createRealDecor(): Group {
+  const C = HERO_PROFILE.colors;
+  const decor = new Group();
+  decor.name = "real-decor";
+  const blue = new MeshStandardMaterial({ color: C.boots, roughness: 0.5, metalness: 0.06, side: DoubleSide });
+  const emblem = new MeshBasicMaterial({ color: C.emblem, side: DoubleSide });
+  const core = new MeshBasicMaterial({ color: C.emblemCore, side: DoubleSide });
+  // Banda elíptica abierta alrededor de la cintura.
+  const belt = new Mesh(new CylinderGeometry(1, 1, 0.052, 32, 1, true), blue);
+  belt.scale.set(0.172, 1, 0.124);
+  belt.position.set(0, 1.062, -0.03);
+  belt.castShadow = true;
+  decor.add(belt);
+  const disc = (radius: number, material: MeshBasicMaterial, y: number, z: number) => {
+    const mesh = new Mesh(new CircleGeometry(radius, 28), material);
+    mesh.rotation.y = Math.PI;
+    mesh.position.set(0, y, z);
+    decor.add(mesh);
+  };
+  // Hebilla: sol pequeño en el centro del cinturón.
+  disc(0.036, emblem, 1.062, -0.157);
+  disc(0.02, core, 1.062, -0.159);
+  disc(0.008, emblem, 1.062, -0.161);
+  // Sol del pecho.
+  disc(0.08, emblem, 1.385, -0.147);
+  disc(0.05, core, 1.385, -0.15);
+  disc(0.02, emblem, 1.385, -0.153);
+  return decor;
+}
 
-  figure.userData.eyeMaterial = eyeMat;
+export function createHero(): Group {
+  const figure = new Group();
+  // La figura gira y sube; `body` se inclina, con brazos, capa y modelo dentro.
+  const body = new Group();
+  body.name = "body";
+  body.position.y = HERO_PIVOT;
+  figure.add(body);
+  const { group: fallback, eyeMaterial } = createFallback(body);
+  createCape(body);
+  body.userData.fallback = fallback;
+  body.userData.eyeMaterial = eyeMaterial;
+  figure.userData.eyeMaterial = eyeMaterial;
   return figure;
+}
+
+/** GLB realista cargado una sola vez y clonado para cada escena a pie. */
+let heroModel: Promise<{ stand: Object3D; fly: Object3D }> | null = null;
+
+function loadHeroModel(): Promise<{ stand: Object3D; fly: Object3D }> {
+  if (!heroModel) {
+    heroModel = new GLTFLoader()
+      .loadAsync(new URL("hero/hero.glb", document.baseURI).href)
+      .then((gltf) => {
+        const stand = gltf.scene.getObjectByName("stand");
+        const fly = gltf.scene.getObjectByName("fly");
+        if (!stand || !fly) throw new Error("hero.glb no trae las posturas stand y fly");
+        stand.removeFromParent();
+        fly.removeFromParent();
+        return { stand, fly };
+      })
+      .catch((error: unknown) => {
+        heroModel = null;
+        throw error;
+      });
+  }
+  return heroModel;
+}
+
+/**
+ * Cambia la figura procedural de reserva por el humano realista de
+ * Character-Studio. Se puede llamar varias veces: la primera vez que llega
+ * instala las mallas; si falla la descarga se queda la de reserva.
+ */
+export async function loadRealHero(figure: Group): Promise<boolean> {
+  const body = figure.getObjectByName("body") as Group | null;
+  if (!body) return false;
+  if (body.userData.realistic === true) return true;
+  let nodes: { stand: Object3D; fly: Object3D };
+  try {
+    nodes = await loadHeroModel();
+  } catch {
+    return false;
+  }
+  const stand = nodes.stand.clone(true);
+  const fly = nodes.fly.clone(true);
+  stand.name = "real-stand";
+  fly.name = "real-fly";
+  let eyeMaterial: MeshStandardMaterial | null = null;
+  for (const node of [stand, fly]) {
+    node.position.set(0, -HERO_PIVOT, 0);
+    node.traverse((object) => {
+      const mesh = object as Mesh;
+      if (!mesh.isMesh) return;
+      mesh.castShadow = true;
+      // Geometría y materiales compartidos con el GLB en caché: no se destruyen al salir.
+      mesh.userData.shared = true;
+      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      for (const material of materials) {
+        const standard = material as MeshStandardMaterial;
+        if (standard.name === "hero-eye") eyeMaterial = standard;
+      }
+    });
+  }
+  fly.visible = false;
+  const fallback = body.userData.fallback as Group | undefined;
+  if (fallback) fallback.visible = false;
+  // La capa nace en los hombros del modelo realista (1,50 m de alto).
+  const cape = body.getObjectByName("cape");
+  if (cape) cape.position.set(0, 1.5 - HERO_PIVOT, 0.105);
+  const decor = createRealDecor();
+  decor.position.y = -HERO_PIVOT;
+  body.add(stand, fly, decor);
+  body.userData.realistic = true;
+  body.userData.stand = stand;
+  body.userData.fly = fly;
+  body.userData.decor = decor;
+  if (eyeMaterial) {
+    const eyes = eyeMaterial as MeshStandardMaterial;
+    eyes.emissive.setHex(0x000000);
+    eyes.emissiveIntensity = 0;
+    body.userData.eyeMaterial = eyes;
+    figure.userData.eyeMaterial = eyes;
+  }
+  return true;
 }
 
 /**
@@ -229,7 +366,7 @@ export function createLaser(length = 1): Group {
 
 export interface Pose {
   airborne: boolean;
-  /** Avanzando en el aire: tumbado, con un puño por delante. */
+  /** Avanzando en el aire: tumbado, con los brazos por delante. */
   soaring: boolean;
   /** Cabeceo de la vista (grados): inclina la figura en vuelo. */
   pitch?: number;
@@ -240,10 +377,6 @@ export interface Pose {
 /** Acerca la figura a su postura; `time` en segundos mueve la capa y el flotar. */
 export function poseHero(figure: Group, pose: Pose, dt: number, time: number): void {
   const body = figure.getObjectByName("body")!;
-  const armForward = figure.getObjectByName("arm1")!;
-  const armBack = figure.getObjectByName("arm-1")!;
-  const legForward = figure.getObjectByName("leg1")!;
-  const legBack = figure.getObjectByName("leg-1")!;
   const cape = figure.getObjectByName("cape")!;
   const blend = Math.min(1, dt * 7);
   const prone = pose.airborne && pose.soaring ? 1 : 0;
@@ -253,18 +386,39 @@ export function poseHero(figure: Group, pose: Pose, dt: number, time: number): v
   body.rotation.x += (tilt - body.rotation.x) * blend;
   const hover = pose.airborne && !pose.soaring ? Math.sin(time * 2.2) * 0.05 : 0;
   body.position.y = HERO_PIVOT + hover;
-  armForward.rotation.x += (Math.PI * prone - armForward.rotation.x) * blend;
-  armForward.rotation.z += (-0.12 * prone - armForward.rotation.z) * blend;
-  armBack.rotation.x += (0.32 * prone - armBack.rotation.x) * blend;
-  armBack.rotation.z += (0.16 * prone - armBack.rotation.z) * blend;
-  const flutterLegs = pose.airborne ? Math.sin(time * 5.5) * 0.06 : 0;
-  legForward.rotation.x += ((0.05 * prone + flutterLegs) - legForward.rotation.x) * blend;
-  legBack.rotation.x += ((-0.06 * prone - flutterLegs) - legBack.rotation.x) * blend;
   const flutter = pose.airborne ? Math.sin(time * (prone ? 17 : 5)) * (prone ? 0.09 : 0.05) : 0;
   cape.rotation.x += (-0.42 * prone + flutter - cape.rotation.x) * Math.min(1, dt * 14);
+
   const eyeMat = body.userData.eyeMaterial as MeshStandardMaterial | undefined;
+  const firing = pose.firing === true;
+  if (body.userData.realistic === true) {
+    // Humano realista: postura de pie o de vuelo, y ojos que se encienden con el láser.
+    const stand = body.userData.stand as Object3D | undefined;
+    const fly = body.userData.fly as Object3D | undefined;
+    if (stand) stand.visible = prone === 0;
+    if (fly) fly.visible = prone === 1;
+    if (eyeMat) {
+      eyeMat.emissive.setHex(firing ? HERO_PROFILE.colors.eyeFire : 0x000000);
+      eyeMat.emissiveIntensity += ((firing ? 2.6 : 0) - eyeMat.emissiveIntensity) * Math.min(1, dt * 12);
+    }
+    return;
+  }
+
+  // Figura procedural de reserva: brazos, piernas y ojos por grupos.
+  const armForward = figure.getObjectByName("arm1");
+  const armBack = figure.getObjectByName("arm-1");
+  const legForward = figure.getObjectByName("leg1");
+  const legBack = figure.getObjectByName("leg-1");
+  if (armForward && armBack && legForward && legBack) {
+    armForward.rotation.x += (Math.PI * prone - armForward.rotation.x) * blend;
+    armForward.rotation.z += (-0.12 * prone - armForward.rotation.z) * blend;
+    armBack.rotation.x += (0.32 * prone - armBack.rotation.x) * blend;
+    armBack.rotation.z += (0.16 * prone - armBack.rotation.z) * blend;
+    const flutterLegs = pose.airborne ? Math.sin(time * 5.5) * 0.06 : 0;
+    legForward.rotation.x += ((0.05 * prone + flutterLegs) - legForward.rotation.x) * blend;
+    legBack.rotation.x += ((-0.06 * prone - flutterLegs) - legBack.rotation.x) * blend;
+  }
   if (eyeMat) {
-    const firing = pose.firing === true;
     eyeMat.color.setHex(firing ? HERO_PROFILE.colors.eyeFire : HERO_PROFILE.colors.eye);
     eyeMat.emissive.setHex(firing ? HERO_PROFILE.colors.eyeFire : HERO_PROFILE.colors.eye);
     eyeMat.emissiveIntensity += ((firing ? 2.6 : 0.6) - eyeMat.emissiveIntensity) * Math.min(1, dt * 12);

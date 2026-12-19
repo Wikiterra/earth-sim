@@ -82,9 +82,11 @@ mandos táctiles que en móvil.
 ## Aplicado
 
 - Explorar (19 dic): vuelo automático 2D → 3D sin botón de volar, techo de
-  100 km, láser con apuntado 3D (ratón, táctil y primera persona), héroe con
-  complexión de AI-Creative/Character-Studio y luz de relleno, iconos de
-  escudo («Explorar») y puerta («Salir»).
+  100 km, láser con apuntado 3D (ratón, táctil y primera persona), héroe
+  **humano realista** de Character-Studio (maestro MPFB2 en
+  `public/hero/hero.glb`: de pie y volando, con capa, cinturón, sol en el pecho
+  y ojos que se encienden con el láser; la figura procedural queda de reserva
+  mientras carga), iconos de escudo («Explorar») y puerta («Salir»).
 - Leyenda rediseñada: filas con icono, rótulo y valor; estado del héroe
   (2D/3D), altitud y objetivo del láser; sin botones de subir ni bajar.
 - En Explorar se ocultan línea de tiempo y barra inferior en todos los tamaños;

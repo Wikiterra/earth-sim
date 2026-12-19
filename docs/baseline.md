@@ -45,6 +45,24 @@ Lo que más pesa sigue siendo el bundle de Three.js (235 KB gzip) y las fuentes
 Noto de símbolos (0,9 MB); el vuelo, la leyenda y el apuntado láser añaden
 kilobytes de lógica y ninguno de ellos toca el bucle de render orbital.
 
+### Héroe realista (mismo 19 dic, `bf2c8cf` + `hero.glb`)
+
+`node bench/measure.mjs http://localhost:4180/ --label=earth-sim-heroe-realista --runs=5 --seconds=12`
+sobre `dist` con gzip, mismas condiciones. Evidencia:
+`bench/out/earth-sim-heroe-realista-2026-12-19T04-55-23-837Z.json`.
+
+| Métrica | Valor | Presupuesto |
+|---|---|---|
+| Peso descargado (carga inicial) | 1.463 KB codificados (2.388 KB decodificados, 13 peticiones) | techo 24,2 MB; el GLB del héroe no entra aquí |
+| Primera vista | canvas 1.036 ms · FCP 1.448 ms · load 281 ms | ≤ 1.500 ms FCP, ≤ 1.800 ms canvas |
+| FPS | 59,9 (16,7 ms; p95 16,8) | 60 fps a 1280x760 |
+| Heap JS | 5,4 MB | ≤ 10 MB |
+
+El héroe realista (`public/hero/hero.glb`, 1,83 MB: dos posturas estáticas con
+texturas 512/256) se pide **solo al entrar a Explorar**; la carga inicial de la
+app no cambia de peticiones y solo suma ~27 KB al bundle (GLTFLoader). El
+trabajo pesado del GLB es render de malla estática, sin esqueleto ni morphs.
+
 Lectura de la app nueva (medida en local sobre `dist` con gzip, 1 corrida; la
 mediana se repetirá en el corte 3):
 

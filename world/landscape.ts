@@ -15,7 +15,7 @@
  * note, y piedras en tierra. Se apaga antes del horizonte y nunca lo tapa.
  */
 
-import { createHero, createLaser, HERO_EYES, HERO_PIVOT, poseHero, type Pose } from "./hero";
+import { createHero, createLaser, HERO_EYES, HERO_PIVOT, loadRealHero, poseHero, type Pose } from "./hero";
 import {
   AmbientLight,
   BackSide,
@@ -89,9 +89,9 @@ const RESAMPLE_M = 25;
 /** Distancia y altura de la cámara en tercera persona, en metros. */
 const CAMERA_DISTANCE = 8;
 const CAMERA_HEIGHT = 2.5;
-/** Personaje: radio y centro del cuerpo y de la cabeza sobre sus pies. */
-const TORSO = { radius: 0.3, bottom: 0.86, high: 1.5 } as const;
-const HEAD = { radius: 0.13, middle: 1.79 } as const;
+/** Personaje: radio y centro del cuerpo y de la cabeza sobre sus pies (1,86 m). */
+const TORSO = { radius: 0.29, bottom: 0.8, high: 1.56 } as const;
+const HEAD = { radius: 0.115, middle: 1.72 } as const;
 /** Alcance del apuntado láser: hasta el borde del mundo visible y algo de cielo. */
 const AIM_MAX_M = 400_000;
 const AIM_SKY_M = 5000;
@@ -283,6 +283,7 @@ export class Landscape {
   private walked = { x: 0, z: 0 };
   private last: { lat: number; lng: number };
   private reliefKey = "";
+  private disposed = false;
 
   constructor(
     private readonly state: SimState,
@@ -348,6 +349,11 @@ export class Landscape {
     this.flash.visible = false;
     this.nearFill.position.set(0.4, 1.4, 2.2);
     this.foreground.add(this.nearSun, this.nearAmbient, this.nearFill, this.avatar, this.gnomon, this.shadow);
+    // El humano realista de Character-Studio llega aparte: hasta entonces se
+    // ve la figura procedural de reserva.
+    void loadRealHero(this.avatar).then((loaded) => {
+      if (loaded && !this.disposed) this.refresh();
+    });
   }
 
   /** Dónde apunta el ratón (normalizado −1..1); null para apuntar al centro. */
@@ -955,11 +961,14 @@ export class Landscape {
   }
 
   dispose(): void {
+    this.disposed = true;
     for (const group of this.targetGroups) clearGroup(group);
     this.foreground.traverse((object) => {
-      const { geometry, material } = object as Partial<Mesh<BufferGeometry, MeshStandardMaterial>>;
-      geometry?.dispose();
-      material?.dispose();
+      const mesh = object as Partial<Mesh<BufferGeometry, MeshStandardMaterial>> & { userData?: { shared?: boolean } };
+      // El GLB realista se cachea y se clona: sus geometrías y materiales siguen vivos.
+      if (mesh.userData?.shared) return;
+      mesh.geometry?.dispose();
+      mesh.material?.dispose();
     });
     this.foreground.clear();
     for (const point of [this.sunDirection, this.moonValue]) {

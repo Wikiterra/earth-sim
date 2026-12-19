@@ -30,7 +30,7 @@ pnpm bench        # medidas de rendimiento en Chromium
 | Mundo (`world/`) | esfera/disco/rectángulo con textura equirectangular, terminador suave, halo atmosférico, rejilla, domos, estrellas, sol y luna |
 | Disc Earth | domo general y **cúpula inferior (infierno)** con el toro electromagnético animado; el domo es azimutal y está centrado en el polo norte |
 | Profundidad | los mundos planos tienen **canto** (pared vertical de 350 km), no son una hoja de papel; las estrellas solo se dibujan en el hemisferio superior |
-| A pie | un solo paisaje curvo (radio efectivo R′) para la tercera persona y los prismáticos; de 0 a 100 km de altura; vuelo automático (2D en el suelo, 3D en el aire); láser que apunta en cualquier dirección; sombra y gnomon; objetivos y fórmulas del horizonte |
+| A pie | un solo paisaje curvo (radio efectivo R′) para la tercera persona y los prismáticos; de 0 a 100 km de altura; héroe humano realista de Character-Studio (`public/hero/hero.glb`, de pie y volando); vuelo automático (2D en el suelo, 3D en el aire); láser que apunta en cualquier dirección; sombra y gnomon; objetivos y fórmulas del horizonte |
 | Interfaz (`ui/`) | reloj UTC, deslizador de un día o un año que se reproduce por día, semana, mes o año; unidades métricas o imperiales; K, °C o °F; temas claro/oscuro con contraste AA |
 | Demos | Las seis de Godot (Intro, Eclipses, Equinox, DayNight, Poles, Stars) con su reproductor y textos del CSV |
 | Carta natal | Rueda, posiciones, aspectos, elementos y gematría; 48 precargados y perfiles propios; **viaja a la fecha del nacimiento** y restaura al salir; efemérides por partes (solo el año necesario) |
@@ -75,8 +75,12 @@ mirada láser que apunta a cualquier punto en 3D (suelo, objetivos o cielo; con
 ratón, al puntero; en táctil, hacia donde mira), prismáticos y telescopio. No
 hay botón de volar: en el suelo se anda en el plano (4 direcciones) y, al
 despegar (con `Mayús` al avanzar o mirando hacia arriba), se vuela libre en 3D
-hacia donde se mira, con ratón o palanca, hasta 100 km de altitud. La complexión
-del héroe sale del genoma de Character-Studio (AI-Creative) en
+hacia donde se mira, con ratón o palanca, hasta 100 km de altitud. El héroe es
+un **humano realista** del maestro MPFB2 de Character-Studio (AI-Creative),
+horneado en `public/hero/hero.glb` con dos posturas (de pie y volando), piel,
+ojos, pelo y cejas CC0; se descarga solo al entrar a Explorar (ver
+[`public/hero/README.md`](public/hero/README.md)). Si no llega, se queda la
+figura procedural de reserva, con la paleta y el genoma de
 `docs/design/hero-genome.json`. En Explorar se ocultan la línea de tiempo y la
 barra inferior, y la leyenda solo se enseña en escritorio, en el lateral derecho.
 Los mandos están en [`docs/VISTAS.md`](docs/VISTAS.md). Abajo, la barra de cámara da en vivo altura,
