@@ -5,11 +5,12 @@ import { straightSight } from "../core/flat-sight";
 import { fromParts } from "../core/dates";
 
 describe("corte del terreno", () => {
-  it("cubre los 500 km con capas ordenadas y más densas hacia abajo", () => {
+  it("cubre los 3.500 km, siete veces los 500 de antes, con capas ordenadas y más densas hacia abajo", () => {
     expect(LAYERS_PREM.at(-1)!.bottom).toBe(THICKNESS_KM);
     expect(densityAt(1)).toBeLessThan(densityAt(30));
     expect(densityAt(30)).toBeLessThan(densityAt(450));
-    expect(drawnFraction(35)).toBeGreaterThan(0.25);
+    expect(densityAt(450)).toBeLessThan(densityAt(3000));
+    expect(drawnFraction(35)).toBeGreaterThan(0.15);
   });
 
   it("pinta siempre lo mismo y opaco", () => {

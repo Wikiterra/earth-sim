@@ -31,7 +31,7 @@ pnpm bench        # medidas de rendimiento en Chromium
 | Disc Earth | domo general y **cúpula inferior (infierno)** con el toro electromagnético animado; el domo es azimutal y está centrado en el polo norte |
 | Profundidad | los mundos planos tienen **canto** (pared vertical de 350 km), no son una hoja de papel; las estrellas solo se dibujan en el hemisferio superior |
 | A pie | un solo paisaje curvo (radio efectivo R′) para la tercera persona y los prismáticos; de 0 a 12 km de altura con escala logarítmica; sombra y gnomon; objetivos y fórmulas del horizonte |
-| Interfaz (`ui/`) | reloj UTC, barra de tiempo por hora, día, semana, mes lunar o año; unidades métricas o imperiales; K, °C o °F; temas claro/oscuro con contraste AA |
+| Interfaz (`ui/`) | reloj UTC, deslizador de un año que se reproduce por día, semana, mes o año; unidades métricas o imperiales; K, °C o °F; temas claro/oscuro con contraste AA |
 | Demos | Las seis de Godot (Intro, Eclipses, Equinox, DayNight, Poles, Stars) con su reproductor y textos del CSV |
 | Carta natal | Rueda, posiciones, aspectos, elementos y gematría; 48 precargados y perfiles propios; **viaja a la fecha del nacimiento** y restaura al salir; efemérides por partes (solo el año necesario) |
 
@@ -52,16 +52,18 @@ La tarjeta de datos da el mediodía solar en Greenwich, salta al próximo eclips
 de Sol o de Luna y avisa fuera de 1850–2100. El domo personal es dorado y el
 grande, plateado.
 
-El disco y el rectángulo tienen 500 km de grosor con un corte en capas
+El disco y el rectángulo tienen 3.500 km de grosor con un corte en capas
 (densidades del modelo PREM; las capas someras van ampliadas y las cavidades son
 ilustrativas). En un eclipse de Sol se dibuja la trayectoria de la sombra
 (aproximada, a unos cientos de km) y en el disco la tarjeta compara el Sol visto
 con el que daría la luz en línea recta.
 
 Arriba, la fecha UTC (`AAAA-MM-DD HH:MM`) con reproducir/pausa: cada campo se
-escribe o se sube y baja con ▲▼. La barra de tiempo elige el ciclo, su velocidad
-y el interruptor **Reloj** (la esfera de husos). A pie, cambiar de geometría
-conserva lugar, rumbo y altura; en disco y rectángulo el suelo es plano.
+escribe o se sube y baja con ▲▼. La barra de tiempo tiene el ciclo que se
+reproduce (día en 10 s, semana en 20, mes en 30, año en 60), el reloj de 24
+husos, «hoy» (vuelve al momento actual y pausa) y el deslizador de un año. A
+pie, cambiar de geometría conserva lugar, rumbo y altura; en disco y rectángulo
+el suelo es plano.
 
 A pie te acompaña el **Capitán Cénit**, héroe propio de traje amarillo, con
 mirada láser y telescopio. Abajo, la barra de cámara da en vivo altura,
@@ -137,6 +139,6 @@ El estado (fecha, lugar, forma, capas) queda escrito en la URL: copiarla compart
 |---|---|
 | Mapa | arrastrar gira la vista; Ctrl/Cmd desplaza la superficie; Mayús inclina; dos dedos desplazan; doble clic vuela; `N` norte arriba; `R` inicio; flechas mueven; `RePág`/`AvPág` o `+`/`−` suben y bajan la cámara |
 | A pie | arrastrar el muñeco de «Explorar» al mapa; `∞` prismáticos; WASD, flechas o clic en el suelo; `V` tercera persona; `RePág`/`AvPág`, `+`/`−` o `Q`/`E` altura; minimapa y brújula |
-| Tiempo | espacio reproduce; `«` `»` hacia atrás o delante, más deprisa cada vez; `,` `.` ±1 día (Mayús ±1 hora) |
+| Tiempo | espacio reproduce; `,` `.` ±1 día (Mayús ±1 hora) |
 
 El relieve del mapa y del suelo sale de `public/terrain/` (ver su `README.md`).

@@ -1,52 +1,26 @@
 import { fromParts as fromDate, stepDate, text, withField } from "../core/dates";
-// Ventanas del deslizador, lunaciones y unidades.
+// El deslizador del año, los ritmos, las lunaciones y las unidades.
 
 import { describe, expect, it } from "vitest";
 import { fromParts, toParts } from "../core/dates";
-import { DEFAULT_SPEED, SPEEDS, shiftWindow, dateAtStep, lunation, newMoon, timeWindow, VIEWS, wrapInWindow, VIEW_SPEEDS, type Labels } from "../core/timeline";
+import { CYCLES, dateAtStep, daysPerSecond, lunation, newMoon, yearWindow, type Labels } from "../core/timeline";
 import { fromKelvin, formatHeight, formatDistance, formatTemperature } from "../core/units";
 
-const labels: Labels = { month: (m) => `m${m}`, weekday: (d) => `d${d}` };
+const labels: Labels = { month: (m) => `m${m}` };
 
 describe("línea de tiempo", () => {
   const date = fromParts(2024, 2, 29, 10, 37);
 
-  it("cada ventana contiene la fecha y el paso cero es su inicio", () => {
-    for (const view of VIEWS) {
-      const v = timeWindow(view, date, labels);
-      expect(date, view).toBeGreaterThanOrEqual(v.start);
-      expect(date, view).toBeLessThan(v.start + v.duration);
-      for (const m of v.ticks) expect(m.offset).toBeLessThanOrEqual(v.duration + 1e-9);
-    }
-  });
-
-  it("parte la hora en minutos, el día en horas y el año en meses", () => {
-    expect(timeWindow("hour", date, labels).ticks).toHaveLength(61);
-    expect(timeWindow("day", date, labels).ticks).toHaveLength(25);
-    const year = timeWindow("year", date, labels);
+  it("abarca el año de la fecha, con sus doce meses", () => {
+    const year = yearWindow(date, labels);
     expect(year.duration).toBe(366);
     expect(year.ticks.flatMap((m) => m.label ?? [])).toHaveLength(12);
+    expect(toParts(yearWindow(fromParts(2027, 1, 1, 0, 0), labels).start).year).toBe(2027);
   });
 
-  it("una hora en punto pertenece a su hora y la semana empieza en lunes", () => {
-    const onTheHour = fromParts(2026, 12, 18, 10, 0);
-    expect(toParts(timeWindow("hour", onTheHour, labels).start).hour).toBe(10);
-    const monday = toParts(timeWindow("week", onTheHour, labels).start);
-    // El 18.12.2026 es viernes.
-    expect([monday.month, monday.day, monday.hour]).toEqual([12, 14, 0]);
-  });
-
-  it("mover el deslizador conserva lo más fino que el paso", () => {
-    const year = timeWindow("year", date, labels);
+  it("mover el deslizador cambia el día y conserva la hora", () => {
+    const year = yearWindow(date, labels);
     expect(toParts(dateAtStep(year, date, 0))).toMatchObject({ month: 1, day: 1, hour: 10, minute: 37 });
-    const clockText = timeWindow("hour", date, labels);
-    expect(toParts(dateAtStep(clockText, date, 59))).toMatchObject({ hour: 10, minute: 59 });
-  });
-
-  it("‹ y › saltan una ventana entera", () => {
-    expect(toParts(shiftWindow("year", date, 1))).toMatchObject({ year: 2025, month: 2, day: 28 });
-    expect(toParts(shiftWindow("week", date, -1))).toMatchObject({ month: 2, day: 22 });
-    expect(lunation(shiftWindow("moon", date, 1))).toBe(lunation(date) + 1);
   });
 
   it("la luna nueva coincide con la de los eclipses de Sol", () => {
@@ -80,18 +54,12 @@ describe("unidades", () => {
 });
 
 describe("reproducción", () => {
-  const date = fromParts(2024, 3, 10, 12, 0);
-
-  it("las velocidades van de menor a mayor y cada vista tiene la suya", () => {
-    for (const [i, s] of SPEEDS.entries()) if (i > 0) expect(s.days).toBeGreaterThan(SPEEDS[i - 1]!.days);
-    for (const view of VIEWS) expect(SPEEDS[DEFAULT_SPEED[view]]).toBeDefined();
-  });
-
-  it("en bucle, salir por un extremo entra por el otro", () => {
-    const v = timeWindow("day", date, labels);
-    expect(wrapInWindow(v, date)).toBe(date);
-    expect(wrapInWindow(v, v.start + v.duration + 0.25)).toBeCloseTo(v.start + 0.25, 9);
-    expect(wrapInWindow(v, v.start - 0.25)).toBeCloseTo(v.start + 0.75, 9);
+  it("cada ciclo pasa entero en sus segundos, y los largos van más deprisa", () => {
+    for (const cycle of ["day", "week", "month", "year"] as const) {
+      expect(daysPerSecond(cycle) * CYCLES[cycle].seconds).toBeCloseTo(CYCLES[cycle].days, 9);
+    }
+    expect(daysPerSecond("day")).toBeLessThan(daysPerSecond("week"));
+    expect(daysPerSecond("month")).toBeLessThan(daysPerSecond("year"));
   });
 });
 
@@ -110,8 +78,5 @@ describe("campos de la fecha", () => {
     expect(text(withField(at(2026, 4, 10, 10, 0), "hour", 99))).toBe("2026-04-10 23:00 UTC");
   });
 
-  it("ofrece en cada vista su velocidad por defecto", () => {
-    for (const v of VIEWS) expect(VIEW_SPEEDS[v]).toContain(DEFAULT_SPEED[v]);
-  });
 });
 

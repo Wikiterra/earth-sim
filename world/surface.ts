@@ -160,7 +160,7 @@ export function createSurface(forma: Shape, radius: number, map: Texture | null)
 }
 
 /**
- * Canto del terreno: el corte de 500 km (ver `core/strata.ts`) del disco y del rectángulo. Sin él, vistos de
+ * Canto del terreno: el corte de 3.500 km (ver `core/strata.ts`) del disco y del rectángulo. Sin él, vistos de
  * canto, los mundos planos son una hoja de papel sin profundidad. La esfera no
  * lo necesita (se ve como un globo macizo).
  */

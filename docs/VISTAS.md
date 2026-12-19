@@ -5,7 +5,7 @@
 | Nombre | Consulta | Ejemplo |
 |---|---|---|
 | Móvil vertical | base (sin consulta) | 390 × 844 |
-| Móvil ancho | `min-width: 381px` y `421px` | marca, «UTC», todas las horas |
+| Móvil ancho | `min-width: 381px` y `421px` | marca y «UTC» |
 | Móvil apaisado | `min-width: 561px` y `max-height: 500px` | 844 × 390 |
 | Tablet | `min-width: 721px` y `min-height: 501px` | 820 × 1180 |
 | Escritorio y tablet apaisada | `min-width: 901px` | 1180 × 820, 1440 × 900 |
@@ -39,7 +39,9 @@ Móvil vertical        Móvil apaisado             Tablet y escritorio
 
 - Móvil: botones de 44 px con el dedo (▲▼, zoom, poderes, barra de tiempo);
   poderes en fila bajo la ficha; el panel Horizonte no tapa la palanca ni
-  «Salir»; el interruptor Reloj queda tras «⋯».
+  «Salir».
+- Barra de tiempo: ciclo, reloj, hoy y deslizador de un año; en móvil
+  vertical el deslizador va en su propia fila.
 - Apaisado: barra superior en una fila; ficha centrada y poderes en columna.
 - Tablet: ficha bajo la barra sin tapar las demos; demos centradas.
 - Escritorio: foco visible en listas y desplegables; `dvh` y

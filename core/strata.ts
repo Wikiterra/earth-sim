@@ -1,12 +1,14 @@
 /**
- * strata.ts — el corte del terreno de los mundos planos: 500 km en capas.
+ * strata.ts — el corte del terreno de los mundos planos: 3.500 km en capas.
  *
  * Profundidades y densidades del modelo PREM (Dziewonski y Anderson, 1981). El
  * color sale de la densidad: claro arriba y, al hacerse más denso, más oscuro y
  * rojizo. Las cavidades son ilustrativas.
  */
 
-export const THICKNESS_KM = 500;
+export const THICKNESS_KM = 3500;
+
+const DEPTH_POWER = 0.4;
 
 export interface Layer {
   key: string;
@@ -23,7 +25,9 @@ export const LAYERS_PREM: readonly Layer[] = [
   { key: "lithosphere", bottom: 100, density: [3.37, 3.38] },
   { key: "asthenosphere", bottom: 220, density: [3.3, 3.36] },
   { key: "upper_mantle", bottom: 410, density: [3.44, 3.54] },
-  { key: "transition", bottom: THICKNESS_KM, density: [3.72, 3.85] },
+  { key: "transition", bottom: 660, density: [3.72, 3.99] },
+  { key: "lower_mantle", bottom: 2891, density: [4.38, 5.57] },
+  { key: "outer_core", bottom: THICKNESS_KM, density: [9.9, 10.5] },
 ];
 
 export function layerAt(depthKm: number): Layer {
@@ -45,7 +49,11 @@ const STOPS: ReadonlyArray<readonly [number, Rgb]> = [
   [3.3, [128, 74, 58]],
   [3.4, [112, 50, 44]],
   [3.55, [150, 46, 36]],
-  [3.85, [224, 92, 34]],
+  [3.99, [224, 92, 34]],
+  [4.4, [240, 122, 36]],
+  [5.57, [255, 182, 64]],
+  [9.9, [255, 224, 140]],
+  [10.5, [255, 244, 204]],
 ];
 
 export function densityColor(density: number): Rgb {
@@ -58,10 +66,10 @@ export function densityColor(density: number): Rgb {
 
 /**
  * Altura dibujada (0 arriba, 1 abajo) de una profundidad. No es lineal: así la
- * corteza, un 7 % del grosor, se lleva una cuarta parte y se ven sus capas.
+ * corteza, un 1 % del grosor, se lleva un 16 % y se ven sus capas.
  */
 export function drawnFraction(depthKm: number): number {
-  return Math.sqrt(Math.min(Math.max(depthKm / THICKNESS_KM, 0), 1));
+  return Math.min(Math.max(depthKm / THICKNESS_KM, 0), 1) ** DEPTH_POWER;
 }
 
 /** Azar repetible (mulberry32): el corte es siempre el mismo. */
@@ -102,7 +110,7 @@ export function paintStrata(width: number, height: number): Uint8Array {
     for (let y = 0; y < height; y += 1) {
       const f = y / (height - 1);
       const bent = Math.min(Math.max(f + wave * Math.min(f * 8, 1), 0), 1);
-      const depth = bent * bent * THICKNESS_KM;
+      const depth = bent ** (1 / DEPTH_POWER) * THICKNESS_KM;
       const layer = layerAt(depth);
       const below = drawnFraction(layer.bottom) - bent;
       const seam = layer.bottom < THICKNESS_KM && below < 1.5 / height ? 0.62 : 1;

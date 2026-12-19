@@ -1,38 +1,28 @@
 /**
- * timeline-bar.ts — la barra de tiempo: a la vista, ciclo (día, semana, mes
- * lunar o año), su velocidad, el interruptor del reloj y el deslizador; tras
- * «⋯», retroceder, bucle y «Hoy». Reproducir va junto a la fecha.
+ * timeline-bar.ts — la barra de tiempo: el ciclo que se reproduce (día, semana,
+ * mes o año), el reloj de 24 husos, «hoy» y el deslizador de un año.
+ * Reproducir va junto a la fecha.
  */
 
 import { UNIX_DAYS_TO_EPOCH, toParts } from "../core/dates";
-import {
-  DEFAULT_SPEED,
-  SPEEDS,
-  VIEW_SPEEDS,
-  VIEWS,
-  dateAtStep,
-  shiftWindow,
-  timeWindow,
-  wrapInWindow,
-  type Labels,
-  type TimeWindow,
-  type View,
-} from "../core/timeline";
+import { CYCLES, dateAtStep, daysPerSecond, yearWindow, type Cycle, type TimeWindow } from "../core/timeline";
 import type { SimState } from "../sim/state";
-import { button, node, bindLabel, holdButton, segmented } from "./dom";
+import { button, node, bindLabel } from "./dom";
 import type { I18n } from "./i18n";
 
-const VIEW_KEY = "earthsim:time-view";
-
-/** La hora suelta no aporta nada sobre el día: no se ofrece. */
-const SHOWN: readonly View[] = VIEWS.filter((v) => v !== "hour");
+const CYCLE_KEY = "earthsim:time-cycle";
 const pad2 = (n: number) => String(n).padStart(2, "0");
 const now = () => Date.now() / 86_400_000 - UNIX_DAYS_TO_EPOCH;
 
-function savedView(): View {
+const icon = (path: string) =>
+  `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+const CLOCK_SVG = icon('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>');
+const RESET_SVG = icon('<path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v5h5"/>');
+
+function savedCycle(): Cycle {
   try {
-    const v = localStorage.getItem(VIEW_KEY) as View | null;
-    return v !== null && SHOWN.includes(v) ? v : "day";
+    const v = localStorage.getItem(CYCLE_KEY);
+    return v !== null && v in CYCLES ? (v as Cycle) : "day";
   } catch {
     return "day";
   }
@@ -50,124 +40,65 @@ export interface Timeline {
 export function createTimeline(state: SimState, i18n: I18n, onPlaybackChange: () => void): Timeline {
   const t = (key: string) => i18n.t(`web.${key}`);
   const box = node("div", "timeline");
-  let view = savedView();
+  let cycle = savedCycle();
   let current: TimeWindow | null = null;
   let ticksKey = "";
-  let speedIndex = DEFAULT_SPEED[view];
-  const chosen: Partial<Record<View, number>> = {};
-  /** 1 hacia delante, −1 hacia atrás, 0 en pausa. */
-  let direction: 1 | 0 | -1 = 0;
-  let loop = false;
+  let running = false;
 
-  const iconButton = (className: string, icon: string, key: string, help: string) => {
-    const b = button(icon);
-    b.className = className;
-    i18n.paint(() => {
-      b.title = t(help);
-      b.setAttribute("aria-label", t(key));
-    });
-    return b;
-  };
-  const rewindButton = iconButton("transport", "«", "rewind", "rewind_tip");
   const playButton = button();
   playButton.className = "play";
   bindLabel(i18n, playButton, null, "play_tip");
 
-  const speed = node("select", "speed");
-  i18n.paint(() => {
-    speed.title = t("speed_tip");
-    speed.setAttribute("aria-label", t("speed"));
+  const select = node("select", "cycle");
+  const options = (Object.keys(CYCLES) as Cycle[]).map((value) => {
+    const option = node("option");
+    option.value = value;
+    select.append(option);
+    return option;
   });
-  const setSpeed = (i: number) => {
-    speedIndex = i;
-    chosen[view] = i;
-    speed.value = String(i);
+  i18n.paint(() => {
+    for (const option of options) option.textContent = t(`cycle_${option.value}`);
+    select.setAttribute("aria-label", t("cycle"));
+  });
+  const paintPace = () => {
+    select.value = cycle;
+    select.title = t("cycle_tip").replace("%s", t(`cycle_${cycle}`)).replace("%s", String(CYCLES[cycle].seconds));
   };
-  /** Cada ciclo ofrece sus velocidades y recuerda la elegida. */
-  const paintSpeeds = () => {
-    speed.replaceChildren(
-      ...VIEW_SPEEDS[view].map((i) => {
-        const option = node("option");
-        option.value = String(i);
-        option.textContent = t(SPEEDS[i]!.key);
-        return option;
-      }),
-    );
-    setSpeed(chosen[view] ?? DEFAULT_SPEED[view]);
-  };
-  i18n.paint(paintSpeeds);
-  speed.addEventListener("change", () => setSpeed(Number(speed.value)));
-
-  const views = segmented(SHOWN, (v) => {
-    view = v;
-    paintSpeeds();
+  i18n.paint(paintPace);
+  select.addEventListener("change", () => {
+    cycle = select.value as Cycle;
+    paintPace();
     try {
-      localStorage.setItem(VIEW_KEY, v);
+      localStorage.setItem(CYCLE_KEY, cycle);
     } catch {
       /* sin almacenamiento: solo dura la visita */
     }
-    refresh();
   });
-  views.box.classList.add("views");
-  i18n.paint(() => views.box.setAttribute("aria-label", t("view")));
-  for (const v of SHOWN) bindLabel(i18n, views.buttons[v], `view_${v}`, `view_${v}_tip`);
-  // Los 24 husos: no es un tramo del deslizador, sino una capa sobre el mapa.
-  const clockSwitch = button();
-  clockSwitch.className = "clock-switch";
-  clockSwitch.setAttribute("role", "switch");
-  const clockLabel = node("span");
-  const knob = node("span", "knob");
-  knob.setAttribute("aria-hidden", "true");
-  clockSwitch.append(knob, clockLabel);
-  bindLabel(i18n, clockLabel, "clock_dial");
-  bindLabel(i18n, clockSwitch, null, "utc_tip");
-  clockSwitch.addEventListener("click", () => {
+
+  const iconButton = (className: string, svg: string, key: string) => {
+    const b = button();
+    b.className = className;
+    b.innerHTML = svg;
+    i18n.paint(() => {
+      b.title = t(`${key}_tip`);
+      b.setAttribute("aria-label", t(key));
+    });
+    return b;
+  };
+  // Los 24 husos: no es parte del deslizador, sino una capa sobre el mapa.
+  const clockButton = iconButton("clock-toggle", CLOCK_SVG, "clock_dial");
+  clockButton.addEventListener("click", () => {
     state.ShowUtc = !state.ShowUtc;
     // A pie no hay esfera que mirar: queda puesta para cuando se salga.
     if (state.ShowUtc && !state.WalkMode) state.faceDial();
     else state.update();
   });
-
-  const loopButton = iconButton("loop", "↻", "loop", "loop_tip");
-  loopButton.setAttribute("aria-pressed", "false");
-  loopButton.addEventListener("click", () => {
-    loop = !loop;
-    loopButton.setAttribute("aria-pressed", String(loop));
-  });
-
-  const todayButton = button();
-  todayButton.className = "today";
-  bindLabel(i18n, todayButton, "today", "today_tip");
-  todayButton.addEventListener("click", () => {
-    state.DateTime = now();
-    state.update();
-  });
-
-  // Lo que se usa poco; en estrecho, también la vista y la velocidad.
-  const moreButton = iconButton("time-more", "⋯", "time_more", "time_more");
-  moreButton.setAttribute("aria-expanded", "false");
-  moreButton.addEventListener("click", () => {
-    moreButton.setAttribute("aria-expanded", String(box.classList.toggle("expanded")));
-  });
-
-  /** ‹ › : un toque mueve una ventana; mantener pulsado, repite. */
-  const stepButton = (icon: string, sign: 1 | -1) => {
-    const b = button(icon);
-    b.className = "step";
-    holdButton(b, () => {
-      state.DateTime = shiftWindow(view, state.DateTime, sign);
-      state.update();
-    });
-    return b;
-  };
-  const previousButton = stepButton("‹", -1);
-  const next = stepButton("›", 1);
+  const todayButton = iconButton("today", RESET_SVG, "today");
 
   const track = node("div", "time-track");
   const slider = node("input", "day-line");
   slider.type = "range";
   slider.min = "0";
-  slider.step = "1";
   i18n.paint(() => slider.setAttribute("aria-label", t("timeline")));
   slider.addEventListener("input", () => {
     if (!current) return;
@@ -182,14 +113,23 @@ export function createTimeline(state: SimState, i18n: I18n, onPlaybackChange: ()
   bubble.hidden = true;
   bubble.setAttribute("aria-hidden", "true");
   track.append(slider, ruler, nowMark, bubble);
+  box.append(select, clockButton, todayButton, track);
 
-  /** Fecha y hora de un punto del recorrido, encima del puntero. */
+  const format = (options: Intl.DateTimeFormatOptions, days: number) => {
+    const p = toParts(days);
+    return new Intl.DateTimeFormat(i18n.language, { ...options, timeZone: "UTC" }).format(Date.UTC(p.year, p.month - 1, p.day));
+  };
+  const describe = (days: number) => {
+    const p = toParts(days);
+    return `${format({ day: "numeric", month: "short" }, days)} ${pad2(p.hour)}:${pad2(p.minute)}`;
+  };
+
+  /** Fecha de un punto del recorrido, encima del puntero. */
   const showBubble = (clientX: number) => {
     if (!current) return;
     const r = slider.getBoundingClientRect();
     const fraction = Math.min(Math.max((clientX - r.left - 8) / Math.max(r.width - 16, 1), 0), 1);
-    const step = Math.round(fraction * Number(slider.max));
-    bubble.textContent = describe(dateAtStep(current, state.DateTime, step), true);
+    bubble.textContent = describe(dateAtStep(current, state.DateTime, Math.round(fraction * Number(slider.max))));
     bubble.style.left = `${8 + fraction * (r.width - 16)}px`;
     bubble.hidden = false;
   };
@@ -207,45 +147,20 @@ export function createTimeline(state: SimState, i18n: I18n, onPlaybackChange: ()
     { passive: false },
   );
 
-  const extras = node("div", "time-extras");
-  extras.append(rewindButton, loopButton, todayButton);
-  const sliderRow = node("div", "time-slider");
-  sliderRow.append(previousButton, track, next);
-  box.append(views.box, speed, clockSwitch, sliderRow, moreButton, extras);
-
-  /** Nombres de meses y días del idioma vigente, sin tablas propias. */
-  const labels = (): Labels => {
-    const month = new Intl.DateTimeFormat(i18n.language, { month: "short", timeZone: "UTC" });
-    const day = new Intl.DateTimeFormat(i18n.language, { weekday: "short", timeZone: "UTC" });
-    return {
-      month: (m) => month.format(Date.UTC(2017, m - 1, 1)),
-      // El 2.1.2017 fue lunes.
-      weekday: (d) => day.format(Date.UTC(2017, 0, 2 + d)),
-    };
-  };
-
-  const describe = (days: number, full = false) => {
-    const p = toParts(days);
-    const clockText = `${pad2(p.hour)}:${pad2(p.minute)}`;
-    if (!full && (view === "hour" || view === "day")) return clockText;
-    const date = new Intl.DateTimeFormat(i18n.language, { day: "numeric", month: "short", timeZone: "UTC" });
-    const day = date.format(Date.UTC(p.year, p.month - 1, p.day));
-    return !full && view === "year" ? day : `${day} ${clockText}`;
-  };
-
   const paintRuler = (v: TimeWindow) => {
-    const key = `${view}|${v.start.toFixed(5)}|${i18n.language}`;
+    const key = `${v.start}|${i18n.language}`;
     if (key === ticksKey) return;
     ticksKey = key;
+    // Nombres de mes del idioma vigente, sin tablas propias.
+    const month = new Intl.DateTimeFormat(i18n.language, { month: "short", timeZone: "UTC" });
     ruler.replaceChildren(
       ...v.ticks.map((tick) => {
-        const e = node("span", tick.major ? "time-tick major" : "time-tick");
+        // El rótulo va en medio del mes, sin raya.
+        const e = node("span", tick.label ? "time-tick caption-only" : "time-tick major");
         e.style.left = `${(tick.offset / v.duration) * 100}%`;
-        // En las vistas de semana y año el rótulo va en medio del tramo, sin raya.
-        if (!tick.major && tick.label) e.classList.add("caption-only");
         if (tick.label) {
           const text = node("span");
-          text.textContent = tick.label;
+          text.textContent = month.format(Date.UTC(2017, Number(tick.label) - 1, 1));
           e.append(text);
         }
         return e;
@@ -254,20 +169,15 @@ export function createTimeline(state: SimState, i18n: I18n, onPlaybackChange: ()
   };
 
   const refresh = () => {
-    views.markActive(view);
-    clockSwitch.setAttribute("aria-checked", String(state.ShowUtc));
-    current = timeWindow(view, state.DateTime, labels());
+    clockButton.setAttribute("aria-pressed", String(state.ShowUtc));
+    current = yearWindow(state.DateTime, { month: (m) => String(m) });
     const stepCount = Math.round(current.duration / current.step);
     slider.max = String(stepCount - 1);
     const exact = (state.DateTime - current.start) / current.step;
-    // En marcha el mando se mueve seguido; parado, de paso en paso.
-    slider.step = direction === 0 ? "1" : "any";
-    slider.value = String(Math.min(direction === 0 ? Math.floor(exact + 1 / 2880 / current.step) : exact, stepCount - 1));
+    // En marcha el mando se mueve seguido; parado, de día en día.
+    slider.step = running ? "any" : "1";
+    slider.value = String(Math.min(running ? exact : Math.floor(exact + 1 / 2880), stepCount - 1));
     slider.setAttribute("aria-valuetext", describe(state.DateTime));
-    previousButton.title = t(`prev_${view}`);
-    previousButton.setAttribute("aria-label", previousButton.title);
-    next.title = t(`next_${view}`);
-    next.setAttribute("aria-label", next.title);
     paintRuler(current);
     const fraction = (now() - current.start) / current.duration;
     nowMark.hidden = fraction < 0 || fraction > 1;
@@ -277,37 +187,39 @@ export function createTimeline(state: SimState, i18n: I18n, onPlaybackChange: ()
   let frame = 0;
   let lastTick = 0;
   const paintPlay = () => {
-    const playing = direction !== 0;
-    playButton.textContent = playing ? "⏸" : "▶";
-    playButton.setAttribute("aria-label", t(playing ? "pause" : "play").replace(/^\S+\s/, ""));
-    playButton.setAttribute("aria-pressed", String(playing));
-    rewindButton.setAttribute("aria-pressed", String(direction === -1));
+    playButton.textContent = running ? "⏸" : "▶";
+    playButton.setAttribute("aria-label", t(running ? "pause" : "play").replace(/^\S+\s/, ""));
+    playButton.setAttribute("aria-pressed", String(running));
   };
   const tick = (time: number) => {
-    if (direction === 0) return;
+    if (!running) return;
     frame = requestAnimationFrame(tick);
     // Tras una pestaña dormida no se salta de golpe.
     const dt = Math.min((time - lastTick) / 1000, 0.5);
     lastTick = time;
-    const days = state.DateTime + direction * SPEEDS[speedIndex]!.days * dt;
-    state.DateTime = loop && current ? wrapInWindow(current, days) : days;
+    state.DateTime += daysPerSecond(cycle) * dt;
     state.update();
   };
-  const play = (to: 1 | 0 | -1) => {
-    const was = direction;
-    direction = to;
-    if (was === 0 && to !== 0) {
+  const play = (on: boolean) => {
+    if (on === running) return;
+    running = on;
+    if (on) {
       lastTick = performance.now();
       frame = requestAnimationFrame(tick);
-    } else if (to === 0) cancelAnimationFrame(frame);
+    } else cancelAnimationFrame(frame);
     paintPlay();
     refresh();
-    if ((was === 0) !== (to === 0)) onPlaybackChange();
+    onPlaybackChange();
   };
-  const toggle = () => play(direction === 0 ? 1 : 0);
+  const toggle = () => play(!running);
   playButton.addEventListener("click", toggle);
-  rewindButton.addEventListener("click", () => play(direction === -1 ? 0 : -1));
+  // Volver a empezar: en pausa y en el momento actual.
+  todayButton.addEventListener("click", () => {
+    play(false);
+    state.DateTime = now();
+    state.update();
+  });
   i18n.paint(paintPlay);
 
-  return { box, playButton, playing: () => direction !== 0, toggle, refresh };
+  return { box, playButton, playing: () => running, toggle, refresh };
 }
