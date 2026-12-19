@@ -58,7 +58,12 @@ Por orden de provecho:
    juntar los poderes en un botón desplegable.
 4. Tablet vertical: dock y barra de tiempo en una sola franja.
 5. Escritorio: atajos de teclado para los poderes (`L` láser, `T` telescopio).
-6. Maquetas en pen.dev: sin hacer, se agotó la cuota del plan gratuito.
+
+Las maquetas de las vistas, con las propuestas 2 a 4 dibujadas, están en
+[`design/earth-sim.pen`](design/earth-sim.pen) (JSON) y su dibujo en
+[`design/earth-sim.svg`](design/earth-sim.svg). Se editan con `pen-cli`
+(Toolbox `design-art/pen-cli`), sin MCP. Si la extensión `.pen` da problemas, se
+renombra a `.pen.json`.
 
 ## Reglas del CSS
 

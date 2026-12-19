@@ -79,7 +79,8 @@ refracción); en disco y rectángulo el suelo es plano, nada queda oculto y el
 horizonte es el borde del mundo en la dirección en que se mira.
 
 Las vistas, sus tamaños y las mejoras pendientes están en
-[`docs/VISTAS.md`](docs/VISTAS.md). El CSS vive en `ui/styles/`, móvil primero.
+[`docs/VISTAS.md`](docs/VISTAS.md). La recomendación para Android e iOS, en
+[`docs/MOVIL.md`](docs/MOVIL.md). El CSS vive en `ui/styles/`, móvil primero.
 
 ## Carta natal
 
