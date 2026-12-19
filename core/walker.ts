@@ -19,9 +19,9 @@ export const EYE_HEIGHT_M = 1.7;
 export const WALK_FOV = 62;
 export const WALK_FOV_MIN = 40;
 export const WALK_FOV_MAX = 70;
-/** Altura del ojo: del nivel del suelo a la de un vuelo de línea (12 km). */
+/** Altura del ojo: del nivel del suelo a la línea de Kármán (100 km). */
 export const MIN_ALTITUDE_M = 0;
-export const MAX_ALTITUDE_M = 12_000;
+export const MAX_ALTITUDE_M = 100_000;
 /** Velocidad vertical mínima al volar. */
 export const ASCENT_MPS = 5;
 /** Codo de la escala de altura: por debajo es casi lineal, por encima logarítmica. */

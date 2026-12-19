@@ -1,14 +1,13 @@
 /**
  * camera-bar.ts — datos de la cámara en vivo, al estilo de Google Earth: altura,
- * posición, cota del terreno y barra de escala. Los ▲▼ suben y bajan para quien
- * no tiene teclado (RePág / AvPág).
+ * posición, cota del terreno y barra de escala. Sin botones de subir y bajar:
+ * en órbita se usa el zoom (+/−, rueda o pellizco) y a pie, la mirada.
  */
 
 import { dms, formatNumber, planeCoords, scaleBar } from "../core/coords";
 import { formatDistance, formatKilometers } from "../core/units";
-import { altitudeFromFraction, fractionFromAltitude } from "../core/walker";
 import type { SimState } from "../sim/state";
-import { bindLabel, button, holdButton, node } from "./dom";
+import { node } from "./dom";
 import type { I18n } from "./i18n";
 import type { Preferences } from "./preferences";
 
@@ -30,7 +29,6 @@ export function createCameraBar(
   i18n: I18n,
   preferences: Preferences,
   info: () => CameraInfo,
-  zoom: (factor: number) => void,
 ): HTMLElement {
   const box = node("div", "camera-bar");
   const text = node("button", "camera-text");
@@ -47,20 +45,7 @@ export function createCameraBar(
   ruler.setAttribute("aria-hidden", "true");
   scale.append(scaleText, ruler);
 
-  const move = (direction: 1 | -1) => {
-    if (!state.WalkMode) return zoom(direction === 1 ? 1 / 1.12 : 1.12);
-    state.WalkAltitude = altitudeFromFraction(fractionFromAltitude(state.WalkAltitude) + direction * 0.02);
-    state.update();
-  };
-  const arrows = ([1, -1] as const).map((direction) => {
-    const b = button(direction === 1 ? "▲" : "▼");
-    b.className = "camera-step";
-    bindLabel(i18n, b, null, direction === 1 ? "camera_up" : "camera_down");
-    i18n.paint(() => b.setAttribute("aria-label", b.title));
-    holdButton(b, () => move(direction));
-    return b;
-  });
-  box.append(text, scale, ...arrows);
+  box.append(text, scale);
 
   const length = (meters: number) =>
     meters >= 100_000

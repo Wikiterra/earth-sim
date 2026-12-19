@@ -19,10 +19,13 @@ import { WALK_FOV } from "../core/walker";
 import { FOCAL_FRAME_MM, FOCAL_BINOCULARS_MM } from "../core/horizon-view";
 import type { SimState } from "../sim/state";
 import type { DemoPlayer } from "../sim/demo-player";
-import { formatDistance } from "../core/units";
+import { formatDistance, formatHeight } from "../core/units";
 import { createSettingsMenu } from "./settings";
 import { northAngle } from "../core/camera";
+import { moveMode } from "../core/flight";
+import type { AimInfo } from "../core/aim";
 import { button, bindLabel as rotularCon } from "./dom";
+import { icon } from "./icons";
 import type { Preferences } from "./preferences";
 import { createTimeline } from "./timeline-bar";
 import type { I18n } from "./i18n";
@@ -43,9 +46,8 @@ const ICONS = {
   layers: "▤",
 } as const;
 
-/** El muñeco que se arrastra al mapa. Dibujo propio. */
-const WALKER_SVG =
-  '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor"><circle cx="12" cy="4.5" r="3.5"/><path d="M8 9h8l2.2 6.2-2.3.8L15 13.5V23h-2.4v-6h-1.2v6H9v-9.500L8.100 16l-2.300-.8z"/></svg>';
+/** El icono que se arrastra al mapa para entrar a Explorar (superhéroe). */
+const WALKER_SVG = icon("superman");
 
 interface Layer {
   keys: Array<keyof SimState>;
@@ -102,9 +104,11 @@ function degreesText(value: number, positive: string, negative: string): string 
 
 export interface Hud {
   refresh(): void;
+  /** Texto del objetivo apuntado por el láser (null si no apunta a nada). */
+  setAim(info: AimInfo | null): void;
   topBar: HTMLElement;
   footer: HTMLElement;
-  /** Tarjeta de Sol, Luna y observador: ahí se monta la carta. */
+  /** Leyenda de Sol, Luna, observador y héroe: ahí se monta la carta. */
   readout: HTMLElement;
   /** Menú que despliega «Parámetros». */
   params: HTMLElement;
@@ -172,16 +176,66 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
 
   topBar.append(leftSide, middle, rightSide);
 
-  // --- lectura centrada (sol, luna, observador) ---
+  // --- leyenda (sol, luna, observador y, a pie, el héroe) ---
   const readout = document.createElement("div");
   readout.className = "readout";
-  const sunReadout = document.createElement("span");
-  const moonReadout = document.createElement("span");
-  const placeReadout = document.createElement("span");
-  const noonReadout = document.createElement("span");
-  const flatReadout = document.createElement("span");
+  readout.setAttribute("role", "region");
+  i18n.paint(() => readout.setAttribute("aria-label", t("legend")));
+
+  const legendHead = document.createElement("div");
+  legendHead.className = "legend-head";
+  const legendTitle = document.createElement("span");
+  legendTitle.className = "legend-kicker";
+  i18n.paint(() => (legendTitle.textContent = t("legend")));
+  const legendState = document.createElement("span");
+  legendState.className = "legend-state";
+  legendState.hidden = true;
+  legendHead.append(legendTitle, legendState);
+
+  /** Fila de la leyenda: icono, rótulo y valor. Se oculta sola si falta el valor. */
+  const legendBody = document.createElement("div");
+  legendBody.className = "legend-body";
+  const legendRow = (className: string, glyph: string, labelKey: string) => {
+    const row = document.createElement("div");
+    row.className = `legend-row ${className}`;
+    const mark = document.createElement("span");
+    mark.className = "legend-ic";
+    mark.setAttribute("aria-hidden", "true");
+    mark.textContent = glyph;
+    const label = document.createElement("span");
+    label.className = "legend-key";
+    i18n.paint(() => (label.textContent = t(labelKey)));
+    const value = document.createElement("span");
+    value.className = "legend-value";
+    row.append(mark, label, value);
+    legendBody.append(row);
+    return { row, value };
+  };
+
+  const sunReadout = legendRow("sun", "☀", "layer_sun").value;
+  const moonReadout = legendRow("moon", "☾", "layer_moon").value;
+  const flatReadout = legendRow("flat", "◉", "flat_sight").value;
+  const placeReadout = legendRow("place", "◎", "observer").value;
+  const noonReadout = legendRow("noon", "◷", "solar_noon").value;
+  const horizonReadout = legendRow("horizon", "∞", "hz_title").value;
+  horizonReadout.hidden = true;
+
+  const star = String.fromCodePoint(0x2726);
+  const heroRow = legendRow("hero", star, "hero_name");
+  const heroModeReadout = heroRow.value;
+  heroModeReadout.hidden = true;
+  const altitudeReadout = legendRow("altitude", "▲", "altitude").value;
+  altitudeReadout.hidden = true;
+  const aimReadout = legendRow("laser", "◈", "laser").value;
+  aimReadout.hidden = true;
+
   const rangeReadout = document.createElement("span");
-  rangeReadout.className = "range-note";
+  rangeReadout.className = "legend-note range-note";
+  rangeReadout.hidden = true;
+  const legendHint = document.createElement("p");
+  legendHint.className = "legend-hint";
+  legendHint.hidden = true;
+
   const eclipseButton = button("", "");
   eclipseButton.className = "eclipse-next";
   let eclipse: Eclipse | null = null;
@@ -191,13 +245,28 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
     state.DateTime = eclipse.time;
     state.update();
   });
-  const horizonReadout = document.createElement("span");
-  horizonReadout.hidden = true;
+  let aim: AimInfo | null = null;
+  const paintAim = () => {
+    const visible = state.WalkMode && aim !== null;
+    aimReadout.hidden = !visible;
+    if (!aim) return;
+    const distance = formatDistance(aim.distance, options.preferences.units);
+    aimReadout.textContent =
+      aim.kind === "target"
+        ? t("aim_target").replace("%d", String((aim.target ?? 0) + 1)).replace("%s", distance)
+        : aim.kind === "ground"
+          ? t("aim_ground").replace("%s", distance)
+          : t("aim_sky");
+    aimReadout.classList.toggle("aim-lock", aim.kind === "target");
+  };
+  legendBody.append(rangeReadout, legendHint, eclipseButton);
+
   const chartReadout = button();
   chartReadout.className = "chart-chip";
   bindLabel(chartReadout, null, "chart_tip");
   chartReadout.addEventListener("click", () => options.onOpenChart?.());
-  // En pantallas pequeñas la tarjeta se queda en una línea hasta que se pide.
+
+  // En pantallas pequeñas la leyenda se pliega en una línea hasta que se pide.
   const readoutToggle = button("", "");
   readoutToggle.className = "readout-toggle";
   const openReadout = (open: boolean) => {
@@ -212,7 +281,7 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
   });
   readout.addEventListener("click", () => openReadout(true));
   i18n.paint(() => readoutToggle.setAttribute("aria-label", i18n.t("web.details")));
-  readout.append(readoutToggle, sunReadout, flatReadout, moonReadout, placeReadout, noonReadout, rangeReadout, horizonReadout, eclipseButton, chartReadout);
+  readout.append(readoutToggle, legendHead, legendBody, chartReadout);
 
   // --- pie: línea de tiempo y grupos ---
   const footer = document.createElement("footer");
@@ -300,7 +369,7 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
   bindLabel(compass, null, "compass_tip");
   const walkButton = button("", "");
   walkButton.className = "street-view";
-  walkButton.innerHTML = `${WALKER_SVG}<span class="txt"></span>`;
+  walkButton.innerHTML = `<span class="ic">${WALKER_SVG}</span><span class="txt"></span>`;
   const horizonButton = button("∞", "");
   horizonButton.className = "binoculars-toggle";
   bindLabel(horizonButton, null, "horizon_mode_tip");
@@ -476,13 +545,13 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
     const chartTitle = state.ChartMode ? (options.chartName?.() ?? t("chart")) : t("chart");
     chartReadout.textContent = `✶ ${chartTitle} ${chartOpen ? "▴" : "▾"}`;
 
-    sunReadout.innerHTML = `<b>${t("layer_sun")}</b> ${sunDirection.azimuth.toFixed(0)}° az · ${sunDirection.elevation.toFixed(0)}° alt`;
-    moonReadout.innerHTML =
-      `<b>${t("layer_moon")}</b> ${moonValue.elevation < 0 ? t("below_horizon") : `${moonValue.azimuth.toFixed(0)}° az · ${moonValue.elevation.toFixed(0)}° alt`}` +
-      ` · ${(litFraction * 100).toFixed(0)} % ${t("lit")}`;
-    placeReadout.textContent = state.WalkMode
-      ? t(window.matchMedia("(pointer: coarse)").matches ? "walk_hint_touch" : "walk_hint")
-      : `${t("observer")} ${degreesText(state.ObserverLat, "N", "S")}, ${degreesText(state.ObserverLong, t("east"), t("west"))} · zoom ${state.Zoom.toFixed(1)}×`;
+    sunReadout.textContent = `${sunDirection.azimuth.toFixed(0)}° az · ${sunDirection.elevation.toFixed(0)}° alt`;
+    moonReadout.textContent =
+      moonValue.elevation < 0
+        ? t("below_horizon")
+        : `${moonValue.azimuth.toFixed(0)}° az · ${moonValue.elevation.toFixed(0)}° alt · ${(litFraction * 100).toFixed(0)} % ${t("lit")}`;
+    const where = `${degreesText(state.ObserverLat, "N", "S")}, ${degreesText(state.ObserverLong, t("east"), t("west"))}`;
+    placeReadout.textContent = state.WalkMode ? where : `${where} · zoom ${state.Zoom.toFixed(1)}×`;
     flatReadout.hidden = state.WorldShape !== "disc" || state.WalkMode;
     if (!flatReadout.hidden) {
       const sight = straightSight(
@@ -493,10 +562,10 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
         state.DomeSize,
         state.DomeHeight,
       );
-      flatReadout.textContent = `${t("flat_sight")} ${sight.azimuth.toFixed(0)}° az · ${sight.elevation.toFixed(0)}° alt`;
+      flatReadout.textContent = `${sight.azimuth.toFixed(0)}° az · ${sight.elevation.toFixed(0)}° alt`;
     }
     const noon = clockSeconds(greenwichNoon(state.DateTime) + 0.5 / 86400);
-    noonReadout.textContent = `${t("noon")} ${noon}`;
+    noonReadout.textContent = `${noon} UTC`;
     rangeReadout.hidden = p.year >= YEARS.first && p.year <= YEARS.last;
     rangeReadout.textContent = t("unverified");
     noonReadout.hidden = eclipseButton.hidden = state.WalkMode;
@@ -525,14 +594,30 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
               .replace("%s", h.geometric.toFixed(3))
               .replace("%s", h.refracted.toFixed(3));
     }
+    // El héroe en la leyenda: en el suelo (2D) o en vuelo libre (3D).
+    const flying = state.WalkMode && moveMode(state.WalkAltitude) === "air";
+    document.body.classList.toggle("flying", flying);
+    heroModeReadout.hidden = !state.WalkMode;
+    heroModeReadout.textContent = state.WalkMode ? t(flying ? "hero_mode_air" : "hero_mode_ground") : "";
+    altitudeReadout.hidden = !state.WalkMode;
+    altitudeReadout.textContent = state.WalkMode ? formatHeight(state.WalkAltitude, options.preferences.units) : "";
+    legendState.hidden = !state.WalkMode;
+    legendState.textContent = t(flying ? "hero_mode_air" : "hero_mode_ground");
+    legendState.classList.toggle("air", flying);
+    legendHint.hidden = !state.WalkMode;
+    legendHint.textContent = t(window.matchMedia("(pointer: coarse)").matches ? "walk_hint_touch" : "walk_hint");
+    paintAim();
     menuSections.chart.hidden = !state.ChartMode || state.WalkMode;
     // A pie solo Sol y Luna cambian algo: el resto es de la escena orbital.
     menuSections.layers.hidden = state.WalkMode;
 
-    // El texto de `explore` trae su icono en el CSV; aquí el icono va aparte.
+    // El icono de entrar (superhéroe) y el de salir (puerta) van aparte del texto.
     const labelNode = walkButton.querySelector(".txt");
     if (labelNode) labelNode.textContent = t(state.WalkMode ? "leave" : "explore");
-    walkButton.title = t("explore_tip");
+    const walkIcon = walkButton.querySelector(".ic");
+    if (walkIcon) walkIcon.innerHTML = icon(state.WalkMode ? "exit" : "superman");
+    walkButton.title = t(state.WalkMode ? "leave_tip" : "explore_tip");
+    walkButton.setAttribute("aria-label", t(state.WalkMode ? "leave" : "explore"));
     walkButton.setAttribute("aria-pressed", String(state.WalkMode));
 
     const player = options.player;
@@ -553,9 +638,22 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
   };
 
   state.on(refresh);
-  i18n.paint(refresh);
+  i18n.paint(() => {
+    refresh();
+    paintAim();
+  });
 
-  return { refresh, topBar, footer, readout, params: paramsMenu.panel };
+  return {
+    refresh,
+    setAim(info) {
+      aim = info;
+      paintAim();
+    },
+    topBar,
+    footer,
+    readout,
+    params: paramsMenu.panel,
+  };
 }
 
 /** `HH:MM:SS` UTC de un instante en días de simulación. */

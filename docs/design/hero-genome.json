@@ -1,0 +1,73 @@
+{
+  "anatomy": {},
+  "design": {},
+  "global_scale": 1.0,
+  "locks": [],
+  "material_variance": {},
+  "materials": {},
+  "params": {
+    "neck.depth": 1.05,
+    "neck.width": 1.08,
+    "pelvis.width": 0.98,
+    "torso.depth": 1.08,
+    "torso.width": 1.2
+  },
+  "placement": {},
+  "plan": "humanoid-v1",
+  "pose": {
+    "upper_arm_l": 35.0,
+    "upper_arm_r": -35.0
+  },
+  "proportions": {
+    "mode": "linked",
+    "parts": {},
+    "stature": 1.12
+  },
+  "seed": 20261219,
+  "sheet": {
+    "face": "shown",
+    "pose": "A"
+  },
+  "smooth_k": 0.08,
+  "variance": {
+    "ear_l.depth": 0.06,
+    "ear_l.height": 0.06,
+    "ear_l.width": 0.06,
+    "eye_l.depth": 0.06,
+    "eye_l.height": 0.06,
+    "eye_l.width": 0.06,
+    "foot_l.depth": 0.06,
+    "foot_l.height": 0.06,
+    "foot_l.width": 0.06,
+    "forearm_l.depth": 0.06,
+    "forearm_l.width": 0.06,
+    "hand_l.depth": 0.06,
+    "hand_l.height": 0.06,
+    "hand_l.width": 0.06,
+    "head.depth": 0.06,
+    "head.height": 0.06,
+    "head.width": 0.06,
+    "jaw.depth": 0.06,
+    "jaw.height": 0.06,
+    "jaw.width": 0.06,
+    "mouth.depth": 0.06,
+    "mouth.height": 0.06,
+    "mouth.width": 0.06,
+    "neck.depth": 0.06,
+    "neck.width": 0.06,
+    "nose.depth": 0.06,
+    "nose.height": 0.06,
+    "nose.width": 0.06,
+    "pelvis.depth": 0.06,
+    "pelvis.width": 0.06,
+    "shin_l.depth": 0.06,
+    "shin_l.width": 0.06,
+    "thigh_l.depth": 0.06,
+    "thigh_l.width": 0.06,
+    "torso.depth": 0.06,
+    "torso.width": 0.06,
+    "upper_arm_l.depth": 0.06,
+    "upper_arm_l.width": 0.06
+  },
+  "version": 1
+}

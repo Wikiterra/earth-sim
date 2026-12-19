@@ -30,7 +30,7 @@ pnpm bench        # medidas de rendimiento en Chromium
 | Mundo (`world/`) | esfera/disco/rectángulo con textura equirectangular, terminador suave, halo atmosférico, rejilla, domos, estrellas, sol y luna |
 | Disc Earth | domo general y **cúpula inferior (infierno)** con el toro electromagnético animado; el domo es azimutal y está centrado en el polo norte |
 | Profundidad | los mundos planos tienen **canto** (pared vertical de 350 km), no son una hoja de papel; las estrellas solo se dibujan en el hemisferio superior |
-| A pie | un solo paisaje curvo (radio efectivo R′) para la tercera persona y los prismáticos; de 0 a 12 km de altura con escala logarítmica; sombra y gnomon; objetivos y fórmulas del horizonte |
+| A pie | un solo paisaje curvo (radio efectivo R′) para la tercera persona y los prismáticos; de 0 a 100 km de altura; vuelo automático (2D en el suelo, 3D en el aire); láser que apunta en cualquier dirección; sombra y gnomon; objetivos y fórmulas del horizonte |
 | Interfaz (`ui/`) | reloj UTC, deslizador de un día o un año que se reproduce por día, semana, mes o año; unidades métricas o imperiales; K, °C o °F; temas claro/oscuro con contraste AA |
 | Demos | Las seis de Godot (Intro, Eclipses, Equinox, DayNight, Poles, Stars) con su reproductor y textos del CSV |
 | Carta natal | Rueda, posiciones, aspectos, elementos y gematría; 48 precargados y perfiles propios; **viaja a la fecha del nacimiento** y restaura al salir; efemérides por partes (solo el año necesario) |
@@ -67,13 +67,19 @@ geometría, pone lado a lado horizonte, parte oculta y posición del Sol. A
 pie, cambiar de geometría conserva lugar, rumbo y altura; en disco y rectángulo
 el suelo es plano.
 
-En el móvil la pantalla queda en la fecha, el menú ☰, el muñeco y el tiempo;
-todo lo demás está en el menú.
+En el móvil la pantalla queda en la fecha, el menú ☰, el icono de Explorar
+(escudo con «S») y el tiempo; todo lo demás está en el menú.
 
 A pie te acompaña el **Capitán Cénit**, héroe propio de traje amarillo, con
-mirada láser, prismáticos y telescopio, y vuela:
-`F` hacia donde miras, `Espacio` sube, `C` baja y `Mayús` es el turbo (en móvil,
-botones). Los mandos están en [`docs/VISTAS.md`](docs/VISTAS.md). Abajo, la barra de cámara da en vivo altura,
+mirada láser que apunta a cualquier punto en 3D (suelo, objetivos o cielo; con
+ratón, al puntero; en táctil, hacia donde mira), prismáticos y telescopio. No
+hay botón de volar: en el suelo se anda en el plano (4 direcciones) y, al
+despegar (con `Mayús` al avanzar o mirando hacia arriba), se vuela libre en 3D
+hacia donde se mira, con ratón o palanca, hasta 100 km de altitud. La complexión
+del héroe sale del genoma de Character-Studio (AI-Creative) en
+`docs/design/hero-genome.json`. En Explorar se ocultan la línea de tiempo y la
+barra inferior, y la leyenda solo se enseña en escritorio, en el lateral derecho.
+Los mandos están en [`docs/VISTAS.md`](docs/VISTAS.md). Abajo, la barra de cámara da en vivo altura,
 posición, cota del terreno y escala;
 en órbita la altura es la «vista desde», equivalente a una cámara de 30°. La esfera usa latitud y longitud, y los planos usan km (x, z):
 
@@ -145,8 +151,8 @@ El estado (fecha, lugar, forma, capas) queda escrito en la URL: copiarla compart
 
 | Dónde | Cómo |
 |---|---|
-| Mapa | arrastrar gira la vista; Ctrl/Cmd desplaza la superficie; Mayús inclina; dos dedos desplazan; doble clic vuela; `N` norte arriba; `R` inicio; flechas mueven; `RePág`/`AvPág` o `+`/`−` suben y bajan la cámara |
-| A pie | arrastrar el muñeco de «Explorar» al mapa; `∞` prismáticos; WASD, flechas o clic en el suelo; `V` tercera persona; `RePág`/`AvPág`, `+`/`−` o `Q`/`E` altura; minimapa y brújula |
+| Mapa | arrastrar gira la vista; Ctrl/Cmd desplaza la superficie; Mayús inclina; dos dedos desplazan; doble clic vuela; `N` norte arriba; `R` inicio; flechas mueven; rueda, `+`/`−` o `RePág`/`AvPág` acercan y alejan |
+| A pie | arrastrar el icono de «Explorar» (escudo con S) al mapa; «Salir» (puerta) vuelve a la órbita; `L` láser que apunta con el ratón o la mirada; `Mayús` turbo y despegue; WASD, flechas o palanca (4 direcciones en el suelo, vuelo 3D en el aire); arrastrar mira; `V` sus ojos; «Poderes» y «Turbo» en pantalla |
 | Tiempo | espacio reproduce; `,` `.` ±1 día (Mayús ±1 hora) |
 
 El relieve del mapa y del suelo sale de `public/terrain/` (ver su `README.md`).

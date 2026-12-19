@@ -171,7 +171,8 @@ createJoystick(hud.footer, state, i18n, (forward, strafe) =>
 );
 createHeroBar(hudRoot, state, i18n, scene.powers);
 createFlightPad(hudRoot, state, i18n, scene);
-hud.footer.append(createCameraBar(state, i18n, preferences, () => scene.cameraInfo(), (factor) => scene.zoomBy(factor)));
+scene.onAim((info) => hud?.setAim(info));
+hud.footer.append(createCameraBar(state, i18n, preferences, () => scene.cameraInfo()));
 createHorizonPanel(hudRoot, state, i18n, preferences);
 const compareSheet = createComparePanel(hudRoot, state, i18n, preferences);
 i18n.paint(() => {

@@ -91,4 +91,12 @@ export function createCompactLayout(root: HTMLElement, state: SimState, i18n: I1
   };
   media.addEventListener("change", apply);
   if (media.matches) apply();
+
+  // En Explorar no hay menú ni barra inferior: el menú se cierra al entrar.
+  state.on(() => {
+    if (state.WalkMode) {
+      sheet.close();
+      openDate(false);
+    }
+  });
 }

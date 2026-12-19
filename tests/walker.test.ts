@@ -46,13 +46,14 @@ describe("caminante", () => {
     expect(realMetersToKm(6371000)).toBeCloseTo(20015, 6);
   });
 
-  it("la altura va de 0 a 12 km, es reversible y prioriza las alturas bajas", () => {
+  it("la altura va de 0 a 100 km, es reversible y prioriza las alturas bajas", () => {
+    expect(MAX_ALTITUDE_M).toBe(100_000);
     expect(altitudeFromFraction(0)).toBe(MIN_ALTITUDE_M);
     expect(altitudeFromFraction(1)).toBe(MAX_ALTITUDE_M);
-    expect(altitudeFromFraction(0.5)).toBeLessThan(200);
-    expect(altitudeFromFraction(0.75)).toBeLessThan(1500);
-    for (const a of [0, 1.7, 5, 50, 500, 12_000]) expect(altitudeFromFraction(fractionFromAltitude(a))).toBeCloseTo(a, 6);
+    expect(altitudeFromFraction(0.5)).toBeLessThan(500);
+    expect(altitudeFromFraction(0.75)).toBeLessThan(8000);
+    for (const a of [0, 1.7, 5, 50, 500, 12_000, 100_000]) expect(altitudeFromFraction(fractionFromAltitude(a))).toBeCloseTo(a, 6);
     expect(fractionFromAltitude(-5)).toBe(0);
-    expect(fractionFromAltitude(99999)).toBe(1);
+    expect(fractionFromAltitude(999_999)).toBe(1);
   });
 });

@@ -1,6 +1,11 @@
-/** icons.ts — dibujos de línea propios para los mandos del héroe. */
+/** icons.ts — dibujos de línea propios para los mandos del héroe y la navegación. */
 
 const PATHS = {
+  /** Entrar a Explorar: escudo con «S» de superhéroe (dibujo propio). */
+  superman:
+    '<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/><path d="M15.6 8.6c-1.2-1.2-2.6-1.6-4-1.5-3.2.2-4 2.7-1.8 3.7l3.2 1.5c2.6 1.2 2 3.8-1.2 4.1-1.6.2-3-.4-4.2-1.4"/>',
+  /** Salir de Explorar: puerta con flecha. */
+  exit: '<path d="M10 4H5v16h5"/><path d="M14 8l4 4-4 4M18 12H9"/>',
   fly: '<path d="M3 17l7-3 4 6 7-16-16 7 6 4"/>',
   ascend: '<path d="M12 19V5M6 11l6-6 6 6"/>',
   descend: '<path d="M12 5v14M6 13l6 6 6-6"/>',
@@ -11,6 +16,8 @@ const PATHS = {
   hero_eyes: '<path d="M2 12c4-7 16-7 20 0-4 7-16 7-20 0z"/><circle cx="12" cy="12" r="3"/>',
 } as const;
 
-export function icon(name: keyof typeof PATHS): string {
+export type IconName = keyof typeof PATHS;
+
+export function icon(name: IconName): string {
   return `<svg class="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PATHS[name]}</svg>`;
 }

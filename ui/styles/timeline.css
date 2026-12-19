@@ -145,8 +145,4 @@ body.walking .timeline {
   }
 }
 
-@media (min-width: 721px) and (min-height: 501px) {
-  body.walking .timeline {
-    display: flex;
-  }
-}
+/* A pie la línea de tiempo no se enseña en ningún tamaño. */

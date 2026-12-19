@@ -27,6 +27,24 @@ valen: si algo no está aquí, no está medido.
 | Heap JS | 5,1 MB | 10,4 MB | 6,7 MB | ≤ 10 MB |
 | Peticiones | 7 | 15 | 7 | sin límite; manda el peso |
 
+## Medida del 19 dic (Explore con héroe y leyenda nueva)
+
+`node bench/measure.mjs http://localhost:4180/ --label=earth-sim-explorar --runs=5 --seconds=12`
+sobre `dist` con gzip, Chromium 160 con ventana, 1280x760, RTX 2060 SUPER, caché frío.
+Evidencia: `bench/out/earth-sim-explorar-2026-12-19T04-30-34-720Z.json` (ignorado por git).
+
+| Métrica | Valor | Presupuesto |
+|---|---|---|
+| Peso descargado | 1.436 KB codificados (2.294 KB decodificados, 13 peticiones; incluye las fuentes de símbolos y el índice de efemérides) | techo 24,2 MB; se mantiene muy por debajo |
+| Primera vista | canvas 993 ms · FCP 1.428 ms · load 235 ms | ≤ 1.500 ms FCP, ≤ 1.800 ms canvas |
+| FPS | 59,9 (fotograma 16,7 ms; p95 16,8) | 60 fps a 1280x760 |
+| Heap JS | 5,3 MB | ≤ 10 MB |
+
+No empeora la referencia de rendimiento (60 fps, heap ≤ 10 MB, FCP ≤ 1.500 ms).
+Lo que más pesa sigue siendo el bundle de Three.js (235 KB gzip) y las fuentes
+Noto de símbolos (0,9 MB); el vuelo, la leyenda y el apuntado láser añaden
+kilobytes de lógica y ninguno de ellos toca el bucle de render orbital.
+
 Lectura de la app nueva (medida en local sobre `dist` con gzip, 1 corrida; la
 mediana se repetirá en el corte 3):
 

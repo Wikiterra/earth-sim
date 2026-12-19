@@ -1,4 +1,8 @@
-/** flight.ts — el vuelo del héroe: hacia donde se mira, y el salto en arco a un punto lejano. */
+/**
+ * flight.ts — el vuelo del héroe: sin botón de volar. En el suelo se anda en el
+ * plano (4 direcciones); al despegar se vuela libre en 3D hacia donde se mira.
+ * También calcula el salto en arco a un punto lejano.
+ */
 
 import { EYE_HEIGHT_M, MAX_ALTITUDE_M, MIN_ALTITUDE_M } from "./walker";
 
@@ -6,8 +10,25 @@ import { EYE_HEIGHT_M, MAX_ALTITUDE_M, MIN_ALTITUDE_M } from "./walker";
 export const AIRBORNE_M = EYE_HEIGHT_M + 0.3;
 /** Altura a la que se despega al volar mirando al frente desde el suelo. */
 export const TAKEOFF_M = 6;
+/** Cabeceo (grados) desde el que avanzar por el suelo despega. */
+export const TAKEOFF_PITCH = 12;
 const FLIGHT_MPS = 20;
 const TURBO = 6;
+
+/** En el suelo (o a ras de él) se anda en el plano; en el aire se vuela en 3D. */
+export type MoveMode = "ground" | "air";
+
+export function moveMode(altitude: number): MoveMode {
+  return altitude > AIRBORNE_M ? "air" : "ground";
+}
+
+/**
+ * ¿Despega solo? En el suelo, avanzando con el turbo puesto o mirando hacia
+ * arriba (cabeceo ≥ TAKEOFF_PITCH). Retrocediendo o quieto, no.
+ */
+export function takesOff(altitude: number, pitch: number, forward: number, turbo: boolean): boolean {
+  return moveMode(altitude) === "ground" && forward > 0 && (turbo || pitch >= TAKEOFF_PITCH);
+}
 
 export function flightSpeed(altitude: number, turbo: boolean): number {
   return Math.max(FLIGHT_MPS, altitude * 0.5) * (turbo ? TURBO : 1);

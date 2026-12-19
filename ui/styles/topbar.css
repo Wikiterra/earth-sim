@@ -119,10 +119,6 @@ body.walking .demos {
     padding-inline: var(--space-3);
   }
 
-  body.walking .demos {
-    display: flex;
-  }
-
   .demos {
     justify-content: center;
     gap: var(--space-3);

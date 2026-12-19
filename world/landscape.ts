@@ -15,7 +15,7 @@
  * note, y piedras en tierra. Se apaga antes del horizonte y nunca lo tapa.
  */
 
-import { createHero, createLaser, HERO_PIVOT, poseHero, type Pose } from "./hero";
+import { createHero, createLaser, HERO_EYES, HERO_PIVOT, poseHero, type Pose } from "./hero";
 import {
   AmbientLight,
   BackSide,
@@ -26,6 +26,7 @@ import {
   Color,
   ConeGeometry,
   DirectionalLight,
+  DoubleSide,
   Group,
   IcosahedronGeometry,
   InstancedMesh,
@@ -37,6 +38,7 @@ import {
   PCFSoftShadowMap,
   PerspectiveCamera,
   Raycaster,
+  RingGeometry,
   Scene,
   ShaderMaterial,
   ShadowMaterial,
@@ -45,6 +47,7 @@ import {
   Vector3,
   type WebGLRenderer,
 } from "three";
+import { intersectGround, pickAim, pointAt, type AimInfo } from "../core/aim";
 import {
   refractionCoefficient,
   viewData,
@@ -87,10 +90,13 @@ const RESAMPLE_M = 25;
 const CAMERA_DISTANCE = 8;
 const CAMERA_HEIGHT = 2.5;
 /** Personaje: radio y centro del cuerpo y de la cabeza sobre sus pies. */
-const TORSO = { radius: 0.34, bottom: 0.43, high: 1.47 } as const;
-/** Alcance dibujado de la mirada láser. */
-const LASER_M = 120;
-const HEAD = { radius: 0.23, middle: 1.97 } as const;
+const TORSO = { radius: 0.3, bottom: 0.86, high: 1.5 } as const;
+const HEAD = { radius: 0.13, middle: 1.79 } as const;
+/** Alcance del apuntado láser: hasta el borde del mundo visible y algo de cielo. */
+const AIM_MAX_M = 400_000;
+const AIM_SKY_M = 5000;
+/** Largo máximo dibujado del rayo (m): más allá el fogonazo marca el punto. */
+const LASER_MAX_DRAW_M = 4000;
 
 const SKY_VERTEX = /* glsl */ `
 varying vec3 vDir;
@@ -227,19 +233,31 @@ export class Landscape {
   private readonly foreground = new Scene();
   private readonly nearCamera = new PerspectiveCamera(50, 1, 0.1, 600);
   private readonly avatar = createHero();
-  private readonly laser = createLaser(LASER_M);
+  /** Rayos de longitud unidad: se escalan y orientan hacia el punto apuntado. */
+  private readonly laser = createLaser();
   /** Lo enciende la escena. */
   laserOn = false;
   /** Segundos desde el disparo, para la animación. */
   private shot = 0;
   private clock = 0;
-  /** Giro extra de la figura (grados): hacia donde salta. */
+  /** Giro extra de la figura (grados): hacia donde salta o apunta. */
   private turn = 0;
+  /** Giro hacia el objetivo apuntado (grados), suavizado. */
+  private aimExtra = 0;
+  /** Última información publicada del apuntado, para no repetir avisos. */
+  private aimKey = "";
+  private aimListener: ((info: AimInfo | null) => void) | null = null;
+  /** Dónde apunta el ratón (coordenadas normalizadas −1..1); null = centro. */
+  private aimPointer: { x: number; y: number } | null = null;
   private readonly flash = new Mesh(new SphereGeometry(0.09, 12, 8), new MeshBasicMaterial({ color: 0xffd0c0, transparent: true, depthWrite: false }));
+  /** Fogonazo y anillo en el punto alcanzado por el láser. */
+  private readonly impact = createImpact();
   private readonly gnomon = new Mesh(new BoxGeometry(0.07, 2, 0.07), new MeshStandardMaterial({ color: 0xd9d4c8, roughness: 0.9 }));
   private readonly shadow = new Mesh(new CircleGeometry(FLAT_RADIUS_M, 48), new ShadowMaterial({ opacity: 0.45 }));
   private readonly nearSun = new DirectionalLight(0xfff4e0, 1);
   private readonly nearAmbient = new AmbientLight(0x8899bb, 0.9);
+  /** Luz de relleno desde la cámara: el héroe se lee también de espaldas al Sol. */
+  private readonly nearFill = new DirectionalLight(0xbcd6ff, 0.6);
   private readonly sky: Mesh<SphereGeometry, ShaderMaterial>;
   private readonly ground: Mesh<BufferGeometry, ShaderMaterial>;
   private readonly targetGroups = [new Group(), new Group()] as const;
@@ -314,7 +332,7 @@ export class Landscape {
     this.ground.frustumCulled = false;
 
     this.sunLight.position.set(-0.5, 0.8, 0.6);
-    this.scene.add(this.sky, this.ground, this.sunLight, this.ambient, ...this.targetGroups, this.sunDirection, this.moonValue, this.rocks);
+    this.scene.add(this.sky, this.ground, this.sunLight, this.ambient, ...this.targetGroups, this.sunDirection, this.moonValue, this.rocks, this.impact);
 
     const shadowSettings = this.nearSun.shadow;
     this.nearSun.castShadow = true;
@@ -324,10 +342,50 @@ export class Landscape {
     this.shadow.rotation.x = -Math.PI / 2;
     this.shadow.receiveShadow = true;
     this.gnomon.castShadow = true;
-    this.avatar.getObjectByName("body")!.add(this.laser);
-    this.laser.add(this.flash);
+    const body = this.avatar.getObjectByName("body")!;
+    body.add(this.laser, this.flash);
+    this.flash.position.set(0, HERO_EYES.y - HERO_PIVOT, HERO_EYES.z - 0.04);
     this.flash.visible = false;
-    this.foreground.add(this.nearSun, this.nearAmbient, this.avatar, this.gnomon, this.shadow);
+    this.nearFill.position.set(0.4, 1.4, 2.2);
+    this.foreground.add(this.nearSun, this.nearAmbient, this.nearFill, this.avatar, this.gnomon, this.shadow);
+  }
+
+  /** Dónde apunta el ratón (normalizado −1..1); null para apuntar al centro. */
+  aimAt(x: number | null, y: number | null): void {
+    this.aimPointer = x === null || y === null ? null : { x, y };
+  }
+
+  /**
+   * En primera persona, dónde caen en pantalla (px CSS) los dos ojos del
+   * observador y con qué ángulo miran al retículo. Los haces de la mirada salen
+   * de ahí.
+   */
+  eyeBeams(width: number, high: number, tx: number, ty: number): Array<{ x: number; y: number; angle: number }> {
+    const cam = this.camera;
+    cam.updateMatrixWorld();
+    const right = new Vector3(1, 0, 0).applyQuaternion(cam.quaternion);
+    const front = new Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
+    // Un metro por delante: la separación entre ojos son unos píxeles, también
+    // con el campo estrecho del telescopio.
+    const origin = cam.position.clone().addScaledVector(front, 1);
+    return [-1, 1].map((side) => {
+      const p = origin.clone().addScaledVector(right, side * 0.035).project(cam);
+      const x = ((p.x + 1) / 2) * width;
+      const y = ((1 - p.y) / 2) * high;
+      return { x, y, angle: (Math.atan2(ty - y, tx - x) * 180) / Math.PI };
+    });
+  }
+
+  /** Avisa del objetivo apuntado (o de que el láser se apagó). */
+  setAimListener(listener: (info: AimInfo | null) => void): void {
+    this.aimListener = listener;
+  }
+
+  private publishAim(info: AimInfo | null): void {
+    const key = info ? `${info.kind}|${info.target}|${info.distance.toFixed(1)}` : "";
+    if (key === this.aimKey) return;
+    this.aimKey = key;
+    this.aimListener?.(info);
   }
 
   private computeView(height: number): ViewData {
@@ -684,18 +742,17 @@ export class Landscape {
     this.nearSun.position.copy(toSun).multiplyScalar(30);
     this.nearSun.intensity = sunIntensity;
     this.nearAmbient.intensity = 0.35 + day * 0.8;
+    this.nearFill.intensity = 0.22 + day * 0.55;
     this.sunLight.position.copy(toSun);
     this.sunLight.intensity = sunIntensity * 0.6;
     this.ambient.intensity = 0.4 + day * 0.9;
 
     this.avatar.visible = !e.HorizonMode;
     this.avatar.position.set(0, this.feetHeight(), 0);
-    // Al disparar se pone de medio perfil: de espaldas los rayos no se verían.
-    const turned = this.laserOn ? 55 : 0;
+    // Al disparar, el héroe se vuelve hacia el objetivo apuntado.
+    const turned = this.laserOn ? this.aimExtra : 0;
     this.avatar.rotation.y = (-(e.WalkHeading + turned + this.turn) * Math.PI) / 180;
     this.laser.visible = this.laserOn;
-    // La mirada sigue a la vista: WalkPitch positivo mira arriba.
-    this.laser.rotation.x = (e.WalkPitch * Math.PI) / 180 - this.avatar.getObjectByName("body")!.rotation.x;
     // El gnomon (2 m) está clavado en el mundo: al andar se queda atrás.
     this.gnomon.position.set(1.6 - this.walked.x, 1, -5 - this.walked.z);
     this.gnomon.visible = !e.HorizonMode;
@@ -709,25 +766,128 @@ export class Landscape {
     this.nearCamera.updateMatrixWorld();
   }
 
-  /** Cada fotograma: postura, capa y disparo. */
+  /** Cada fotograma: postura, capa, giro hacia el objetivo y disparo. */
   animate(dt: number, pose: Pose & { turn: number }): void {
     this.clock += dt;
-    poseHero(this.avatar, pose, dt, this.clock);
+    poseHero(this.avatar, { ...pose, pitch: this.state.WalkPitch, firing: this.laserOn }, dt, this.clock);
     if (pose.turn !== this.turn) {
       this.turn = pose.turn;
       this.refresh();
     }
     const e = this.state;
-    this.laser.rotation.x = (e.WalkPitch * Math.PI) / 180 - this.avatar.getObjectByName("body")!.rotation.x;
+    const aim = this.laserOn ? this.computeAim() : null;
+    const goal = aim ? wrapDegrees((Math.atan2(-aim.point.x, -aim.point.z) * 180) / Math.PI + e.WalkHeading) : 0;
+    this.aimExtra += (goal - this.aimExtra) * Math.min(1, dt * 9);
+    // Raíz de la figura: rumbo, giro hacia el objetivo y salto. `body` es la postura.
+    this.avatar.rotation.y = (-(e.WalkHeading + this.aimExtra + this.turn) * Math.PI) / 180;
+    this.updateLaser(dt, aim);
+  }
+
+  /**
+   * Rayo de la vista (puntero del ratón o centro de la pantalla) contra los
+   * objetivos y el suelo curvo. En cualquier dirección: si no toca nada, cielo.
+   */
+  private computeAim(): { point: Vector3; info: AimInfo } | null {
+    const ray = new Raycaster();
+    const e = this.state;
+    if (!this.aimPointer && !e.HorizonMode) {
+      // Sin ratón (táctil) en tercera persona: el rayo sale de los ojos del
+      // héroe hacia donde mira (rumbo y cabeceo), no del centro de la cámara.
+      const h = (e.WalkHeading * Math.PI) / 180;
+      const p = (e.WalkPitch * Math.PI) / 180;
+      ray.set(
+        new Vector3(0, e.WalkAltitude, 0),
+        new Vector3(Math.sin(h) * Math.cos(p), Math.sin(p), -Math.cos(h) * Math.cos(p)),
+      );
+    } else {
+      // Con ratón (o en primera persona): el rayo de la cámara pasa por el
+      // puntero, o por el centro de la pantalla si no hay puntero.
+      this.camera.updateMatrixWorld();
+      ray.setFromCamera(new Vector2(this.aimPointer?.x ?? 0, this.aimPointer?.y ?? 0), this.camera);
+    }
+    const visible = this.targetGroups.filter((group) => group.visible);
+    let target: { distance: number; index: number } | null = null;
+    let targetPoint: Vector3 | null = null;
+    if (visible.length > 0) {
+      const hit = ray.intersectObjects(visible, true)[0];
+      if (hit) {
+        const index = this.targetGroups.findIndex(
+          (group) => group === hit.object || group.children.some((child) => child === hit.object),
+        );
+        if (index >= 0) {
+          target = { distance: hit.distance, index };
+          targetPoint = hit.point.clone();
+        }
+      }
+    }
+    const { origin, direction } = ray.ray;
+    const ground = intersectGround(
+      { x: origin.x, y: origin.y, z: origin.z },
+      { x: direction.x, y: direction.y, z: direction.z },
+      this.data.radius,
+      Math.min(AIM_MAX_M, this.camera.far * 0.92),
+    );
+    const sky = Math.min(AIM_SKY_M, this.camera.far * 0.5);
+    const info = pickAim(ground, target, sky);
+    let point: Vector3;
+    if (info.kind === "target" && targetPoint) {
+      point = targetPoint;
+    } else if (info.kind === "ground" && ground) {
+      point = new Vector3(ground.point.x, ground.point.y, ground.point.z);
+    } else {
+      const far = pointAt(
+        { x: origin.x, y: origin.y, z: origin.z },
+        { x: direction.x, y: direction.y, z: direction.z },
+        sky,
+      );
+      point = new Vector3(far.x, far.y, far.z);
+    }
+    // La distancia que se enseña es sobre el terreno, desde el observador.
+    const shown = info.kind === "sky" ? 0 : Math.hypot(point.x, point.z);
+    return { point, info: { ...info, distance: shown } };
+  }
+
+  /** Orienta el rayo desde los ojos hasta el punto apuntado. */
+  private orientLaser(point: Vector3, reach: number): void {
+    const body = this.avatar.getObjectByName("body")!;
+    this.avatar.updateMatrixWorld(true);
+    const eye = body.localToWorld(new Vector3(0, HERO_EYES.y - HERO_PIVOT, HERO_EYES.z));
+    const dir = point.clone().sub(eye);
+    const length = dir.length();
+    if (length < 1e-6) return;
+    this.laser.position.set(0, HERO_EYES.y - HERO_PIVOT, HERO_EYES.z);
+    this.laser.scale.set(1, 1, Math.max(Math.min(length, LASER_MAX_DRAW_M) * reach, 0.001));
+    const local = dir.transformDirection(body.matrixWorld.clone().invert());
+    this.laser.quaternion.setFromUnitVectors(new Vector3(0, 0, -1), local.normalize());
+    const beat = 1 + 0.25 * Math.sin(this.shot * 38);
+    for (const beam of this.laser.children) beam.scale.set(beat, 1, beat);
+  }
+
+  private updateLaser(dt: number, aim: { point: Vector3; info: AimInfo } | null): void {
     this.shot = this.laserOn ? this.shot + dt : 0;
     // El rayo sale disparado, con un fogonazo, y después late.
     const reach = Math.min(1, this.shot / 0.18);
-    this.laser.scale.z = Math.max(reach, 0.001);
-    const beat = 1 + 0.25 * Math.sin(this.shot * 38);
-    for (const beam of this.laser.children) if (beam !== this.flash) beam.scale.set(beat, 1, beat);
+    this.laser.visible = this.laserOn && aim !== null;
     this.flash.visible = this.laserOn && this.shot < 0.3;
-    this.flash.scale.setScalar(1 + this.shot * 8);
-    (this.flash.material as MeshBasicMaterial).opacity = Math.max(0, 1 - this.shot / 0.3);
+    if (this.flash.visible) {
+      this.flash.scale.setScalar(1 + this.shot * 8);
+      (this.flash.material as MeshBasicMaterial).opacity = Math.max(0, 1 - this.shot / 0.3);
+    }
+    if (!this.laserOn || !aim) {
+      this.impact.visible = false;
+      this.publishAim(null);
+      return;
+    }
+    this.impact.visible = true;
+    const { point, info } = aim;
+    this.orientLaser(point, reach);
+    this.impact.position.copy(point);
+    this.impact.lookAt(this.camera.position);
+    // El fogonazo crece con la distancia para seguir viéndose a kilómetros.
+    const span = point.distanceTo(this.camera.position);
+    const size = Math.min(Math.max(span * 0.015, 1), 36) * (info.kind === "sky" ? 1.4 : 1);
+    this.impact.scale.setScalar(size);
+    this.publishAim(info);
   }
 
   renderScene(renderer: WebGLRenderer): void {
@@ -811,10 +971,39 @@ export class Landscape {
     this.rocks.geometry.dispose();
     (this.rocks.material as MeshLambertMaterial).dispose();
     this.rocks.dispose();
+    this.impact.traverse((object) => {
+      const { geometry, material } = object as Partial<Mesh<BufferGeometry, MeshBasicMaterial>>;
+      geometry?.dispose();
+      material?.dispose();
+    });
     this.sky.geometry.dispose();
     this.sky.material.dispose();
     this.scene.clear();
   }
+}
+
+/** Gira los grados a (−180, 180]. */
+function wrapDegrees(value: number): number {
+  return ((((value + 180) % 360) + 360) % 360) - 180;
+}
+
+/** Fogonazo y anillo del punto al que llega el láser; siempre por delante. */
+function createImpact(): Group {
+  const group = new Group();
+  group.name = "impact";
+  const glow = new Mesh(
+    new SphereGeometry(0.11, 12, 8),
+    new MeshBasicMaterial({ color: 0xffd9c7, transparent: true, opacity: 0.9, depthTest: false, depthWrite: false }),
+  );
+  const ring = new Mesh(
+    new RingGeometry(0.24, 0.34, 32),
+    new MeshBasicMaterial({ color: 0xff5a4a, transparent: true, opacity: 0.9, side: DoubleSide, depthTest: false, depthWrite: false }),
+  );
+  glow.renderOrder = 20;
+  ring.renderOrder = 20;
+  group.add(glow, ring);
+  group.visible = false;
+  return group;
 }
 
 function clearGroup(group: Group): void {

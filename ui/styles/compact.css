@@ -37,6 +37,15 @@
     font-size: 1.25rem;
   }
 
+  /* En Explorar no hay menú ni leyenda en móvil: solo fecha, poderes y salir. */
+  body.walking .menu-button {
+    display: none;
+  }
+
+  body.walking .topbar-side.right {
+    flex: 0 0 auto;
+  }
+
   /* Los campos de la fecha cuelgan bajo la barra, sin moverla. */
   .topbar .date-bar {
     display: none;
@@ -183,10 +192,20 @@
     padding: var(--space-2) var(--space-3);
     overflow: visible;
     white-space: normal;
+    box-shadow: none;
+    background: none;
+    border: 0;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 
-  .compact-menu .readout > :not(.readout-toggle, [hidden]) {
-    display: revert;
+  .compact-menu .readout .legend-body,
+  .compact-menu .readout:not(.open) .legend-body {
+    display: flex;
+  }
+
+  .compact-menu .readout .legend-head {
+    padding-right: 0;
   }
 
   .compact-menu .readout .readout-toggle {
