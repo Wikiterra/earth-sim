@@ -24,7 +24,10 @@ import {
   type Object3D,
 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { flightSpeed, JUMP_MPS, type HeroPhase } from "../core/flight";
+import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
+import { heroPose, strideRate } from "../core/hero-pose";
+import { createHeroRig, type HeroRig } from "./hero-rig";
+import { JUMP_MPS, type HeroPhase } from "../core/flight";
 import { createCape, type CapeRig } from "./cape";
 import { HERO_PROFILE } from "./hero-profile";
 
@@ -234,21 +237,14 @@ export function createHero(): Group {
   return figure;
 }
 
-/** GLB realista cargado una sola vez y clonado para cada escena a pie. */
-let heroModel: Promise<{ stand: Object3D; fly: Object3D }> | null = null;
+/** GLB realista (una malla con esqueleto) cargado una sola vez y clonado. */
+let heroModel: Promise<Object3D> | null = null;
 
-function loadHeroModel(): Promise<{ stand: Object3D; fly: Object3D }> {
+function loadHeroModel(): Promise<Object3D> {
   if (!heroModel) {
     heroModel = new GLTFLoader()
       .loadAsync(new URL("hero/hero.glb", document.baseURI).href)
-      .then((gltf) => {
-        const stand = gltf.scene.getObjectByName("stand");
-        const fly = gltf.scene.getObjectByName("fly");
-        if (!stand || !fly) throw new Error("hero.glb no trae las posturas stand y fly");
-        stand.removeFromParent();
-        fly.removeFromParent();
-        return { stand, fly };
-      })
+      .then((gltf) => gltf.scene)
       .catch((error: unknown) => {
         heroModel = null;
         throw error;
@@ -260,51 +256,50 @@ function loadHeroModel(): Promise<{ stand: Object3D; fly: Object3D }> {
 /**
  * Cambia la figura procedural de reserva por el humano realista de
  * Character-Studio. Se puede llamar varias veces: la primera vez que llega
- * instala las mallas; si falla la descarga se queda la de reserva.
+ * instala la malla; si falla la descarga se queda la de reserva.
  */
 export async function loadRealHero(figure: Group): Promise<boolean> {
   const body = figure.getObjectByName("body") as Group | null;
   if (!body) return false;
   if (body.userData.realistic === true) return true;
-  let nodes: { stand: Object3D; fly: Object3D };
+  let source: Object3D;
   try {
-    nodes = await loadHeroModel();
+    source = await loadHeroModel();
   } catch {
     return false;
   }
-  const stand = nodes.stand.clone(true);
-  const fly = nodes.fly.clone(true);
-  stand.name = "real-stand";
-  fly.name = "real-fly";
+  const model = cloneSkinned(source);
   let eyeMaterial: MeshStandardMaterial | null = null;
-  for (const node of [stand, fly]) {
-    node.position.set(0, -HERO_PIVOT, 0);
-    node.traverse((object) => {
-      const mesh = object as Mesh;
-      if (!mesh.isMesh) return;
-      mesh.castShadow = true;
-      // Geometría y materiales compartidos con el GLB en caché: no se destruyen al salir.
-      mesh.userData.shared = true;
-      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-      for (const material of materials) {
-        const standard = material as MeshStandardMaterial;
-        if (standard.name === "hero-eye") eyeMaterial = standard;
-      }
-    });
+  model.traverse((object) => {
+    const mesh = object as Mesh;
+    if (!mesh.isMesh) return;
+    mesh.castShadow = true;
+    // La esfera envolvente no sigue a los huesos.
+    mesh.frustumCulled = false;
+    // Geometría y materiales compartidos con el GLB en caché: no se destruyen al salir.
+    mesh.userData.shared = true;
+    const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    for (const material of materials) {
+      if (material.name === "hero-eye") eyeMaterial = material as MeshStandardMaterial;
+    }
+  });
+  const rig = createHeroRig(model);
+  // El cinturón y los soles van cosidos a la pelvis y al pecho, para moverse con ellos.
+  const decor = createRealDecor();
+  model.updateMatrixWorld(true);
+  decor.updateMatrixWorld(true);
+  for (const piece of [...decor.children]) {
+    model.getObjectByName(piece.position.y > 1.2 ? "spine02" : "spine05")?.attach(piece);
   }
-  fly.visible = false;
+  model.position.set(0, -HERO_PIVOT, 0);
   const fallback = body.userData.fallback as Group | undefined;
   if (fallback) fallback.visible = false;
   // La capa nace en los hombros del modelo realista (1,50 m de alto).
   const cape = body.getObjectByName("cape");
   if (cape) cape.position.set(0, 1.5 - HERO_PIVOT, 0.105);
-  const decor = createRealDecor();
-  decor.position.y = -HERO_PIVOT;
-  body.add(stand, fly, decor);
+  body.add(model);
   body.userData.realistic = true;
-  body.userData.stand = stand;
-  body.userData.fly = fly;
-  body.userData.decor = decor;
+  body.userData.rig = rig;
   if (eyeMaterial) {
     const eyes = eyeMaterial as MeshStandardMaterial;
     eyes.emissive.setHex(0x000000);
@@ -357,6 +352,8 @@ export interface Pose {
   turbo?: boolean;
   /** Velocidad de vuelo (m/s): la estela supersónica y el viento de la capa. */
   speed?: number;
+  /** Alabeo en los giros (rad), positivo a la derecha. */
+  bank?: number;
   /** Cabeceo de la vista (grados): inclina la figura en vuelo. */
   pitch?: number;
   /** Disparando el láser: ojos encendidos. */
@@ -365,6 +362,7 @@ export interface Pose {
 
 interface AnimState {
   walk: number;
+  stride: number;
   squash: number;
   stretch: number;
   previousPhase: HeroPhase;
@@ -385,21 +383,23 @@ export function poseHero(figure: Group, pose: Pose, dt: number, time: number): v
 
   // --- animación procedural: trote al andar, salto y despegue ---
   const anim: AnimState =
-    (body.userData.anim as AnimState | undefined) ?? { walk: 0, squash: 0, stretch: 0, previousPhase: phase };
+    (body.userData.anim as AnimState | undefined) ?? { walk: 0, stride: 0, squash: 0, stretch: 0, previousPhase: phase };
   body.userData.anim = anim;
   if (anim.previousPhase !== phase) {
     if (phase === "walk" && anim.previousPhase === "jump") anim.squash = 1;
     if (phase === "fly") anim.stretch = 1;
     anim.previousPhase = phase;
   }
-  anim.squash = Math.max(0, anim.squash - dt * 5);
+  anim.squash = Math.max(0, anim.squash - dt * 3.5);
   anim.stretch = Math.max(0, anim.stretch - dt * 2.8);
   const moving = clamp(pose.move ?? 0, 0, 1);
   const walking = phase === "walk" && moving > 0.05 ? moving : 0;
   anim.walk += dt * (6 + 5 * walking);
   const bob = walking ? Math.abs(Math.sin(anim.walk * 1.9)) * 0.042 * walking : 0;
   const sway = walking ? Math.sin(anim.walk * 1.9) * 0.032 * walking : 0;
-  body.rotation.z += (sway - body.rotation.z) * Math.min(1, dt * 12);
+  // Alabeo por fuera del cabeceo: rueda sobre el eje de avance.
+  body.rotation.order = "ZXY";
+  body.rotation.z += (sway - (pose.bank ?? 0) - body.rotation.z) * Math.min(1, dt * 12);
   const jumpStretch = phase === "jump" ? clamp((pose.vy ?? 0) / JUMP_MPS, -1, 1) * 0.045 : 0;
   const squash = anim.squash * 0.07;
   const targetY = 1 + jumpStretch + anim.stretch * 0.075 - squash;
@@ -417,7 +417,7 @@ export function poseHero(figure: Group, pose: Pose, dt: number, time: number): v
   // Capa: tela Verlet con la gravedad del cuerpo, viento de marcha o vuelo.
   const cape = body.userData.cape as CapeRig | undefined;
   if (cape) {
-    const speed = pose.speed ?? (phase === "fly" ? flightSpeed(0, pose.turbo === true) : 0);
+    const speed = Math.abs(pose.speed ?? 0);
     cape.update(dt, {
       time,
       tilt: body.rotation.x,
@@ -430,12 +430,25 @@ export function poseHero(figure: Group, pose: Pose, dt: number, time: number): v
 
   const eyeMat = body.userData.eyeMaterial as MeshStandardMaterial | undefined;
   const firing = pose.firing === true;
-  if (body.userData.realistic === true) {
-    // Humano realista: postura de pie o de vuelo, y ojos que se encienden con el láser.
-    const stand = body.userData.stand as Object3D | undefined;
-    const fly = body.userData.fly as Object3D | undefined;
-    if (stand) stand.visible = prone === 0;
-    if (fly) fly.visible = prone === 1;
+  const rig = body.userData.rig as HeroRig | undefined;
+  if (rig) {
+    anim.stride += dt * strideRate(pose.turbo === true) * walking;
+    rig.apply(
+      heroPose({
+        phase,
+        move: walking,
+        turbo: pose.turbo === true,
+        soaring: pose.soaring,
+        vy: pose.vy ?? 0,
+        stride: anim.stride,
+        squash: anim.squash,
+        time,
+        look: pitch,
+      }),
+      dt,
+    );
+    // Sin estirar la malla: con esqueleto la flexión la hacen las articulaciones.
+    body.scale.set(1, 1, 1);
     if (eyeMat) {
       eyeMat.emissive.setHex(firing ? HERO_PROFILE.colors.eyeFire : 0x000000);
       eyeMat.emissiveIntensity += ((firing ? 2.6 : 0) - eyeMat.emissiveIntensity) * Math.min(1, dt * 12);

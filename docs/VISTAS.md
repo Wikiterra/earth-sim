@@ -60,6 +60,17 @@ cursor está capturado.
 
 Sin botones en pantalla con teclado; con el dedo, una palanca y dos botones.
 
+## Vuelo
+
+- El empuje del héroe es ficticio; el resto, no (`core/flight.ts`): arrastre
+  proporcional a la densidad del aire (atmósfera estándar) y a v², gravedad al
+  subir o picar, inercia, caída libre con velocidad límite de 55 m/s y velocidad
+  del sonido según la temperatura. A nivel del mar: unos 65 m/s, 480 m/s con turbo.
+- Sin avance, frena hasta quedar flotando.
+- En pantalla: km/h y Mach. La cámara se retrasa al acelerar, alabea en los
+  giros, abre el campo de visión con la velocidad y se sacude al pasar Mach 1 y
+  al aterrizar fuerte (con polvo). Hay nubes a unos 2 km que se pueden atravesar.
+
 ## Info del horizonte y horizonte óptico
 
 - Por defecto: altura de la cámara y del héroe (en tercera persona) o del ojo

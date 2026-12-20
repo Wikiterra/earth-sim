@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 describe("héroe realista", () => {
-  it("public/hero/hero.glb trae las posturas stand y fly y pesa poco", () => {
+  it("public/hero/hero.glb trae una malla con esqueleto y pesa poco", () => {
     const file = new URL("../public/hero/hero.glb", import.meta.url);
     const bytes = readFileSync(file);
     expect(bytes.readUInt32LE(0)).toBe(0x46546c67); // "glTF"
@@ -15,8 +15,9 @@ describe("héroe realista", () => {
       images: unknown[];
       skins?: unknown[];
     };
-    expect(json.nodes.map((n) => n.name)).toEqual(expect.arrayContaining(["stand", "fly"]));
-    expect(json.meshes).toHaveLength(2);
+    const names = json.nodes.map((n) => n.name);
+    expect(names).toEqual(expect.arrayContaining(["stand", "upperarm01.L", "lowerleg01.R", "head"]));
+    expect(json.meshes).toHaveLength(1);
     expect(json.materials.map((m) => m.name)).toEqual(
       expect.arrayContaining(["hero-suit", "hero-blue", "hero-skin", "hero-eye", "hero-hair"]),
     );
@@ -26,7 +27,7 @@ describe("héroe realista", () => {
       expect(material?.normalTexture, name).toBeDefined();
     }
     expect(json.images.length).toBeLessThanOrEqual(6);
-    expect(json.skins).toBeUndefined(); // posturas estáticas: sin esqueleto
+    expect(json.skins).toHaveLength(1); // se anima por huesos (world/hero-rig.ts)
     expect(bytes.length).toBeLessThan(2_500_000);
   });
 });

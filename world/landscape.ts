@@ -15,6 +15,10 @@
  * note, y piedras en tierra. Se apaga antes del horizonte y nunca lo tapa.
  */
 
+import { soundSpeed } from "../core/flight";
+import { impactShake, restFeel, speedFov, stepFeel } from "../core/flight-feel";
+import { createClouds } from "./clouds";
+import { createDust } from "./dust";
 import { createHero, createLaser, HERO_EYES, HERO_PIVOT, loadRealHero, poseHero, type Pose } from "./hero";
 import {
   AmbientLight,
@@ -48,7 +52,6 @@ import {
   type WebGLRenderer,
 } from "three";
 import { groundHeight, intersectGround, pickAim, pointAt, type AimInfo } from "../core/aim";
-import { flightSpeed } from "../core/flight";
 import { refractionAt } from "../core/atmosphere";
 import { shapeView } from "../core/shape-horizon";
 import { createSpeedEffects, type SpeedEffects } from "./speed-effects";
@@ -331,7 +334,7 @@ export class Landscape {
     this.ground.frustumCulled = false;
 
     this.sunLight.position.set(-0.5, 0.8, 0.6);
-    this.scene.add(this.sky, this.ground, this.sunLight, this.ambient, ...this.targetGroups, this.sunDirection, this.moonValue, this.rocks, this.impact);
+    this.scene.add(this.sky, this.ground, this.sunLight, this.ambient, ...this.targetGroups, this.sunDirection, this.moonValue, this.rocks, this.impact, this.clouds.group);
 
     const shadowSettings = this.nearSun.shadow;
     this.nearSun.castShadow = true;
@@ -346,7 +349,7 @@ export class Landscape {
     this.flash.position.set(0, HERO_EYES.y - HERO_PIVOT, HERO_EYES.z - 0.04);
     this.flash.visible = false;
     this.nearFill.position.set(0.4, 1.4, 2.2);
-    this.foreground.add(this.nearSun, this.nearAmbient, this.nearFill, this.avatar, this.gnomon, this.shadow);
+    this.foreground.add(this.nearSun, this.nearAmbient, this.nearFill, this.avatar, this.gnomon, this.shadow, this.dust.mesh);
     // El humano realista de Character-Studio llega aparte: hasta entonces se
     // ve la figura procedural de reserva.
     void loadRealHero(this.avatar).then((loaded) => {
@@ -704,6 +707,61 @@ export class Landscape {
 
   /** Empujón de cámara al teletransportarse, 0..1. */
   kick = 0;
+  /** Niebla por estar dentro de una nube, 0..1. */
+  veil = 0;
+  private feel = restFeel();
+  private flown = { speed: 0, heading: 0 };
+  private daylight = 1;
+  private readonly clouds = createClouds();
+  private readonly dust = createDust();
+
+  /** Aterrizaje a `impact` m/s: sacude y levanta polvo. */
+  land(impact: number): void {
+    const strength = impactShake(impact);
+    if (strength <= 0) return;
+    this.feel.shake = Math.max(this.feel.shake, strength);
+    this.dust.burst(strength);
+  }
+
+  /** Estampido al pasar la velocidad del sonido. */
+  boom(): void {
+    this.feel.shake = 0.8;
+  }
+
+  /** La cámara de tercera persona, cada fotograma: retraso, alabeo, sacudida y FOV. */
+  private frameCamera(dt: number, speed: number): void {
+    const e = this.state;
+    if (dt <= 0 || e.HorizonMode) return;
+    this.feel = stepFeel(
+      this.feel,
+      { speed, accel: (speed - this.flown.speed) / dt, turnRate: wrapDegrees(e.WalkHeading - this.flown.heading) / dt },
+      dt,
+    );
+    this.flown = { speed, heading: e.WalkHeading };
+    const point = this.viewpoint();
+    this.camera.position.copy(point);
+    this.camera.up.set(0, 1, 0);
+    this.camera.lookAt(this.cameraTarget());
+    this.camera.translateZ(this.feel.surge);
+    const jolt = this.feel.shake * 0.22;
+    this.camera.translateX(jolt * Math.sin(this.clock * 47));
+    this.camera.translateY(jolt * Math.sin(this.clock * 61));
+    this.camera.rotateZ(-this.feel.bank * 0.45);
+    this.camera.fov = e.WalkFov * speedFov(speed) * (1 - 0.3 * this.kick);
+    this.camera.updateProjectionMatrix();
+    this.camera.updateMatrixWorld();
+    this.sky.position.copy(this.camera.position);
+    this.syncNearCamera();
+  }
+
+  private syncNearCamera(): void {
+    this.nearCamera.position.copy(this.camera.position);
+    this.nearCamera.quaternion.copy(this.camera.quaternion);
+    this.nearCamera.fov = this.camera.fov;
+    this.nearCamera.aspect = this.camera.aspect;
+    this.nearCamera.updateProjectionMatrix();
+    this.nearCamera.updateMatrixWorld();
+  }
 
   private placeCamera(point: Vector3): void {
     const e = this.state;
@@ -775,12 +833,8 @@ export class Landscape {
     this.gnomon.visible = !e.HorizonMode;
     this.shadow.visible = !e.HorizonMode;
 
-    this.nearCamera.position.copy(this.camera.position);
-    this.nearCamera.quaternion.copy(this.camera.quaternion);
-    this.nearCamera.fov = this.camera.fov;
-    this.nearCamera.aspect = this.camera.aspect;
-    this.nearCamera.updateProjectionMatrix();
-    this.nearCamera.updateMatrixWorld();
+    this.daylight = day;
+    this.syncNearCamera();
   }
 
   /** Cada fotograma: postura, capa, estela, giro del héroe y disparo. */
@@ -788,8 +842,12 @@ export class Landscape {
     this.clock += dt;
     const e = this.state;
     const turbo = pose.turbo === true;
-    const speed = pose.phase === "fly" ? flightSpeed(e.WalkAltitude, turbo) : 0;
-    poseHero(this.avatar, { ...pose, pitch: e.WalkPitch, firing: this.laserOn, speed }, dt, this.clock);
+    const speed = pose.phase === "fly" ? (pose.speed ?? 0) : 0;
+    this.frameCamera(dt, speed);
+    this.dust.update(dt);
+    this.clouds.group.visible = !e.HorizonMode;
+    this.veil = e.HorizonMode ? 0 : this.clouds.update(this.walked, this.camera.position.y, this.daylight);
+    poseHero(this.avatar, { ...pose, pitch: e.WalkPitch, firing: this.laserOn, speed, bank: this.feel.bank }, dt, this.clock);
     // La figura gira hacia donde mira, anda o salta: 360° por el camino corto.
     const target = (((pose.facing ?? e.WalkHeading) % 360) + 360) % 360;
     if (!this.heroYawReady) {
@@ -800,6 +858,7 @@ export class Landscape {
     this.avatar.rotation.y = (-this.heroYaw * Math.PI) / 180;
     this.updateLaser(dt, this.laserOn ? this.computeAim() : null);
     this.speedFx.update(dt, {
+      sound: soundSpeed(e.WalkAltitude),
       flying: pose.phase === "fly" && pose.soaring,
       turbo,
       speed,

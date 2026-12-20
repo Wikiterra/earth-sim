@@ -8,12 +8,9 @@ procedural de reserva.
 
 ## Contenido
 
-Un solo GLB de 1,8 MB con dos mallas estáticas que comparten materiales y
-texturas (sin esqueleto, sin morph targets):
-
-- `stand`: de pie, brazos a los lados (suelo y flotar).
-- `fly`: volando, brazos por delante, piernas juntas y punteras estiradas
-  (se tumba con la figura al avanzar por el aire).
+Un solo GLB de 1,8 MB con una malla y su esqueleto (163 huesos; reposo: de pie,
+brazos a los lados), sin animaciones ni morph targets. La app mueve los huesos
+con los ángulos de `core/hero-pose.ts` (`world/hero-rig.ts`).
 
 Materiales: `hero-suit` (amarillo), `hero-blue` (guantes, botas y trusa),
 `hero-skin` (mapa de piel 1024 en cabeza y cuello), `hero-eye`, `hero-hair`,
@@ -45,11 +42,11 @@ velocidad (`world/speed-effects.ts`) se añaden en `world/`.
    # Redimensiona las texturas (piel 1024 JPEG, ojos 256, pelo 512 y cejas/pestañas 256 PNG con alfa)
    # y genera el mapa normal de tejido fabric-normal.png (256, tileable)
    D:\Workspaces\David7ce-user\AI-Creative\Character-Studio\venv\Scripts\python.exe tools\prep-hero-textures.py
-   # Aplica estados, colores, poses y exporta el GLB (Blender 4.4; no necesita add-on)
+   # Aplica estados, colores y reposo, y exporta el GLB (Blender 4.4; no necesita add-on)
    & "C:\Program Files\Blender Foundation\Blender 4.4\blender.exe" -b --python tools\build-hero.py
    ```
 
-3. `pnpm test` (comprueba que el GLB trae `stand` y `fly` y no pasa de 2,5 MB)
+3. `pnpm test` (comprueba que el GLB trae el esqueleto y no pasa de 2,5 MB)
    y `pnpm bench` (el héroe no entra en la carga inicial de la app).
 
 `world/hero-profile.ts` sigue teniendo la paleta y la complexión de la figura

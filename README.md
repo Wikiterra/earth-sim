@@ -30,7 +30,7 @@ pnpm bench        # medidas de rendimiento en Chromium
 | Mundo (`world/`) | esfera/disco/rectángulo con textura equirectangular, terminador suave, halo atmosférico, rejilla, domos, estrellas, sol y luna |
 | Disc Earth | domo general y **cúpula inferior (infierno)** con el toro electromagnético animado; el domo es azimutal y está centrado en el polo norte |
 | Profundidad | los mundos planos tienen **canto** (pared vertical de 350 km), no son una hoja de papel; las estrellas solo se dibujan en el hemisferio superior |
-| A pie | un solo paisaje curvo (radio efectivo R′) para la tercera persona y los prismáticos; de 0 a 100 km de altura; héroe humano realista de Character-Studio (`public/hero/hero.glb`, de pie y volando); vuelo automático (2D en el suelo, 3D en el aire); láser que apunta en cualquier dirección; sombra y gnomon; objetivos y fórmulas del horizonte |
+| A pie | un solo paisaje curvo (radio efectivo R′) para la tercera persona y los prismáticos; de 0 a 100 km de altura; héroe humano realista de Character-Studio (`public/hero/hero.glb`, con esqueleto, animado en la app); vuelo automático (2D en el suelo, 3D en el aire); láser que apunta en cualquier dirección; sombra y gnomon; objetivos y fórmulas del horizonte |
 | Interfaz (`ui/`) | reloj UTC, deslizador de un día o un año que se reproduce por día, semana, mes o año; unidades métricas o imperiales; K, °C o °F; temas claro/oscuro con contraste AA |
 | Demos | Las seis de Godot (Intro, Eclipses, Equinox, DayNight, Poles, Stars) con su reproductor y textos del CSV |
 | Carta natal | Rueda, posiciones, aspectos, elementos y gematría; 48 precargados y perfiles propios; **viaja a la fecha del nacimiento** y restaura al salir; efemérides por partes (solo el año necesario) |
@@ -76,14 +76,15 @@ es la cámara, `WASD` mueve, `Espacio` salta y despega, `Mayús` es el turbo, do
 clic teletransporta a la mira, `L` es el láser, `B` los prismáticos (zoom en mm)
 y `Esc` sale. En móvil, una palanca, dos botones (A saltar, B láser) y doble
 toque. Tabla completa en [`docs/VISTAS.md`](docs/VISTAS.md).
-El láser mide el blanco (distancia y altura) en «Info del horizonte». Al volar
+El láser mide el blanco (distancia y altura) en «Info del horizonte». El vuelo tiene inercia, arrastre según la densidad
+del aire, gravedad y estampido al pasar Mach 1. Al volar
 deprisa salen cono de vapor, anillos de pulso supersónicos y vórtices
 laterales. La vista periscópica dibuja solo el horizonte geométrico teselado
 (estilo cyberwave), sin línea del ojo ni refractada, y el horizonte óptico se
 recorta con la visibilidad del medio. El mapa orbital se dibuja al 62 %, con el
 norte fijo sobre el mapa, solo zoom en mm y sin atribución de teselas. El héroe
 es un **humano realista** del maestro MPFB2 de Character-Studio (AI-Creative),
-horneado en `public/hero/hero.glb` con dos posturas (de pie y volando), piel
+horneado en `public/hero/hero.glb` con su esqueleto (animado por la app), piel
 1024, ojos, pelo y cejas CC0 y micro-relieve de tejido; se descarga solo al
 entrar a Explorar (ver [`public/hero/README.md`](public/hero/README.md)). Si no
 llega, se queda la figura procedural de reserva. En Explorar se ocultan la línea

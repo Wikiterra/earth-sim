@@ -180,3 +180,25 @@
   overflow: hidden;
   pointer-events: none;
 }
+
+/* Vuelo: velocidad bajo la mira y blanco al atravesar una nube. */
+.flight-readout {
+  position: absolute;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 7.5rem);
+  transform: translateX(-50%);
+  font: 600 0.95rem/1 ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  color: #eaf4ff;
+  text-shadow: 0 1px 4px rgb(0 0 0 / 0.8);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.cloud-veil {
+  position: absolute;
+  inset: 0;
+  background: #dfe7f1;
+  opacity: 0;
+  pointer-events: none;
+}

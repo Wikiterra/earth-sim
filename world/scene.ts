@@ -49,13 +49,13 @@ import { EclipseLine } from "./eclipse-line";
 import { Landscape } from "./landscape";
 import { offsetPoint } from "../core/local-terrain";
 import { horizonAt } from "../core/atmosphere";
-import { fly, GRAVITY_MPS2, JUMP_MPS, takesOff } from "../core/flight";
+import { fallStep, flightStep, fly, JUMP_MPS, soundSpeed, takesOff } from "../core/flight";
 import type { AimInfo } from "../core/aim";
 import { ChartLayers } from "./chart-layers";
+import { createFlightHud, type FlightHud } from "./flight-hud";
 import { DiagramLayers } from "./diagram-layers";
 import {
   EYE_HEIGHT_M,
-  MAX_ALTITUDE_M,
   walkSpeed,
   WALK_FOV,
   WALK_FOV_MIN,
@@ -140,6 +140,9 @@ export class OrbitalScene {
   private takeoffLocked = false;
   /** Velocidad vertical del salto a pie (m/s). */
   private jumpVy = 0;
+  /** Velocidad de vuelo a lo largo de la mirada (m/s); negativa, hacia atrás. */
+  private airspeed = 0;
+  private readonly flightHud: FlightHud;
   /** Rumbo al que mira el héroe (grados): lo sigue su raíz con suavizado. */
   private facing = 0;
   private map: Texture | null = null;
@@ -206,6 +209,7 @@ export class OrbitalScene {
     this.reticle.hidden = true;
     this.beams.hidden = true;
     container.append(this.horizon, this.binocularMask, this.beams, this.reticle);
+    this.flightHud = createFlightHud(container);
 
     this.camera = new PerspectiveCamera(45, 1, 0.5, 2000);
     this.scene.background = new Color("#05070d");
@@ -425,6 +429,9 @@ export class OrbitalScene {
       this.warp = null;
       this.reticle.hidden = true;
       this.jumpVy = 0;
+      this.airspeed = 0;
+      this.flightHud.show(0, 0);
+      this.flightHud.veil(0);
     }
     if (e.WalkMode) {
       if (!this.landscape) {
@@ -729,6 +736,7 @@ export class OrbitalScene {
     } else if (e.HeroPhase === "jump") {
       e.HeroPhase = "fly";
       this.jumpVy = 0;
+      this.airspeed = 12;
       e.update();
     }
   }
@@ -782,6 +790,7 @@ export class OrbitalScene {
     this.landscape.kick = Math.sin(Math.PI * w.t);
     if (w.t >= 1) {
       this.warp = null;
+      this.airspeed = 0;
       if (e.HeroPhase === "jump") {
         e.HeroPhase = "walk";
         e.WalkAltitude = EYE_HEIGHT_M;
@@ -1030,7 +1039,8 @@ export class OrbitalScene {
         : e.WalkHeading;
       this.landscape.animate(dt, {
         airborne: phase !== "walk",
-        soaring: phase === "fly" && this.pace.forward > 0.05,
+        soaring: phase === "fly" && this.airspeed > 8,
+        speed: this.airspeed,
         phase,
         move: phase === "walk" ? Math.min(1, horizontal) : 0,
         vy: this.jumpVy,
@@ -1039,6 +1049,7 @@ export class OrbitalScene {
       });
       this.updateAimOverlay();
       this.landscape.renderScene(this.renderer);
+      this.flightHud.veil(this.landscape.veil);
       const width = this.renderer.domElement.clientWidth || 1;
       const high = this.renderer.domElement.clientHeight || 1;
       this.landscape.drawLines(this.horizon, width, high, Math.min(window.devicePixelRatio, 2));
@@ -1131,7 +1142,8 @@ export class OrbitalScene {
       if (!this.takeoffLocked && takesOff(e.WalkAltitude, e.WalkPitch, forward, turbo)) {
         // Despegue automático: mirando hacia arriba o avanzando con el turbo.
         e.HeroPhase = "fly";
-        const next = fly(e.WalkAltitude, e.WalkPitch, turbo, dt);
+        this.airspeed = Math.max(speed, 12);
+        const next = fly(e.WalkAltitude, e.WalkPitch, this.airspeed, dt);
         e.WalkAltitude = next.altitude;
         speed = next.ground;
       }
@@ -1139,12 +1151,14 @@ export class OrbitalScene {
       if (forward > 0.4 && turbo) {
         // Avanzando con turbo tras saltar: despega.
         e.HeroPhase = "fly";
+        this.airspeed = Math.max(speed, 12);
       } else {
-        this.jumpVy -= GRAVITY_MPS2 * dt;
+        this.jumpVy = fallStep(this.jumpVy, dt);
         e.WalkAltitude += this.jumpVy * dt;
         speed = walkSpeed(EYE_HEIGHT_M, false) * 1.15;
         if (e.WalkAltitude <= EYE_HEIGHT_M && this.jumpVy <= 0) {
           // Aterrizaje: vuelve al suelo y frena el salto.
+          this.landscape?.land(-this.jumpVy);
           e.WalkAltitude = EYE_HEIGHT_M;
           e.HeroPhase = "walk";
           this.jumpVy = 0;
@@ -1153,23 +1167,30 @@ export class OrbitalScene {
       }
     }
     if (e.HeroPhase === "fly") {
-      if (Math.abs(forward) > 0.001) {
-        // Vuelo libre 3D: avanzar sigue la mirada (el cabeceo sube o baja);
-        // retroceder deshace ese camino; quieto, se queda flotando.
-        const next = fly(e.WalkAltitude, e.WalkPitch, turbo, dt);
-        const delta = next.altitude - e.WalkAltitude;
-        const floor = Math.min(e.WalkAltitude, EYE_HEIGHT_M);
-        e.WalkAltitude = Math.min(Math.max(e.WalkAltitude + delta * forward, floor), MAX_ALTITUDE_M);
-        speed = next.ground;
-        ahead = forward;
-        if (e.WalkAltitude <= EYE_HEIGHT_M + 1e-4) {
+      // Inercia: la velocidad responde al empuje, al aire y a la gravedad; la
+      // trayectoria sigue la mirada y, sin avance, frena hasta flotar.
+      const sound = soundSpeed(e.WalkAltitude);
+      const past = this.airspeed;
+      this.airspeed = flightStep(past, { throttle: forward, turbo, pitch: e.WalkPitch, altitude: e.WalkAltitude }, dt);
+      if (past < sound && this.airspeed >= sound) this.landscape?.boom();
+      ahead = 0;
+      if (Math.abs(this.airspeed) > 0.05) {
+        const next = fly(e.WalkAltitude, e.WalkPitch, this.airspeed, dt);
+        const sink = (e.WalkAltitude - next.altitude) / dt;
+        e.WalkAltitude = next.altitude;
+        speed = Math.abs(next.ground);
+        ahead = Math.sign(next.ground);
+        if (next.altitude <= EYE_HEIGHT_M + 1e-4 && sink > 0) {
+          this.landscape?.land(sink);
           e.HeroPhase = "walk";
           this.takeoffLocked = true;
+          this.airspeed = 0;
         }
-      } else {
-        ahead = 0;
       }
+    } else {
+      this.airspeed = 0;
     }
+    this.flightHud.show(e.HeroPhase === "fly" ? Math.abs(this.airspeed) : 0, e.WalkAltitude);
 
     // Movimiento horizontal relativo a la cámara (2D en el suelo; en el aire,
     // la componente horizontal del vuelo). La cámara no gira al moverse.
@@ -1199,6 +1220,7 @@ export class OrbitalScene {
     this.binocularMask.remove();
     this.beams.remove();
     this.reticle.remove();
+    this.flightHud.remove();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }

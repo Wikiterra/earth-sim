@@ -29,6 +29,8 @@ export interface SpeedMotion {
   /** Velocidad de vuelo (m/s). */
   speed: number;
   time: number;
+  /** Velocidad del sonido a esa altura (m/s). */
+  sound?: number;
 }
 
 export interface SpeedEffects {
@@ -49,8 +51,8 @@ export function speedIntensity(flying: boolean, turbo: boolean, speed: number): 
   return clamp((speed - 25) / 150, 0.25, 1) + (turbo ? 0.4 : 0);
 }
 
-export function isSupersonic(turbo: boolean, speed: number): boolean {
-  return speed >= MACH1_MPS || (turbo && speed > 60);
+export function isSupersonic(speed: number, sound = MACH1_MPS): boolean {
+  return speed >= sound;
 }
 
 export function createSpeedEffects(): SpeedEffects {
@@ -118,7 +120,7 @@ export function createSpeedEffects(): SpeedEffects {
       return;
     }
     group.visible = true;
-    const supersonic = isSupersonic(motion.turbo, motion.speed);
+    const supersonic = isSupersonic(motion.speed, motion.sound);
     const pulse = supersonic ? 1 : 0.45;
 
     // Cono de vapor palpitante.

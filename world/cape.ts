@@ -22,7 +22,10 @@ import { HERO_PROFILE } from "./hero-profile";
 
 const COLS = 9;
 const ROWS = 12;
-const HALF_WIDTH = 0.235;
+/** Estrecha en los hombros y abierta en el bajo. */
+const HALF_TOP = 0.17;
+const HALF_HEM = 0.31;
+const widthAt = (row: number) => HALF_TOP + (HALF_HEM - HALF_TOP) * (row / ROWS) ** 0.8;
 const LENGTH = 1.16;
 const GRAVITY = 9.8;
 /** Holgura mínima hacia delante (local −z) para no atravesar la espalda. */
@@ -53,7 +56,7 @@ interface Link {
 }
 
 export function capeGrid(): { columns: number; rows: number; restX: number; restY: number } {
-  return { columns: COLS + 1, rows: ROWS + 1, restX: (2 * HALF_WIDTH) / COLS, restY: LENGTH / ROWS };
+  return { columns: COLS + 1, rows: ROWS + 1, restX: (2 * HALF_TOP) / COLS, restY: LENGTH / ROWS };
 }
 
 /** Índice de un nodo en la malla (fila 0 = hombros). */
@@ -63,7 +66,6 @@ export function createCape(): CapeRig {
   const W = COLS + 1;
   const H = ROWS + 1;
   const count = W * H;
-  const restX = (2 * HALF_WIDTH) / COLS;
   const restY = LENGTH / ROWS;
 
   const points: Vector3[] = [];
@@ -71,9 +73,11 @@ export function createCape(): CapeRig {
   const anchors: Vector3[] = [];
   for (let row = 0; row < H; row += 1) {
     for (let col = 0; col < W; col += 1) {
-      const x = -HALF_WIDTH + col * restX;
-      const y = -row * restY;
-      const z = 0.015 * Math.sin(col * 1.1) * (row / ROWS);
+      const across = (col / COLS) * 2 - 1;
+      const x = across * widthAt(row);
+      // El bajo cae en pico por el centro; los pliegues nacen en los hombros.
+      const y = -row * restY * (1.06 - 0.12 * across * across);
+      const z = 0.035 * Math.sin(col * 2.1) * (row / ROWS);
       const p = new Vector3(x, y, z);
       points.push(p.clone());
       previous.push(p.clone());
