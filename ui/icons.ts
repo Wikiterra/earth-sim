@@ -10,6 +10,8 @@ const PATHS = {
   ascend: '<path d="M12 19V5M6 11l6-6 6 6"/>',
   descend: '<path d="M12 5v14M6 13l6 6 6-6"/>',
   turbo: '<path d="M13 2L4 14h6l-1 8 9-12h-6z"/>',
+  /** Saltar / despegar: flecha hacia arriba sobre el suelo. */
+  jump: '<path d="M12 16V5M7 10l5-5 5 5M5 20h14"/>',
   laser: '<path d="M2 8c2-3 6-3 8 0-2 3-6 3-8 0z"/><path d="M10 8l12 9M9 10l9 11"/>',
   telescope: '<path d="M3 13l13-7 3 5-13 6zM10 15l-3 7M11 15l4 7"/>',
   binoculars: '<circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/><path d="M2 16L6 5h3l1 11M22 16L18 5h-3l-1 11M10 10h4"/>',

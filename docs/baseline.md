@@ -155,3 +155,22 @@ bastan para afirmar que cumple los 10 MB.
 Desde ahora `measure.mjs` recoge la basura antes de leer el heap. Con eso, 3
 corridas de 6 s dan **5,1 MB** (1423 KB, 59,9 fps): las cifras de heap de arriba,
 sin recogida, no son comparables.
+
+### Interfaz de videojuego, capa y efectos (20 dic)
+
+`node bench/measure.mjs http://localhost:4180/ --label=earth-sim-videojuego --runs=5 --seconds=12`
+sobre `dist` con gzip, mismas condiciones. Evidencia:
+`bench/out/earth-sim-videojuego-2026-12-20T03-52-40-736Z.json`.
+
+| Métrica | Valor | Presupuesto |
+|---|---|---|
+| Peso descargado (carga inicial) | 1.465 KB codificados (2.392 KB decodificados, 13 peticiones) | techo 24,2 MB; el GLB del héroe no entra aquí |
+| Primera vista | canvas 1.209 ms · FCP 1.420 ms · load 248 ms | ≤ 1.500 ms FCP, ≤ 1.800 ms canvas |
+| FPS | 59,9 (16,7 ms; p95 16,8) | 60 fps a 1280x760 |
+| Heap JS | 5,4 MB | ≤ 10 MB |
+
+El héroe realista (`public/hero/hero.glb`, 2,02 MB: piel 1024 y mapa normal de
+tejido) se sigue pidiendo **solo al entrar a Explorar**, junto con la capa
+Verlet y la estela de velocidad; la carga inicial de la app no cambia de
+peticiones y el bucle orbital no se toca. Los 196 tests, typecheck y lint están
+en verde.

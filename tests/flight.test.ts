@@ -11,6 +11,7 @@ import {
   takesOff,
 } from "../core/flight";
 import { EYE_HEIGHT_M, MAX_ALTITUDE_M } from "../core/walker";
+import { isSupersonic, speedIntensity } from "../world/speed-effects";
 
 describe("vuelo", () => {
   it("despega mirando al frente y sigue el cabeceo", () => {
@@ -48,6 +49,16 @@ describe("vuelo", () => {
     expect(MAX_ALTITUDE_M).toBe(100_000);
     expect(fly(99_000, 60, true, 5).altitude).toBe(MAX_ALTITUDE_M);
     expect(fly(MAX_ALTITUDE_M, 60, false, 1).altitude).toBe(MAX_ALTITUDE_M);
+  });
+
+  it("la estela de velocidad solo se enciende volando y el pulso supersónico pasa de Mach 1", () => {
+    expect(speedIntensity(false, true, 500)).toBe(0);
+    expect(speedIntensity(true, false, 20)).toBe(0);
+    expect(speedIntensity(true, false, 100)).toBeGreaterThan(0.2);
+    expect(speedIntensity(true, true, 100)).toBeGreaterThan(speedIntensity(true, false, 100));
+    expect(isSupersonic(false, 343)).toBe(true);
+    expect(isSupersonic(false, 100)).toBe(false);
+    expect(isSupersonic(true, 80)).toBe(true);
   });
 
   it("el salto sale y aterriza a la misma altura", () => {

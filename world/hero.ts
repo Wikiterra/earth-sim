@@ -19,12 +19,13 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
-  PlaneGeometry,
   SphereGeometry,
   type BufferGeometry,
   type Object3D,
 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { flightSpeed, JUMP_MPS, type HeroPhase } from "../core/flight";
+import { createCape, type CapeRig } from "./cape";
 import { HERO_PROFILE } from "./hero-profile";
 
 /** Estatura de la figura procedural de reserva. */
@@ -36,35 +37,6 @@ export const HERO_PIVOT = 1.02;
 
 const paint = (color: number, roughness: number, metalness: number, glow = 0) =>
   new MeshStandardMaterial({ color, roughness, metalness, side: DoubleSide, emissive: color, emissiveIntensity: glow });
-
-/** Capa azul con el sol a la espalda; la agita `poseHero`. */
-function createCape(body: Group): Group {
-  const C = HERO_PROFILE.colors;
-  const capeMat = paint(C.cape, 0.5, 0.06, 0.12);
-  const cloth = new PlaneGeometry(1, 1.2, 10, 16);
-  const pos = cloth.getAttribute("position");
-  for (let i = 0; i < pos.count; i += 1) {
-    const down = 0.5 - pos.getY(i) / 1.2; // 0 en los hombros, 1 abajo
-    const x = pos.getX(i) * (0.46 + 0.42 * down);
-    pos.setXYZ(i, x, -down * 1.2, 0.1 * down * down + 0.035 * Math.sin(x * 15) * down);
-  }
-  cloth.computeVertexNormals();
-  const cape = new Group();
-  cape.name = "cape";
-  // Alas de la capa sobre los hombros del modelo procedural (1,45 · S).
-  cape.position.set(0, 1.45 * S - HERO_PIVOT, 0.125);
-  const sheet = new Mesh(cloth, capeMat);
-  sheet.castShadow = true;
-  cape.add(sheet);
-  // Sol también en la capa, a la espalda.
-  const back = new Mesh(new CircleGeometry(0.11, 28), new MeshBasicMaterial({ color: C.emblem, side: DoubleSide }));
-  back.position.set(0, -0.34, 0.085);
-  const backCore = new Mesh(new CircleGeometry(0.062, 24), new MeshBasicMaterial({ color: C.emblemCore, side: DoubleSide }));
-  backCore.position.set(0, -0.34, 0.088);
-  cape.add(back, backCore);
-  body.add(cape);
-  return cape;
-}
 
 /** Figura procedural de reserva (la de antes del modelo realista). */
 function createFallback(body: Group): { group: Group; eyeMaterial: MeshStandardMaterial } {
@@ -251,7 +223,11 @@ export function createHero(): Group {
   body.position.y = HERO_PIVOT;
   figure.add(body);
   const { group: fallback, eyeMaterial } = createFallback(body);
-  createCape(body);
+  const cape = createCape();
+  // Alas de la capa sobre los hombros del modelo procedural (1,45 · S).
+  cape.group.position.set(0, 1.45 * S - HERO_PIVOT, 0.125);
+  body.add(cape.group);
+  body.userData.cape = cape;
   body.userData.fallback = fallback;
   body.userData.eyeMaterial = eyeMaterial;
   figure.userData.eyeMaterial = eyeMaterial;
@@ -368,26 +344,86 @@ export interface Pose {
   airborne: boolean;
   /** Avanzando en el aire: tumbado, con los brazos por delante. */
   soaring: boolean;
+  /** Fase del héroe: andando, saltando o volando. */
+  phase?: HeroPhase;
+  /** Avance sobre el suelo, 0..1 (vaivén y trote al andar). */
+  move?: number;
+  /** Velocidad vertical del salto (m/s), para estirar al subir y recoger al caer. */
+  vy?: number;
+  /** Turbo puesto: más estela y viento en la capa. */
+  turbo?: boolean;
+  /** Velocidad de vuelo (m/s): la estela supersónica y el viento de la capa. */
+  speed?: number;
   /** Cabeceo de la vista (grados): inclina la figura en vuelo. */
   pitch?: number;
   /** Disparando el láser: ojos encendidos. */
   firing?: boolean;
 }
 
+interface AnimState {
+  walk: number;
+  squash: number;
+  stretch: number;
+  previousPhase: HeroPhase;
+}
+
+const clamp = (x: number, lo: number, hi: number) => Math.min(Math.max(x, lo), hi);
+
 /** Acerca la figura a su postura; `time` en segundos mueve la capa y el flotar. */
 export function poseHero(figure: Group, pose: Pose, dt: number, time: number): void {
   const body = figure.getObjectByName("body")!;
-  const cape = figure.getObjectByName("cape")!;
   const blend = Math.min(1, dt * 7);
-  const prone = pose.airborne && pose.soaring ? 1 : 0;
+  const phase: HeroPhase = pose.phase ?? (pose.airborne ? "fly" : "walk");
+  const prone = phase === "fly" && pose.soaring ? 1 : 0;
   const pitch = ((pose.pitch ?? 0) * Math.PI) / 180;
   // En vuelo la figura se tumba hacia delante; mirando arriba se endereza.
-  const tilt = prone * (-1.25 + Math.max(-0.45, Math.min(0.55, pitch * 0.6)));
+  const tilt = prone * (-1.25 + clamp(pitch * 0.6, -0.45, 0.55));
   body.rotation.x += (tilt - body.rotation.x) * blend;
-  const hover = pose.airborne && !pose.soaring ? Math.sin(time * 2.2) * 0.05 : 0;
-  body.position.y = HERO_PIVOT + hover;
-  const flutter = pose.airborne ? Math.sin(time * (prone ? 17 : 5)) * (prone ? 0.09 : 0.05) : 0;
-  cape.rotation.x += (-0.42 * prone + flutter - cape.rotation.x) * Math.min(1, dt * 14);
+
+  // --- animación procedural: trote al andar, salto y despegue ---
+  const anim: AnimState =
+    (body.userData.anim as AnimState | undefined) ?? { walk: 0, squash: 0, stretch: 0, previousPhase: phase };
+  body.userData.anim = anim;
+  if (anim.previousPhase !== phase) {
+    if (phase === "walk" && anim.previousPhase === "jump") anim.squash = 1;
+    if (phase === "fly") anim.stretch = 1;
+    anim.previousPhase = phase;
+  }
+  anim.squash = Math.max(0, anim.squash - dt * 5);
+  anim.stretch = Math.max(0, anim.stretch - dt * 2.8);
+  const moving = clamp(pose.move ?? 0, 0, 1);
+  const walking = phase === "walk" && moving > 0.05 ? moving : 0;
+  anim.walk += dt * (6 + 5 * walking);
+  const bob = walking ? Math.abs(Math.sin(anim.walk * 1.9)) * 0.042 * walking : 0;
+  const sway = walking ? Math.sin(anim.walk * 1.9) * 0.032 * walking : 0;
+  body.rotation.z += (sway - body.rotation.z) * Math.min(1, dt * 12);
+  const jumpStretch = phase === "jump" ? clamp((pose.vy ?? 0) / JUMP_MPS, -1, 1) * 0.045 : 0;
+  const squash = anim.squash * 0.07;
+  const targetY = 1 + jumpStretch + anim.stretch * 0.075 - squash;
+  const targetXZ = 1 - jumpStretch * 0.5 - anim.stretch * 0.035 + squash * 0.6;
+  const morph = Math.min(1, dt * 14);
+  body.scale.y += (targetY - body.scale.y) * morph;
+  body.scale.x += (targetXZ - body.scale.x) * morph;
+  body.scale.z = body.scale.x;
+
+  const hover = phase === "fly" && !pose.soaring ? Math.sin(time * 2.2) * 0.05 : 0;
+  // El despegue da un estirón visible antes de que la figura se tumbe.
+  const launch = anim.stretch * 0.16;
+  body.position.y = HERO_PIVOT + hover + bob + launch;
+
+  // Capa: tela Verlet con la gravedad del cuerpo, viento de marcha o vuelo.
+  const cape = body.userData.cape as CapeRig | undefined;
+  if (cape) {
+    const speed = pose.speed ?? (phase === "fly" ? flightSpeed(0, pose.turbo === true) : 0);
+    cape.update(dt, {
+      time,
+      tilt: body.rotation.x,
+      phase,
+      move: moving,
+      speed,
+      turbo: pose.turbo === true,
+    });
+  }
 
   const eyeMat = body.userData.eyeMaterial as MeshStandardMaterial | undefined;
   const firing = pose.firing === true;

@@ -256,3 +256,43 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* --- atajos de teclado en «Más» (estilo videojuego, consultables) --- */
+.shortcuts {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+
+.shortcuts summary {
+  cursor: pointer;
+  min-height: 32px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.shortcut-list {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px var(--space-2);
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-sm);
+}
+
+.shortcut-list dt {
+  margin: 0;
+}
+
+.shortcut-list dd {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.shortcut-list kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface-high);
+  font: 600 var(--font-xs) ui-monospace, monospace;
+  white-space: nowrap;
+}

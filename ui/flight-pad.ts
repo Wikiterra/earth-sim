@@ -1,9 +1,9 @@
 /**
- * flight-pad.ts — el turbo del héroe. Ya no hay botón de volar ni de subir y
- * bajar: el vuelo es automático (en el suelo se anda; al despegar, vuelo libre
- * en 3D) y la altitud la da el cabeceo al avanzar. Con teclado, el botón dice
- * su tecla y se enciende al pulsarla; con el dedo, es un interruptor grande
- * que se deja puesto: con turbo, empujar la palanca hacia delante despega.
+ * flight-pad.ts — turbo y acción de salto/vuelo. Ya no hay botón de volar ni de
+ * subir y bajar: en el suelo Espacio salta y, ya en el aire, despega y vuela;
+ * el turbo (Mayús) multiplica la velocidad y, avanzando con él, también
+ * despega. En escritorio se enseñan como atajos (icono + tecla); en móvil son
+ * botones de solo icono.
  */
 
 import type { SimState } from "../sim/state";
@@ -16,29 +16,57 @@ export interface FlightKeys {
   onKeys(listener: (keys: ReadonlySet<string>) => void): void;
 }
 
-export function createFlightPad(root: HTMLElement, state: SimState, i18n: I18n, keys: FlightKeys): void {
+export function createFlightPad(
+  root: HTMLElement,
+  state: SimState,
+  i18n: I18n,
+  keys: FlightKeys,
+  onAction: () => void,
+): void {
   const box = node("div", "flight-pad");
-  const b = button();
-  b.className = "flight-turbo";
-  b.innerHTML = `${icon("turbo")}<span class="txt"></span><kbd>⇧</kbd>`;
-  const text = b.querySelector(".txt")!;
-  i18n.paint(() => {
-    text.textContent = i18n.t("web.turbo");
-    b.title = `${i18n.t("web.turbo")} (⇧)`;
-    b.setAttribute("aria-label", i18n.t("web.turbo"));
-  });
-  // El turbo se deja puesto: con un dedo no se puede mantener y mover la palanca a la vez.
+
+  // Turbo: interruptor (con el dedo no se puede mantener mientras se mueve la palanca).
+  const turbo = button();
+  turbo.className = "flight-turbo";
+  turbo.innerHTML = `${icon("turbo")}<kbd></kbd>`;
+  const turboKey = turbo.querySelector("kbd")!;
   let on = false;
-  b.addEventListener("click", () => keys.press("ShiftLeft", (on = !on)));
-  box.append(b);
+  turbo.addEventListener("click", () => keys.press("ShiftLeft", (on = !on)));
+  box.append(turbo);
+
+  // Acción: saltar en el suelo; en el aire (o saltando), despegar y volar.
+  const action = button();
+  action.className = "flight-action";
+  action.innerHTML = `${icon("jump")}<kbd></kbd>`;
+  const actionKey = action.querySelector("kbd")!;
+  action.addEventListener("click", () => onAction());
+  box.append(action);
   root.append(box);
 
   keys.onKeys((pressed) => {
-    b.setAttribute("aria-pressed", String(pressed.has("ShiftLeft") || pressed.has("ShiftRight")));
+    turbo.setAttribute("aria-pressed", String(pressed.has("ShiftLeft") || pressed.has("ShiftRight")));
   });
+
+  const paintAction = () => {
+    const key = state.HeroPhase === "walk" ? "web.jump" : "web.fly_action";
+    action.title = `${i18n.t(key)} (${i18n.t("web.key_jump")})`;
+    action.setAttribute("aria-label", i18n.t(key));
+  };
+
+  i18n.paint(() => {
+    turbo.title = `${i18n.t("web.turbo")} (${i18n.t("web.key_turbo")})`;
+    turbo.setAttribute("aria-label", i18n.t("web.turbo"));
+    turboKey.textContent = i18n.t("web.key_turbo");
+    actionKey.textContent = i18n.t("web.key_jump");
+    paintAction();
+  });
+
   const refresh = () => {
     box.hidden = !state.WalkMode;
     box.classList.toggle("eyes", state.HorizonMode);
+    action.dataset.phase = state.HeroPhase;
+    action.setAttribute("aria-pressed", String(state.HeroPhase === "fly"));
+    paintAction();
   };
   state.on(refresh);
   refresh();

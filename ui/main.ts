@@ -43,7 +43,7 @@ import { createTutorial } from "./tutorial";
 import { createHud, type Hud } from "./hud";
 import { createI18n, initialLanguage, textTable } from "./i18n";
 import { registerServiceWorker } from "./install";
-import { createJoystick } from "./joystick";
+import { createJoystick, createLookJoystick } from "./joystick";
 import { createMinimap } from "./minimap";
 import { createCameraBar } from "./camera-bar";
 import { createHeroBar } from "./hero-bar";
@@ -159,21 +159,26 @@ hud = createHud(hudRoot, state, {
   chartOpen: () => panel?.isOpen() ?? false,
   onOpenTutorial: () => tutorial.toggle(),
   onZoom: (factor) => scene.zoomBy(factor),
-  onNorthUp: () => scene.northUp(),
+  zoomMm: () => scene.zoomMm(),
   onDrop: (x, y) => scene.dropWalker(x, y),
   onCompare: () => compareSheet.toggle(),
 });
 measureChrome(hud.topBar, hud.footer);
 createParamsPanel(hud.params, state, i18n, preferences);
 createMinimap(hudRoot, state, i18n);
+// Palanca izquierda: mover; palanca derecha: cámara (360° y cabeceo).
 createJoystick(hud.footer, state, i18n, (forward, strafe) =>
   scene.push(forward, strafe),
 );
+createLookJoystick(hud.footer, state, i18n, (x, y) => scene.pushLook(x, y));
 createHeroBar(hudRoot, state, i18n, scene.powers);
-createFlightPad(hudRoot, state, i18n, scene);
-scene.onAim((info) => hud?.setAim(info));
+createFlightPad(hudRoot, state, i18n, scene, () => scene.triggerAction());
+const horizonPanel = createHorizonPanel(hudRoot, state, i18n, preferences, () => scene.cameraHeight());
+scene.onAim((info) => {
+  hud?.setAim(info);
+  horizonPanel.setAim(info);
+});
 hud.footer.append(createCameraBar(state, i18n, preferences, () => scene.cameraInfo()));
-createHorizonPanel(hudRoot, state, i18n, preferences);
 const compareSheet = createComparePanel(hudRoot, state, i18n, preferences);
 i18n.paint(() => {
   document.documentElement.lang = i18n.language;

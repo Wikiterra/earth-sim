@@ -70,20 +70,26 @@ el suelo es plano.
 En el móvil la pantalla queda en la fecha, el menú ☰, el icono de Explorar
 (escudo con «S») y el tiempo; todo lo demás está en el menú.
 
-A pie te acompaña el **Capitán Cénit**, héroe propio de traje amarillo, con
-mirada láser que apunta a cualquier punto en 3D (suelo, objetivos o cielo; con
-ratón, al puntero; en táctil, hacia donde mira), prismáticos y telescopio. No
-hay botón de volar: en el suelo se anda en el plano (4 direcciones) y, al
-despegar (con `Mayús` al avanzar o mirando hacia arriba), se vuela libre en 3D
-hacia donde se mira, con ratón o palanca, hasta 100 km de altitud. El héroe es
-un **humano realista** del maestro MPFB2 de Character-Studio (AI-Creative),
-horneado en `public/hero/hero.glb` con dos posturas (de pie y volando), piel,
-ojos, pelo y cejas CC0; se descarga solo al entrar a Explorar (ver
-[`public/hero/README.md`](public/hero/README.md)). Si no llega, se queda la
-figura procedural de reserva, con la paleta y el genoma de
-`docs/design/hero-genome.json`. En Explorar se ocultan la línea de tiempo y la
-barra inferior, y la leyenda solo se enseña en escritorio, en el lateral derecho.
-Los mandos están en [`docs/VISTAS.md`](docs/VISTAS.md). Abajo, la barra de cámara da en vivo altura,
+A pie te acompaña el **Capitán Cénit**, héroe de traje amarillo y capa azul de
+tela simulada. En escritorio los controles son **atajos de teclado estilo
+videojuego**: `E` entra o sale de Explorar, `WASD` mueve, el ratón gira la
+cámara 360°, `Espacio` salta y, en el aire, despega y vuela, `Mayús` es el
+turbo, `L` dispara el láser recto al centro de la cámara, `B` prismáticos, `T`
+telescopio y `V` sus ojos; se consultan en «Más → Atajos de teclado». En móvil
+son dos palancas (izquierda: mover; derecha: cámara) y botones de solo icono.
+El láser mide el blanco (distancia y altura) en «Info del horizonte». Al volar
+deprisa salen cono de vapor, anillos de pulso supersónicos y vórtices
+laterales. La vista periscópica dibuja solo el horizonte geométrico teselado
+(estilo cyberwave), sin línea del ojo ni refractada, y el horizonte óptico se
+recorta con la visibilidad del medio. El mapa orbital se dibuja al 62 %, con el
+norte fijo sobre el mapa, solo zoom en mm y sin atribución de teselas. El héroe
+es un **humano realista** del maestro MPFB2 de Character-Studio (AI-Creative),
+horneado en `public/hero/hero.glb` con dos posturas (de pie y volando), piel
+1024, ojos, pelo y cejas CC0 y micro-relieve de tejido; se descarga solo al
+entrar a Explorar (ver [`public/hero/README.md`](public/hero/README.md)). Si no
+llega, se queda la figura procedural de reserva. En Explorar se ocultan la línea
+de tiempo y la barra inferior, y la leyenda solo se enseña en escritorio, en el
+lateral derecho. Los mandos están en [`docs/VISTAS.md`](docs/VISTAS.md). Abajo, la barra de cámara da en vivo altura,
 posición, cota del terreno y escala;
 en órbita la altura es la «vista desde», equivalente a una cámara de 30°. La esfera usa latitud y longitud, y los planos usan km (x, z):
 
@@ -155,8 +161,8 @@ El estado (fecha, lugar, forma, capas) queda escrito en la URL: copiarla compart
 
 | Dónde | Cómo |
 |---|---|
-| Mapa | arrastrar gira la vista; Ctrl/Cmd desplaza la superficie; Mayús inclina; dos dedos desplazan; doble clic vuela; `N` norte arriba; `R` inicio; flechas mueven; rueda, `+`/`−` o `RePág`/`AvPág` acercan y alejan |
-| A pie | arrastrar el icono de «Explorar» (escudo con S) al mapa; «Salir» (puerta) vuelve a la órbita; `L` láser que apunta con el ratón o la mirada; `Mayús` turbo y despegue; WASD, flechas o palanca (4 direcciones en el suelo, vuelo 3D en el aire); arrastrar mira; `V` sus ojos; «Poderes» y «Turbo» en pantalla |
+| Mapa | arrastrar gira la vista; Ctrl/Cmd desplaza la superficie; Mayús inclina; dos dedos desplazan; doble clic vuela; `N` norte arriba; `R` inicio; flechas mueven; rueda, `+`/`−` o `RePág`/`AvPág` acercan y alejan (indicador en mm; norte fijo en el mapa) |
+| A pie | `E` (o el icono de superhéroe/puerta) entra o sale de Explorar; `WASD`/flechas o palanca izquierda mueven respecto a la cámara; ratón (arrastrar) o palanca derecha giran la cámara 360°; `Espacio` salta y, en el aire, despega y vuela; `Mayús` turbo; `L` láser recto al centro de la cámara; `B` `T` `V` prismáticos, telescopio y sus ojos; en móvil, botones de solo icono; atajos en «Más → Atajos de teclado» |
 | Tiempo | espacio reproduce; `,` `.` ±1 día (Mayús ±1 hora) |
 
 El relieve del mapa y del suelo sale de `public/terrain/` (ver su `README.md`).

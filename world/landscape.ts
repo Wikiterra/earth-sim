@@ -47,7 +47,10 @@ import {
   Vector3,
   type WebGLRenderer,
 } from "three";
-import { intersectGround, pickAim, pointAt, type AimInfo } from "../core/aim";
+import { groundHeight, intersectGround, pickAim, pointAt, type AimInfo } from "../core/aim";
+import { flightSpeed } from "../core/flight";
+import { shapeView } from "../core/shape-horizon";
+import { createSpeedEffects, type SpeedEffects } from "./speed-effects";
 import {
   refractionCoefficient,
   viewData,
@@ -86,12 +89,10 @@ const RELIEF_STEP_M = 0.05;
 /** Con elevación real: hasta dónde se dibuja y cuánto se anda antes de remuestrear. */
 const TERRAIN_REACH_M = 350_000;
 const RESAMPLE_M = 25;
-/** Distancia y altura de la cámara en tercera persona, en metros. */
-const CAMERA_DISTANCE = 8;
-const CAMERA_HEIGHT = 2.5;
-/** Personaje: radio y centro del cuerpo y de la cabeza sobre sus pies (1,86 m). */
-const TORSO = { radius: 0.29, bottom: 0.8, high: 1.56 } as const;
-const HEAD = { radius: 0.115, middle: 1.72 } as const;
+/** Distancia de la cámara en tercera persona (órbita alrededor del héroe), en metros. */
+const CAMERA_DISTANCE = 7.6;
+/** Altura del punto al que mira la cámara sobre los pies del héroe, en metros. */
+const CAMERA_TARGET_M = 1.5;
 /** Alcance del apuntado láser: hasta el borde del mundo visible y algo de cielo. */
 const AIM_MAX_M = 400_000;
 const AIM_SKY_M = 5000;
@@ -240,15 +241,14 @@ export class Landscape {
   /** Segundos desde el disparo, para la animación. */
   private shot = 0;
   private clock = 0;
-  /** Giro extra de la figura (grados): hacia donde salta o apunta. */
-  private turn = 0;
-  /** Giro hacia el objetivo apuntado (grados), suavizado. */
-  private aimExtra = 0;
+  /** Rumbo propio del héroe (grados, 0 = norte): sigue la mirada, el avance o el salto. */
+  private heroYaw = 0;
+  private heroYawReady = false;
   /** Última información publicada del apuntado, para no repetir avisos. */
   private aimKey = "";
   private aimListener: ((info: AimInfo | null) => void) | null = null;
-  /** Dónde apunta el ratón (coordenadas normalizadas −1..1); null = centro. */
-  private aimPointer: { x: number; y: number } | null = null;
+  /** Estela supersónica, anillos de pulso y vórtices laterales. */
+  private readonly speedFx: SpeedEffects = createSpeedEffects();
   private readonly flash = new Mesh(new SphereGeometry(0.09, 12, 8), new MeshBasicMaterial({ color: 0xffd0c0, transparent: true, depthWrite: false }));
   /** Fogonazo y anillo en el punto alcanzado por el láser. */
   private readonly impact = createImpact();
@@ -344,7 +344,7 @@ export class Landscape {
     this.shadow.receiveShadow = true;
     this.gnomon.castShadow = true;
     const body = this.avatar.getObjectByName("body")!;
-    body.add(this.laser, this.flash);
+    body.add(this.laser, this.flash, this.speedFx.group);
     this.flash.position.set(0, HERO_EYES.y - HERO_PIVOT, HERO_EYES.z - 0.04);
     this.flash.visible = false;
     this.nearFill.position.set(0.4, 1.4, 2.2);
@@ -354,11 +354,6 @@ export class Landscape {
     void loadRealHero(this.avatar).then((loaded) => {
       if (loaded && !this.disposed) this.refresh();
     });
-  }
-
-  /** Dónde apunta el ratón (normalizado −1..1); null para apuntar al centro. */
-  aimAt(x: number | null, y: number | null): void {
-    this.aimPointer = x === null || y === null ? null : { x, y };
   }
 
   /**
@@ -375,11 +370,16 @@ export class Landscape {
     // con el campo estrecho del telescopio.
     const origin = cam.position.clone().addScaledVector(front, 1);
     return [-1, 1].map((side) => {
-      const p = origin.clone().addScaledVector(right, side * 0.035).project(cam);
+      const p = origin.clone().addScaledVector(right, side * 0.085).project(cam);
       const x = ((p.x + 1) / 2) * width;
       const y = ((1 - p.y) / 2) * high;
       return { x, y, angle: (Math.atan2(ty - y, tx - x) * 180) / Math.PI };
     });
+  }
+
+  /** Altura de la cámara sobre el suelo del observador (m): la del ojo en primera persona, la de la órbita en tercera. */
+  cameraHeight(): number {
+    return this.state.HorizonMode ? this.state.WalkAltitude : Math.max(this.camera.position.y, 0.3);
   }
 
   /** Avisa del objetivo apuntado (o de que el láser se apagó). */
@@ -388,7 +388,7 @@ export class Landscape {
   }
 
   private publishAim(info: AimInfo | null): void {
-    const key = info ? `${info.kind}|${info.target}|${info.distance.toFixed(1)}` : "";
+    const key = info ? `${info.kind}|${info.target}|${info.distance.toFixed(1)}|${info.height.toFixed(1)}` : "";
     if (key === this.aimKey) return;
     this.aimKey = key;
     this.aimListener?.(info);
@@ -439,15 +439,25 @@ export class Landscape {
     return Math.max(0, this.state.WalkAltitude - EYE_HEIGHT_M);
   }
 
-  /** Posición de la cámara: en los ojos, o detrás y por encima del personaje. */
+  /** Punto al que mira la cámara en tercera persona: el centro del héroe. */
+  private cameraTarget(): Vector3 {
+    return new Vector3(0, this.feetHeight() + CAMERA_TARGET_M, 0);
+  }
+
+  /**
+   * Posición de la cámara: en los ojos (primera persona) o en órbita alrededor
+   * del héroe, mirando hacia donde apuntan el rumbo (`WalkHeading`) y el
+   * cabeceo (`WalkPitch`) de la cámara.
+   */
   private viewpoint(): Vector3 {
     const e = this.state;
     if (e.HorizonMode) return new Vector3(0, e.WalkAltitude, 0);
     const h = (e.WalkHeading * Math.PI) / 180;
     const p = (e.WalkPitch * Math.PI) / 180;
-    const behind = CAMERA_DISTANCE * Math.cos(p);
-    const high = this.feetHeight() + CAMERA_HEIGHT + CAMERA_DISTANCE * Math.sin(p);
-    return new Vector3(-Math.sin(h) * behind, Math.max(high, 0.3), Math.cos(h) * behind);
+    const forward = new Vector3(Math.sin(h) * Math.cos(p), Math.sin(p), -Math.cos(h) * Math.cos(p));
+    const eye = this.cameraTarget().addScaledVector(forward, -CAMERA_DISTANCE);
+    eye.y = Math.max(eye.y, 0.35);
+    return eye;
   }
 
   /** Sol y Luna en su azimut de brújula, levantados por la refracción. */
@@ -704,7 +714,7 @@ export class Landscape {
       this.camera.lookAt(Math.sin(h) * Math.cos(p), height + Math.sin(p), -Math.cos(h) * Math.cos(p));
       this.camera.fov = verticalFov(e.FocalMm, this.camera.aspect);
     } else {
-      this.camera.lookAt(0, this.feetHeight() + 1.9, 0);
+      this.camera.lookAt(this.cameraTarget());
       this.camera.fov = e.WalkFov;
     }
     const fov = this.camera.fov;
@@ -755,9 +765,7 @@ export class Landscape {
 
     this.avatar.visible = !e.HorizonMode;
     this.avatar.position.set(0, this.feetHeight(), 0);
-    // Al disparar, el héroe se vuelve hacia el objetivo apuntado.
-    const turned = this.laserOn ? this.aimExtra : 0;
-    this.avatar.rotation.y = (-(e.WalkHeading + turned + this.turn) * Math.PI) / 180;
+    this.avatar.rotation.y = (-this.heroYaw * Math.PI) / 180;
     this.laser.visible = this.laserOn;
     // El gnomon (2 m) está clavado en el mundo: al andar se queda atrás.
     this.gnomon.position.set(1.6 - this.walked.x, 1, -5 - this.walked.z);
@@ -772,45 +780,39 @@ export class Landscape {
     this.nearCamera.updateMatrixWorld();
   }
 
-  /** Cada fotograma: postura, capa, giro hacia el objetivo y disparo. */
-  animate(dt: number, pose: Pose & { turn: number }): void {
+  /** Cada fotograma: postura, capa, estela, giro del héroe y disparo. */
+  animate(dt: number, pose: Pose & { facing?: number }): void {
     this.clock += dt;
-    poseHero(this.avatar, { ...pose, pitch: this.state.WalkPitch, firing: this.laserOn }, dt, this.clock);
-    if (pose.turn !== this.turn) {
-      this.turn = pose.turn;
-      this.refresh();
-    }
     const e = this.state;
-    const aim = this.laserOn ? this.computeAim() : null;
-    const goal = aim ? wrapDegrees((Math.atan2(-aim.point.x, -aim.point.z) * 180) / Math.PI + e.WalkHeading) : 0;
-    this.aimExtra += (goal - this.aimExtra) * Math.min(1, dt * 9);
-    // Raíz de la figura: rumbo, giro hacia el objetivo y salto. `body` es la postura.
-    this.avatar.rotation.y = (-(e.WalkHeading + this.aimExtra + this.turn) * Math.PI) / 180;
-    this.updateLaser(dt, aim);
+    const turbo = pose.turbo === true;
+    const speed = pose.phase === "fly" ? flightSpeed(e.WalkAltitude, turbo) : 0;
+    poseHero(this.avatar, { ...pose, pitch: e.WalkPitch, firing: this.laserOn, speed }, dt, this.clock);
+    // La figura gira hacia donde mira, anda o salta: 360° por el camino corto.
+    const target = (((pose.facing ?? e.WalkHeading) % 360) + 360) % 360;
+    if (!this.heroYawReady) {
+      this.heroYaw = target;
+      this.heroYawReady = true;
+    }
+    this.heroYaw = (((this.heroYaw + wrapDegrees(target - this.heroYaw) * Math.min(1, dt * 10)) % 360) + 360) % 360;
+    this.avatar.rotation.y = (-this.heroYaw * Math.PI) / 180;
+    this.updateLaser(dt, this.laserOn ? this.computeAim() : null);
+    this.speedFx.update(dt, {
+      flying: pose.phase === "fly" && pose.soaring,
+      turbo,
+      speed,
+      time: this.clock,
+    });
   }
 
   /**
-   * Rayo de la vista (puntero del ratón o centro de la pantalla) contra los
-   * objetivos y el suelo curvo. En cualquier dirección: si no toca nada, cielo.
+   * Rayo del centro de la cámara (a donde mira el ratón o el joystick derecho)
+   * contra los objetivos y el suelo curvo. El láser va siempre recto desde los
+   * ojos del héroe hasta ese punto; si no toca nada, sigue hacia el cielo.
    */
   private computeAim(): { point: Vector3; info: AimInfo } | null {
     const ray = new Raycaster();
-    const e = this.state;
-    if (!this.aimPointer && !e.HorizonMode) {
-      // Sin ratón (táctil) en tercera persona: el rayo sale de los ojos del
-      // héroe hacia donde mira (rumbo y cabeceo), no del centro de la cámara.
-      const h = (e.WalkHeading * Math.PI) / 180;
-      const p = (e.WalkPitch * Math.PI) / 180;
-      ray.set(
-        new Vector3(0, e.WalkAltitude, 0),
-        new Vector3(Math.sin(h) * Math.cos(p), Math.sin(p), -Math.cos(h) * Math.cos(p)),
-      );
-    } else {
-      // Con ratón (o en primera persona): el rayo de la cámara pasa por el
-      // puntero, o por el centro de la pantalla si no hay puntero.
-      this.camera.updateMatrixWorld();
-      ray.setFromCamera(new Vector2(this.aimPointer?.x ?? 0, this.aimPointer?.y ?? 0), this.camera);
-    }
+    this.camera.updateMatrixWorld();
+    ray.setFromCamera(new Vector2(0, 0), this.camera);
     const visible = this.targetGroups.filter((group) => group.visible);
     let target: { distance: number; index: number } | null = null;
     let targetPoint: Vector3 | null = null;
@@ -848,9 +850,12 @@ export class Landscape {
       );
       point = new Vector3(far.x, far.y, far.z);
     }
-    // La distancia que se enseña es sobre el terreno, desde el observador.
+    // La distancia que se enseña es sobre el terreno, desde el observador; la
+    // altura, sobre el suelo que tiene debajo el punto (0 si es el suelo).
     const shown = info.kind === "sky" ? 0 : Math.hypot(point.x, point.z);
-    return { point, info: { ...info, distance: shown } };
+    const height =
+      info.kind === "sky" ? 0 : Math.max(0, point.y - groundHeight(point.x, point.z, this.data.radius));
+    return { point, info: { ...info, distance: shown, height } };
   }
 
   /** Orienta el rayo desde los ojos hasta el punto apuntado. */
@@ -913,46 +918,26 @@ export class Landscape {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.clearRect(0, 0, width, high);
+    // El horizonte dibujado es solo de la vista periscópica (sus ojos,
+    // prismáticos, telescopio) y solo el geométrico, teselado estilo cyberwave.
+    if (!this.state.HorizonMode) return;
+    const view = shapeView(
+      {
+        shape: this.state.WorldShape,
+        lat: this.state.ObserverLat,
+        lng: this.state.ObserverLong,
+        heading: this.state.WalkHeading,
+      },
+      this.state.WalkAltitude,
+      refractionCoefficient(this.state.Refraction, this.state.Pressure, this.state.Temperature),
+    );
     drawHorizon(ctx, width, high, {
       fovDeg: this.camera.fov,
       pitchRad: this.pitchAngle(),
       headingDeg: this.state.WalkHeading,
-      geometricDip: this.data.geometricDip,
-      refractedDip: this.data.refractedDip,
-      // El nivel del ojo y su rótulo solo tienen sentido mirando por los ojos.
-      ...(this.state.HorizonMode ? { eyeLevelLabel: "0°" } : {}),
+      geometricDip: view.geometricDip,
     });
-    if (!this.state.HorizonMode) this.cutOutCharacter(ctx, width, high);
-  }
-
-  /** Borra de las líneas la silueta del personaje, que va por delante de ellas. */
-  private cutOutCharacter(ctx: CanvasRenderingContext2D, width: number, high: number): void {
-    const focal = high / 2 / Math.tan((this.camera.fov * Math.PI) / 360);
-    const body = this.avatar.getObjectByName("body")!;
-    this.avatar.updateMatrixWorld(true);
-    const project = (y: number) => {
-      const v = body.localToWorld(new Vector3(0, y - HERO_PIVOT, 0)).applyMatrix4(this.camera.matrixWorldInverse);
-      const background = -v.z;
-      v.applyMatrix4(this.camera.projectionMatrix);
-      return { x: ((v.x + 1) / 2) * width, y: ((1 - v.y) / 2) * high, scaleName: background > 0 ? focal / background : 0 };
-    };
-    const bottom = project(TORSO.bottom);
-    const up = project(TORSO.high);
-    const head = project(HEAD.middle);
-    if (!bottom.scaleName || !up.scaleName) return;
-    ctx.save();
-    ctx.globalCompositeOperation = "destination-out";
-    ctx.strokeStyle = ctx.fillStyle = "#000";
-    ctx.lineCap = "round";
-    ctx.lineWidth = 2 * TORSO.radius * up.scaleName;
-    ctx.beginPath();
-    ctx.moveTo(bottom.x, bottom.y);
-    ctx.lineTo(up.x, up.y);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(head.x, head.y, HEAD.radius * head.scaleName, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
   }
 
   resize(width: number, high: number): void {

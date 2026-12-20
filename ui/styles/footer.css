@@ -28,7 +28,39 @@
   font-size: var(--font-base);
 }
 
-/* --- zoom y brújula, abajo a la derecha --- */
+/* --- norte fijo sobre el mapa (no es botón) --- */
+.north-mark {
+  position: fixed;
+  top: calc(var(--topbar-height, 56px) + var(--space-2));
+  left: 50%;
+  z-index: var(--z-float);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  translate: -50% 0;
+  padding: 2px 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  color: var(--text);
+  font-size: var(--font-sm);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.north-mark[hidden] {
+  display: none;
+}
+
+.north-arrow {
+  color: var(--brand);
+  font-size: 0.6rem;
+}
+
+/* --- zoom (mm) y entrada/salida de Explorar, abajo a la derecha --- */
 .floating-zoom {
   position: absolute;
   right: var(--space-4);
@@ -54,46 +86,35 @@
 
 .zoom-value {
   align-self: center;
-  min-width: 44px;
+  min-width: 52px;
   text-align: center;
   font-size: var(--font-md);
   font-variant-numeric: tabular-nums;
   color: var(--text-muted);
 }
 
-.compass {
-  min-width: 32px;
-  min-height: 32px;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--brand);
-}
-
-.compass span {
-  display: inline-block;
-}
-
+/* Entrar/salir de Explorar: icono de superhéroe o de puerta; la tecla E solo en escritorio. */
 .floating-zoom .street-view {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
   width: auto;
   min-width: 34px;
   padding: 0 var(--space-2);
   color: var(--brand);
-  cursor: grab;
-  touch-action: none;
+  cursor: pointer;
 }
 
-.street-view .txt {
+.street-view .key {
   display: none;
-  color: var(--text);
-}
-
-.floating-zoom .binoculars-toggle[aria-pressed="true"] {
-  background: var(--brand-soft);
+  min-width: 18px;
+  padding: 0 5px;
+  border: 1px solid currentColor;
+  border-radius: 5px;
+  font: 600 var(--font-xs) ui-monospace, monospace;
+  line-height: 1.5;
+  text-align: center;
 }
 
 .walker-ghost {
@@ -153,10 +174,9 @@
   font-size: var(--font-sm);
 }
 
-/* --- palanca para andar (solo táctil) --- */
+/* --- palancas táctiles: izquierda mueve, derecha gira la cámara --- */
 .joystick {
   position: absolute;
-  left: var(--space-4);
   bottom: calc(100% + var(--space-3));
   display: none;
   width: 112px;
@@ -164,11 +184,21 @@
   border: 1px solid var(--border);
   border-radius: 50%;
   background: color-mix(in srgb, var(--surface) 70%, transparent);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   pointer-events: auto;
   touch-action: none;
 }
 
-.joystick span {
+.joystick.move-stick {
+  left: var(--space-4);
+}
+
+.joystick.look-stick {
+  right: var(--space-4);
+}
+
+.joystick > span {
   position: absolute;
   top: 32px;
   left: 32px;
@@ -179,8 +209,17 @@
   transition: background-color 160ms ease, box-shadow 160ms ease;
 }
 
-/* La palanca dice si mueve en el plano (2D) o vuela (3D). */
-.joystick::after {
+.joystick.look-stick > span {
+  top: 35px;
+  left: 35px;
+  width: 40px;
+  height: 40px;
+  background: transparent;
+  border: 2px solid var(--text-muted);
+}
+
+/* La palanca izquierda dice si mueve en el plano (2D) o vuela (3D). */
+.joystick.move-stick::after {
   content: "2D";
   position: absolute;
   top: 7px;
@@ -193,12 +232,25 @@
   pointer-events: none;
 }
 
-body.flying .joystick::after {
+.joystick.look-stick::after {
+  content: "CAM";
+  position: absolute;
+  top: 7px;
+  left: 50%;
+  translate: -50% 0;
+  font-size: var(--font-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+body.flying .joystick.move-stick::after {
   content: "3D";
   color: var(--brand);
 }
 
-body.flying .joystick span {
+body.flying .joystick.move-stick > span {
   box-shadow: 0 0 0 5px color-mix(in srgb, var(--brand) 28%, transparent);
 }
 
@@ -271,21 +323,6 @@ body.flying .joystick span {
   background: linear-gradient(var(--text), var(--text)) center / 100% 1px no-repeat;
 }
 
-.credit {
-  position: fixed;
-  right: 4px;
-  top: calc(var(--topbar-height, 56px) + 1px);
-  z-index: var(--z-credit);
-  color: var(--on-image);
-  font-size: var(--font-xs);
-  text-shadow: 0 0 3px #000;
-  opacity: 0.75;
-}
-
-.credit[hidden] {
-  display: none;
-}
-
 /* --- a pie manda el paisaje: fuera línea de tiempo y barra inferior --- */
 body.walking .footer .timeline,
 body.walking .footer .dock,
@@ -305,16 +342,12 @@ body.walking .footer > .floating-zoom {
   pointer-events: auto;
 }
 
-body.walking .floating-zoom > :not(.street-view, .binoculars-toggle, .compass) {
-  display: none;
-}
-
+/* En Explorar el control flotante es solo zoom (mm) + salida; nada de brújula. */
 body.walking .floating-zoom {
   right: var(--space-2);
   bottom: 100%;
 }
 
-/* Salir: en móvil solo el icono de puerta; desde tableta, icono y texto. */
 body.walking .floating-zoom .street-view {
   width: var(--touch-size);
   min-width: var(--touch-size);
@@ -327,12 +360,29 @@ body.walking .floating-zoom .street-view {
   cursor: pointer;
 }
 
-body.walking .floating-zoom .street-view .txt {
-  display: none;
+/* En móvil y tableta táctil, la salida (y el zoom) pasan arriba a la izquierda:
+ * abajo quedan las dos palancas. */
+@media (max-width: 900px) {
+  body.walking .floating-zoom {
+    position: fixed;
+    top: calc(var(--topbar-height, 56px) + var(--space-2));
+    left: var(--space-2);
+    right: auto;
+    bottom: auto;
+  }
+
+  body.walking .floating-zoom .street-view .key {
+    display: none;
+  }
 }
 
-body.walking .joystick {
+body.walking .joystick.move-stick {
   left: var(--space-3);
+  bottom: calc(100% + var(--space-1));
+}
+
+body.walking .joystick.look-stick {
+  right: var(--space-3);
   bottom: calc(100% + var(--space-1));
 }
 
@@ -410,8 +460,8 @@ body.walking .minimap canvas {
     height: 72px;
   }
 
-  .street-view .txt {
-    display: inline;
+  .street-view .key {
+    display: inline-block;
   }
 
   .minimap {
@@ -425,38 +475,12 @@ body.walking .minimap canvas {
     height: 160px;
   }
 
-  body.walking .description:not([hidden]) {
-    display: block;
-  }
-
-  body.walking .floating-zoom > :not(.street-view, .binoculars-toggle, .compass, [hidden]) {
-    display: revert;
+  body.walking .description {
+    display: none;
   }
 
   body.walking .footer {
     min-height: 0;
-  }
-
-  body.walking .floating-zoom {
-    right: var(--space-4);
-    bottom: calc(100% + var(--space-1));
-  }
-
-  body.walking .floating-zoom .street-view {
-    width: auto;
-    min-width: 0;
-    min-height: var(--control-size);
-    padding: 0 var(--space-3);
-    border-radius: var(--radius-pill);
-  }
-
-  body.walking .floating-zoom .street-view .txt {
-    display: inline;
-  }
-
-  body.walking .joystick {
-    left: calc(var(--space-4) + 176px);
-    bottom: calc(100% + var(--space-3));
   }
 
   body.walking .minimap {
@@ -466,6 +490,14 @@ body.walking .minimap canvas {
   body.walking .minimap canvas {
     width: 160px;
     height: 160px;
+  }
+}
+
+/* Escritorio con dedo (pantalla táctil grande): la palanca izquierda esquiva el minimapa. */
+@media (min-width: 901px) and (pointer: coarse) {
+  body.walking .joystick.move-stick {
+    left: calc(var(--space-4) + 176px);
+    bottom: calc(100% + var(--space-3));
   }
 }
 

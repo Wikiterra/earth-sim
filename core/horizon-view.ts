@@ -120,6 +120,45 @@ export function verticalFov(focalMm: number, aspect: number): number {
   return (2 * Math.atan(tangent) * 180) / Math.PI;
 }
 
+/** Focal equivalente (mm, 35 mm) de un campo vertical en grados; inversa de `verticalFov`. */
+export function focalFromVerticalFov(fovDeg: number, aspect: number): number {
+  const tangent = Math.tan((fovDeg * Math.PI) / 360);
+  return HALF_DIAGONAL_MM / (Math.max(tangent, 1e-9) * Math.sqrt(1 + aspect * aspect));
+}
+
+/** Visibilidad meteorológica por defecto (alcance óptico, MOR) en metros: aire limpio. */
+export const DEFAULT_VISIBILITY_M = 100_000;
+
+export interface OpticalHorizon {
+  /** Distancia al horizonte que de verdad se ve: la geométrica, recortada por la visibilidad. */
+  distance: number;
+  /** Caída de ese horizonte bajo el nivel del ojo (rad). */
+  dip: number;
+  /** `geometry` si manda la curvatura; `visibility` si el medio la corta antes. */
+  limitedBy: "geometry" | "visibility";
+  /** Visibilidad del medio usada (m). */
+  visibility: number;
+}
+
+/**
+ * Horizonte óptico: el geométrico/refractado, pero el medio (su visibilidad
+ * meteorológica) corta la vista antes si no da para tanto. En los mundos
+ * planos el borde está a decenas de miles de km: manda la visibilidad.
+ */
+export function opticalHorizon(view: ViewData, visibilityM: number): OpticalHorizon {
+  const visibility = Math.max(visibilityM, 1);
+  if (visibility >= view.distance) {
+    return { distance: view.distance, dip: view.refractedDip, limitedBy: "geometry", visibility };
+  }
+  return {
+    distance: visibility,
+    // El rayo que llega a la distancia de visibilidad cae bajo el ojo atan(h / d).
+    dip: Math.atan2(view.height, visibility),
+    limitedBy: "visibility",
+    visibility,
+  };
+}
+
 /**
  * Cabeceo (grados) y focal con los que el objetivo ocupa cerca de un tercio del
  * alto del lienzo, centrado en su parte visible.

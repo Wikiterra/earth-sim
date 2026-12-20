@@ -20,7 +20,12 @@ describe("héroe realista", () => {
     expect(json.materials.map((m) => m.name)).toEqual(
       expect.arrayContaining(["hero-suit", "hero-blue", "hero-skin", "hero-eye", "hero-hair"]),
     );
-    expect(json.images.length).toBeLessThanOrEqual(5);
+    // El traje y los azules llevan micro-relieve de tejido (mapa normal).
+    for (const name of ["hero-suit", "hero-blue"]) {
+      const material = json.materials.find((m) => m.name === name) as { normalTexture?: unknown } | undefined;
+      expect(material?.normalTexture, name).toBeDefined();
+    }
+    expect(json.images.length).toBeLessThanOrEqual(6);
     expect(json.skins).toBeUndefined(); // posturas estáticas: sin esqueleto
     expect(bytes.length).toBeLessThan(2_500_000);
   });

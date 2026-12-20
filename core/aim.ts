@@ -10,8 +10,10 @@ export interface AimInfo {
   kind: AimKind;
   /** Número del objetivo alcanzado (0 o 1), si lo es. */
   target: number | null;
-  /** Distancia al punto de impacto (m). */
+  /** Distancia sobre el terreno desde el observador al punto de impacto (m). */
   distance: number;
+  /** Altura del punto de impacto sobre el suelo que tiene debajo (m); 0 en el suelo. */
+  height: number;
 }
 
 export interface Vec3 {
@@ -87,8 +89,8 @@ export function pickAim(
   skyDistance: number,
 ): AimInfo {
   if (target && (!ground || target.distance <= ground.distance)) {
-    return { kind: "target", target: target.index, distance: target.distance };
+    return { kind: "target", target: target.index, distance: target.distance, height: 0 };
   }
-  if (ground) return { kind: "ground", target: null, distance: ground.distance };
-  return { kind: "sky", target: null, distance: skyDistance };
+  if (ground) return { kind: "ground", target: null, distance: ground.distance, height: 0 };
+  return { kind: "sky", target: null, distance: skyDistance, height: 0 };
 }

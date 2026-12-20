@@ -22,7 +22,14 @@ import {
 } from "../core/walker";
 import { clampView, viewAt } from "../core/camera";
 import { MAP_STYLES, type MapStyle } from "../core/map-paint";
-import { FOCAL_FIRST_PERSON_MM, FOCAL_MAX_MM, FOCAL_MIN_MM, REFRACTIONS } from "../core/horizon-view";
+import {
+  DEFAULT_VISIBILITY_M,
+  FOCAL_FIRST_PERSON_MM,
+  FOCAL_MAX_MM,
+  FOCAL_MIN_MM,
+  REFRACTIONS,
+} from "../core/horizon-view";
+import type { HeroPhase } from "../core/flight";
 import { isShape, wrapLng, type Shape } from "../core/world-geometry";
 import type { Chart, FixedStar } from "../core/natal";
 
@@ -150,6 +157,10 @@ export class SimState {
   WalkPitch = 0;
   /** Altura del ojo sobre el suelo, m (1,7 = de pie). */
   WalkAltitude = 1.7;
+  /** Fase del héroe a pie: andando, saltando o volando (no se guarda). */
+  HeroPhase: HeroPhase = "walk";
+  /** Visibilidad meteorológica del medio (alcance óptico, m): recorta el horizonte óptico. */
+  Visibility = DEFAULT_VISIBILITY_M;
 
   /** Campo vertical de la cámara en tercera persona (no se guarda). */
   WalkFov = WALK_FOV;
@@ -227,6 +238,7 @@ export class SimState {
     this.Zoom = clamp(this.Zoom, this.WorldShape === "sphere" ? 0.3 : 0.55, 100);
 
     this.WalkAltitude = clamp(this.WalkAltitude, MIN_ALTITUDE_M, MAX_ALTITUDE_M);
+    this.Visibility = clamp(this.Visibility, 100, 1_000_000);
     this.WalkPitch = clamp(this.WalkPitch, -PITCH_LIMIT, PITCH_LIMIT);
     this.WalkFov = clamp(this.WalkFov, WALK_FOV_MIN, WALK_FOV_MAX);
     this.WalkHeading = ((this.WalkHeading % 360) + 360) % 360;
@@ -292,7 +304,14 @@ export class SimState {
 
   /** Entra a pie en un lugar, mirando por los ojos del personaje. */
   explore(lat = this.ObserverLat, lng = this.ObserverLong): void {
-    Object.assign(this, { ObserverLat: lat, ObserverLong: lng, WalkMode: true, HorizonMode: false, FocalMm: FOCAL_FIRST_PERSON_MM });
+    Object.assign(this, {
+      ObserverLat: lat,
+      ObserverLong: lng,
+      WalkMode: true,
+      HorizonMode: false,
+      FocalMm: FOCAL_FIRST_PERSON_MM,
+      HeroPhase: "walk" as HeroPhase,
+    });
     this.WalkFov = WALK_FOV;
     this.WalkPitch = 0;
     this.update();
@@ -301,6 +320,7 @@ export class SimState {
   /** Sale a la vista orbital centrada en donde se estaba. */
   leaveExplore(): void {
     this.WalkMode = false;
+    this.HeroPhase = "walk";
     Object.assign(this, viewAt(this.WorldShape, RADIUS_FE, this.ObserverLat, this.ObserverLong));
     this.update();
   }

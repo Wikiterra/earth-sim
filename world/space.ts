@@ -33,8 +33,8 @@ export const toRadians = radiansValue;
 /** Radianes a grados. */
 export const toDegrees = degreesText;
 
-/** El mapa se dibuja algo más pequeño que antes (92 %) para dejar aire alrededor. */
-export const MAP_SCALE = 0.92;
+/** El mapa se dibuja bastante más pequeño (62 %) para dejar aire alrededor en la interfaz. */
+export const MAP_SCALE = 0.62;
 
 /** Zoom de la cámara: en ventanas más estrechas que FIT_ASPECT se reduce para no recortar el mundo. */
 export function effectiveZoom(zoom: number, aspect: number): number {

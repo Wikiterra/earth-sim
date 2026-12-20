@@ -12,8 +12,14 @@ export const AIRBORNE_M = EYE_HEIGHT_M + 0.3;
 export const TAKEOFF_M = 6;
 /** Cabeceo (grados) desde el que avanzar por el suelo despega. */
 export const TAKEOFF_PITCH = 12;
+/** Salto a pie: velocidad inicial (m/s) y gravedad (m/s²). */
+export const JUMP_MPS = 5.6;
+export const GRAVITY_MPS2 = 13;
 const FLIGHT_MPS = 20;
 const TURBO = 6;
+
+/** Fase del héroe: a pie, saltando o volando. */
+export type HeroPhase = "walk" | "jump" | "fly";
 
 /** En el suelo (o a ras de él) se anda en el plano; en el aire se vuela en 3D. */
 export type MoveMode = "ground" | "air";

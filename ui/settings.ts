@@ -68,6 +68,35 @@ export function createSettingsMenu(panel: HTMLElement, options: SettingsOptions)
   bindLabel(i18n, theme.buttons.dark, "theme_dark");
   group("theme", theme.box);
 
+  // Atajos de teclado estilo videojuego: aquí se pueden consultar sin ensuciar la escena.
+  const shortcuts = node("details", "shortcuts");
+  const shortcutsTitle = node("summary");
+  bindLabel(i18n, shortcutsTitle, "shortcuts");
+  const shortcutList = node("dl", "shortcut-list");
+  const SHORTCUTS: Array<[string, string]> = [
+    ["E", "sc_explore"],
+    ["WASD", "sc_move"],
+    ["Mouse", "sc_camera"],
+    ["Space", "sc_jump"],
+    ["Shift", "sc_turbo"],
+    ["L", "sc_laser"],
+    ["B", "sc_binoculars"],
+    ["T", "sc_telescope"],
+    ["V", "sc_eyes"],
+    ["Scroll", "sc_zoom"],
+  ];
+  for (const [key, label] of SHORTCUTS) {
+    const dt = node("dt");
+    const kbd = node("kbd");
+    kbd.textContent = key;
+    dt.append(kbd);
+    const dd = node("dd");
+    bindLabel(i18n, dd, label);
+    shortcutList.append(dt, dd);
+  }
+  shortcuts.append(shortcutsTitle, shortcutList);
+  panel.append(shortcuts);
+
   const actions = node("section", "settings-actions");
   for (const [key, help, icon, action] of [
     ["tutorial", "tutorial_tip", "?", options.onOpenTutorial],

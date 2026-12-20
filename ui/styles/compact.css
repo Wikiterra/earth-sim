@@ -93,13 +93,20 @@
     color: var(--brand-text);
   }
 
-  body .floating-zoom,
-  body.walking .floating-zoom {
+  body .floating-zoom {
     right: var(--space-2);
   }
 
   #hud .hero-bar {
-    top: calc(var(--topbar-height, 56px) + var(--space-4) + var(--space-2));
+    top: calc(var(--topbar-height, 56px) + 60px);
+  }
+
+  /* En Explorar, la salida arriba a la izquierda; las palancas, abajo. */
+  body.walking .floating-zoom {
+    top: calc(var(--topbar-height, 56px) + var(--space-2));
+    left: var(--space-2);
+    right: auto;
+    bottom: auto;
   }
 
   /* --- el menú --- */

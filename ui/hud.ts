@@ -15,14 +15,10 @@ import { toParts } from "../core/dates";
 import { SHAPES, type Shape } from "../core/world-geometry";
 import { horizonData } from "../core/physics";
 import { shapeView } from "../core/shape-horizon";
-import { WALK_FOV } from "../core/walker";
-import { FOCAL_FRAME_MM, FOCAL_BINOCULARS_MM } from "../core/horizon-view";
 import type { SimState } from "../sim/state";
 import type { DemoPlayer } from "../sim/demo-player";
 import { formatDistance, formatHeight } from "../core/units";
 import { createSettingsMenu } from "./settings";
-import { northAngle } from "../core/camera";
-import { moveMode } from "../core/flight";
 import type { AimInfo } from "../core/aim";
 import { button, bindLabel as rotularCon } from "./dom";
 import { icon } from "./icons";
@@ -127,7 +123,8 @@ export interface HudOptions {
   onOpenTutorial?: () => void;
   /** Zoom con los botones +/−: telescopio a pie u orbital según el modo. */
   onZoom?: (factor: number) => void;
-  onNorthUp?: () => void;
+  /** Focal equivalente (mm, 35 mm) de la vista actual, para el indicador de zoom. */
+  zoomMm?: () => number;
   onDrop?: (x: number, y: number) => void;
 }
 
@@ -355,44 +352,14 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
   zoomInButton.addEventListener("click", () => changeZoom(1.25));
   const floatingZoom = document.createElement("div");
   floatingZoom.className = "floating-zoom";
-  // La aguja señala el norte; tocarla lo pone arriba.
-  const compass = button("", "");
-  compass.className = "compass";
-  const needle = document.createElement("span");
-  needle.textContent = "▲";
-  compass.append(needle);
-  compass.addEventListener("click", () => {
-    if (!state.WalkMode) return options.onNorthUp?.();
-    state.WalkHeading = 0;
-    state.update();
-  });
-  bindLabel(compass, null, "compass_tip");
+  // Entrar/salir de Explorar: icono de superhéroe o de puerta; en escritorio
+  // es un atajo de teclado (E), en móvil un botón de solo icono.
   const walkButton = button("", "");
   walkButton.className = "street-view";
-  walkButton.innerHTML = `<span class="ic">${WALKER_SVG}</span><span class="txt"></span>`;
-  const horizonButton = button("∞", "");
-  horizonButton.className = "binoculars-toggle";
-  bindLabel(horizonButton, null, "horizon_mode_tip");
-  floatingZoom.append(walkButton, horizonButton, compass, zoomOutButton, zoomValue, zoomInButton);
+  walkButton.innerHTML = `<span class="ic">${WALKER_SVG}</span><kbd class="key">${"E"}</kbd>`;
+  // Solo control de zoom (mm): sin brújula ni botones de prismáticos.
+  floatingZoom.append(walkButton, zoomOutButton, zoomValue, zoomInButton);
 
-  const lookingThrough = () => state.WalkMode && state.HorizonMode && state.FocalMm >= FOCAL_FRAME_MM;
-  horizonButton.addEventListener("click", () => {
-    if (lookingThrough()) {
-      state.HorizonMode = false;
-      state.WalkFov = WALK_FOV;
-      state.WalkPitch = 0;
-    } else {
-      // Desde el mapa se entra a pie en el sitio del observador.
-      if (!state.WalkMode) state.explore();
-      // Se mira donde ya miraba el personaje, a la altura del horizonte.
-      state.HorizonMode = true;
-      state.FocalMm = FOCAL_BINOCULARS_MM;
-      // En los planos el horizonte está a la altura del ojo.
-    state.WalkPitch =
-      state.WorldShape === "sphere" ? -horizonData(state.Pressure, state.Temperature, state.WalkAltitude).refracted : 0;
-    }
-    state.update();
-  });
   const paramsButton = dockButton("⚙", "params", "params_tip", bindLabel);
   const paramsMenu = createMenu(paramsButton);
   paramsMenu.panel.classList.add("params");
@@ -433,7 +400,12 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
 
   // El zoom va colgado del pie: así nunca lo pisa, mida lo que mida.
   footer.append(styleButton, floatingZoom, timelineBar.box, description, dock);
-  root.append(topBar, readout, footer);
+  // Norte fijo sobre el mapa: ya no es un botón, no se pulsa ni centra nada.
+  const northMark = document.createElement("div");
+  northMark.className = "north-mark";
+  northMark.setAttribute("aria-hidden", "true");
+  northMark.innerHTML = '<span class="north-arrow">▲</span><span class="north-letter">N</span>';
+  root.append(topBar, readout, footer, northMark);
 
   // --- acciones ---
   // Un toque entra o sale; arrastrarlo al mapa suelta allí al personaje.
@@ -520,25 +492,16 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
     shapeText?.replaceChildren(prefix, `${t(`shape_${state.WorldShape}`)} ▾`);
     const shapeIconSpan = shapeButton.querySelector(".ic");
     if (shapeIconSpan) shapeIconSpan.textContent = shapeIcon(state.WorldShape);
-    const north = state.WalkMode
-      ? -state.WalkHeading
-      : state.WorldShape === "sphere"
-        ? state.ViewTwist
-        : northAngle(state.WorldShape, state.CameraDirection, state.ViewX, state.ViewZ);
-    needle.style.transform = `rotate(${north.toFixed(1)}deg)`;
-    compass.setAttribute("aria-label", i18n.t("web.compass_tip"));
-    zoomValue.textContent = state.HorizonMode
-      ? `${Math.round(state.FocalMm)} mm`
-      : `${(state.WalkMode ? WALK_FOV / state.WalkFov : state.Zoom).toFixed(1)}×`;
+    // Indicador de zoom en milímetros (focal equivalente de 35 mm).
+    zoomValue.textContent = `${Math.round(options.zoomMm?.() ?? 35)} mm`;
     const other = state.MapStyle === "real" ? "carto" : "real";
     document.body.classList.toggle("walking", state.WalkMode);
+    northMark.hidden = state.WalkMode;
     styleButton.hidden = state.WalkMode;
     styleButton.dataset.style = other;
     styleButton.style.backgroundImage = other === "real" ? 'url("terrain/realistic.jpg")' : "";
     styleName.textContent = t(`style_${other}`);
     styleButton.title = t("map_style_tip");
-    horizonButton.setAttribute("aria-pressed", String(lookingThrough()));
-    horizonButton.setAttribute("aria-label", t("horizon_mode"));
     paintDemos();
     const chartOpen = options.chartOpen?.() === true;
     chartReadout.setAttribute("aria-expanded", String(chartOpen));
@@ -594,15 +557,18 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
               .replace("%s", h.geometric.toFixed(3))
               .replace("%s", h.refracted.toFixed(3));
     }
-    // El héroe en la leyenda: en el suelo (2D) o en vuelo libre (3D).
-    const flying = state.WalkMode && moveMode(state.WalkAltitude) === "air";
+    // El héroe en la leyenda: en el suelo (2D), saltando o en vuelo libre (3D).
+    const flying = state.WalkMode && state.HeroPhase === "fly";
+    const jumping = state.WalkMode && state.HeroPhase === "jump";
+    const modeKey = flying ? "hero_mode_air" : jumping ? "hero_mode_jump" : "hero_mode_ground";
     document.body.classList.toggle("flying", flying);
+    document.body.classList.toggle("jumping", jumping);
     heroModeReadout.hidden = !state.WalkMode;
-    heroModeReadout.textContent = state.WalkMode ? t(flying ? "hero_mode_air" : "hero_mode_ground") : "";
+    heroModeReadout.textContent = state.WalkMode ? t(modeKey) : "";
     altitudeReadout.hidden = !state.WalkMode;
     altitudeReadout.textContent = state.WalkMode ? formatHeight(state.WalkAltitude, options.preferences.units) : "";
     legendState.hidden = !state.WalkMode;
-    legendState.textContent = t(flying ? "hero_mode_air" : "hero_mode_ground");
+    legendState.textContent = t(modeKey);
     legendState.classList.toggle("air", flying);
     legendHint.hidden = !state.WalkMode;
     legendHint.textContent = t(window.matchMedia("(pointer: coarse)").matches ? "walk_hint_touch" : "walk_hint");
@@ -611,9 +577,7 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
     // A pie solo Sol y Luna cambian algo: el resto es de la escena orbital.
     menuSections.layers.hidden = state.WalkMode;
 
-    // El icono de entrar (superhéroe) y el de salir (puerta) van aparte del texto.
-    const labelNode = walkButton.querySelector(".txt");
-    if (labelNode) labelNode.textContent = t(state.WalkMode ? "leave" : "explore");
+    // El icono de entrar (superhéroe) y el de salir (puerta); la tecla E va en su <kbd>.
     const walkIcon = walkButton.querySelector(".ic");
     if (walkIcon) walkIcon.innerHTML = icon(state.WalkMode ? "exit" : "superman");
     walkButton.title = t(state.WalkMode ? "leave_tip" : "explore_tip");

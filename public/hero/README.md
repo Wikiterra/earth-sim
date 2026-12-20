@@ -16,9 +16,11 @@ texturas (sin esqueleto, sin morph targets):
   (se tumba con la figura al avanzar por el aire).
 
 Materiales: `hero-suit` (amarillo), `hero-blue` (guantes, botas y trusa),
-`hero-skin` (mapa de piel en cabeza y cuello), `hero-eye`, `hero-hair`,
-`hero-brows` y `hero-lashes`. La capa, el cinturón y el sol del pecho se añaden
-en `world/hero.ts`.
+`hero-skin` (mapa de piel 1024 en cabeza y cuello), `hero-eye`, `hero-hair`,
+`hero-brows` y `hero-lashes`. El traje y los azules llevan un mapa normal de
+tejido tileable (`fabric-normal.png`, 256) que les da micro-relieve. La capa
+(tela Verlet en `world/cape.ts`), el cinturón, el sol del pecho y la estela de
+velocidad (`world/speed-effects.ts`) se añaden en `world/`.
 
 - Género, complexión y cara: estados del editor de Character-Studio
   (`gender=1`, `athletic`, `tall`, `adult`, `defined`, `inverted`).
@@ -40,7 +42,8 @@ en `world/hero.ts`.
 2. En `earth-sim`:
 
    ```powershell
-   # Redimensiona las texturas (512/256, JPEG para piel y ojos, PNG con alfa para pelo/cejas/pestañas)
+   # Redimensiona las texturas (piel 1024 JPEG, ojos 256, pelo 512 y cejas/pestañas 256 PNG con alfa)
+   # y genera el mapa normal de tejido fabric-normal.png (256, tileable)
    D:\Workspaces\David7ce-user\AI-Creative\Character-Studio\venv\Scripts\python.exe tools\prep-hero-textures.py
    # Aplica estados, colores, poses y exporta el GLB (Blender 4.4; no necesita add-on)
    & "C:\Program Files\Blender Foundation\Blender 4.4\blender.exe" -b --python tools\build-hero.py

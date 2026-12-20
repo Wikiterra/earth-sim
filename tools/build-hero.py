@@ -115,9 +115,25 @@ def image_mat(name, path, roughness, alpha=False):
         mat.use_backface_culling = False
     return mat
 
-mat_suit = plain("hero-suit", "#f2b705", 0.46, 0.05)
-mat_blue = plain("hero-blue", "#2450c8", 0.5, 0.05)
-mat_skin = image_mat("hero-skin", os.path.join(TEX, "skin.jpg"), 0.52)
+def add_fabric_normal(mat, path, strength=0.35):
+    """Micro-relieve de tejido (mapa normal tileable) sobre un material liso."""
+    if not os.path.isfile(path):
+        print("sin mapa de tejido:", path)
+        return mat
+    tree = mat.node_tree
+    shader = tree.nodes.get("Principled BSDF")
+    tex = tree.nodes.new("ShaderNodeTexImage")
+    tex.image = bpy.data.images.load(path, check_existing=True)
+    tex.image.colorspace_settings.name = "Non-Color"
+    normal = tree.nodes.new("ShaderNodeNormalMap")
+    normal.inputs["Strength"].default_value = strength
+    tree.links.new(tex.outputs["Color"], normal.inputs["Color"])
+    tree.links.new(normal.outputs["Normal"], shader.inputs["Normal"])
+    return mat
+
+mat_suit = add_fabric_normal(plain("hero-suit", "#f2b705", 0.44, 0.06), os.path.join(TEX, "fabric-normal.png"), 0.4)
+mat_blue = add_fabric_normal(plain("hero-blue", "#2450c8", 0.48, 0.06), os.path.join(TEX, "fabric-normal.png"), 0.42)
+mat_skin = image_mat("hero-skin", os.path.join(TEX, "skin.jpg"), 0.5)
 mat_eye = image_mat("hero-eye", os.path.join(TEX, "eye.jpg"), 0.12)
 mat_hair = image_mat("hero-hair", os.path.join(TEX, "hair.png"), 0.55, alpha=True)
 mat_brows = image_mat("hero-brows", os.path.join(TEX, "brows.png"), 0.6, alpha=True)
