@@ -48,6 +48,7 @@ import {
   RingGeometry,
   Scene,
   ShaderMaterial,
+  type SkinnedMesh,
   ShadowMaterial,
   SphereGeometry,
   Vector2,
@@ -96,6 +97,38 @@ const RELIEF_STEP_M = 0.05;
 /** Con elevación real: hasta dónde se dibuja y cuánto se anda antes de remuestrear. */
 const TERRAIN_REACH_M = 350_000;
 const RESAMPLE_M = 25;
+/** Más allá de esto de golpe (teletransporte) se muestrea en el acto. */
+const JUMP_RESAMPLE_M = 3000;
+/** Lo que el muestreo del terreno puede ocupar de cada fotograma (ms). */
+const SAMPLING_BUDGET_MS = 4;
+
+interface GroundMesh {
+  key: string;
+  geometry: BufferGeometry;
+  /** La malla lisa, antes del relieve. */
+  smooth: Float32Array;
+  far: number;
+}
+
+/** Las caras de la rejilla polar son siempre las mismas: se calculan una vez. */
+let groundFaces: BufferAttribute | null = null;
+
+function groundIndex(rings: number, columns: number): BufferAttribute {
+  if (groundFaces && groundFaces.count === (rings - 1) * (columns - 1) * 6) return groundFaces.clone();
+  const faces = new Uint32Array((rings - 1) * (columns - 1) * 6);
+  let n = 0;
+  for (let i = 1; i < rings; i += 1) {
+    for (let j = 1; j < columns; j += 1) {
+      const v = i * columns + j;
+      const before = v - columns;
+      // Cara visible hacia arriba.
+      faces.set([before - 1, v, v - 1, before - 1, before, v], n);
+      n += 6;
+    }
+  }
+  groundFaces = new BufferAttribute(faces, 1);
+  return groundFaces.clone();
+}
 /** Distancia de la cámara en tercera persona (órbita alrededor del héroe), en metros. */
 const CAMERA_DISTANCE = 7.6;
 /** Altura del punto al que mira la cámara sobre los pies del héroe, en metros. */
@@ -318,6 +351,9 @@ export class Landscape {
   /** Malla lisa: caída por curvatura y posición de cada vértice sin el terreno. */
   private smooth = new Float32Array(0);
   private sampled = "";
+  private pending: GroundMesh | null = null;
+  private water = false;
+  private sampling: Generator<void, void> | null = null;
   /** Dónde estaba el personaje al muestrear el terreno (m, este y sur). */
   private sampledAt = { x: 0, z: 0 };
   private targetsKey = "";
@@ -539,8 +575,10 @@ export class Landscape {
     const { height, radius, distance } = this.data;
     // Al subir, la malla solo se rehace cada 1 % de altura.
     const key = `${Math.round(Math.log(height) * 20)}|${radius.toFixed(0)}|${currentTerrain() ? 1 : 0}`;
-    if (key === this.groundKey) return;
-    this.groundKey = key;
+    if (key === (this.pending?.key ?? this.groundKey)) return;
+    // Mientras se prepara una malla, se la deja acabar: si no, subiendo nunca llega.
+    const replaces = this.groundKey === "" || this.groundKey.endsWith("|1") !== Boolean(currentTerrain());
+    if (this.pending && !replaces) return;
 
     const first = height * 0.1;
     const last = Math.max(distance * 1.6 + 2000, currentTerrain() ? TERRAIN_REACH_M : 0);
@@ -551,76 +589,157 @@ export class Landscape {
 
     const columns = SECTORS + 1;
     const positions = new Float32Array(distanceList.length * columns * 3);
-    const indexList: number[] = [];
     distanceList.forEach((d, i) => {
       const p = surfacePoint(d, radius);
       for (let j = 0; j < columns; j += 1) {
         const a = (j / SECTORS) * Math.PI * 2;
-        const v = i * columns + j;
-        positions.set([p.ahead * Math.sin(a), -p.drop, -p.ahead * Math.cos(a)], v * 3);
-        if (i > 0 && j > 0) {
-          const before = v - columns;
-          // Cara visible hacia arriba.
-          indexList.push(before - 1, v, v - 1, before - 1, before, v);
-        }
+        positions.set([p.ahead * Math.sin(a), -p.drop, -p.ahead * Math.cos(a)], (i * columns + j) * 3);
       }
     });
-    this.ground.geometry.dispose();
     const geometry = new BufferGeometry();
     geometry.setAttribute("position", new BufferAttribute(positions, 3));
-    geometry.setAttribute("surface", new BufferAttribute(new Float32Array(positions.length / 3 * 2), 2));
-    geometry.setIndex(indexList);
+    geometry.setAttribute("surface", new BufferAttribute(new Float32Array((positions.length / 3) * 2), 2));
+    geometry.setIndex(groundIndex(distanceList.length, columns));
+    const next: GroundMesh = { key, geometry, smooth: positions.slice(), far: last };
+    this.pending?.geometry.dispose();
+    this.sampling = null;
+    if (replaces) {
+      this.pending = null;
+      this.install(next);
+      this.sampled = "";
+    } else {
+      // La malla vieja sigue en pantalla hasta que la nueva tenga su relieve.
+      this.pending = next;
+    }
+  }
+
+  private install({ key, geometry, smooth, far }: GroundMesh): void {
+    if (this.ground.geometry !== geometry) this.ground.geometry.dispose();
     this.ground.geometry = geometry;
-    this.smooth = positions.slice();
-    this.sampled = "";
-    this.farthest = last;
+    this.smooth = smooth;
+    this.groundKey = key;
+    this.farthest = far;
   }
 
   /**
    * Da a cada vértice la cota real de su latitud y longitud. Entre dos muestreos
-   * la malla se desplaza con lo andado, que es mucho más barato.
+   * la malla se desplaza con lo andado, que es mucho más barato. Con la malla ya
+   * en pantalla, el muestreo se reparte entre fotogramas (`stepSampling`).
    */
   private sampleTerrain(water: boolean): void {
+    this.water = water;
     const terrain = currentTerrain();
     const moved = Math.hypot(this.walked.x - this.sampledAt.x, this.walked.z - this.sampledAt.z);
-    const key = `${this.groundKey}|${terrain ? terrainVersion() : water}`;
+    const mesh = this.pending ?? { key: this.groundKey, geometry: this.ground.geometry, smooth: this.smooth, far: this.farthest };
+    const key = `${mesh.key}|${terrain ? terrainVersion() : water}`;
+    const altitude = this.state.WalkAltitude;
+    // Malla sin relieve todavía o un salto lejos: no puede esperar.
+    const urgent = this.sampled === "" || moved > Math.max(JUMP_RESAMPLE_M, altitude * 4);
     // Desde lo alto y deprisa no hace falta repetir el muestreo tan a menudo.
-    if (key === this.sampled && moved < Math.max(RESAMPLE_M, this.state.WalkAltitude)) return;
+    if (!urgent && (this.sampling || (!this.pending && key === this.sampled && moved < Math.max(RESAMPLE_M, altitude)))) return;
     this.sampled = key;
-    this.sampledAt = { ...this.walked };
+    this.sampling = this.samplingJob(water, mesh);
+    if (urgent) this.stepSampling(Infinity);
+  }
 
+  /** Avanza el muestreo en curso hasta agotar `budgetMs`; al acabar lo estrena. */
+  private stepSampling(budgetMs: number): boolean {
+    if (!this.sampling) return false;
+    const start = performance.now();
+    do {
+      if (this.sampling.next().done) {
+        this.sampling = null;
+        return true;
+      }
+    } while (performance.now() - start < budgetMs);
+    return false;
+  }
+
+  /** El muestreo, por tramos: trabaja aparte y cambia la malla de una vez. */
+  private *samplingJob(water: boolean, mesh: GroundMesh): Generator<void, void> {
+    const terrain = currentTerrain();
+    const at = { ...this.walked };
     const { ObserverLat: lat, ObserverLong: lng } = this.state;
     const base = terrain ? groundAt(terrain, lat, lng).height : 0;
-    const geometry = this.ground.geometry;
+    const { geometry, smooth } = mesh;
     const position = geometry.getAttribute("position") as BufferAttribute;
     const surface = geometry.getAttribute("surface") as BufferAttribute;
+    const normal = geometry.getAttribute("normal") as BufferAttribute | undefined;
+    const count = position.count;
+    const heights = new Float32Array(count);
+    const kinds = new Float32Array(count * 2);
     // Se muestrea un sector de cada dos y el de en medio se interpola: la mitad
     // de coste, y a esa separación el terreno no cambia tanto.
     const columns = SECTORS + 1;
-    const water1 = water ? 1 : 0;
-    for (let start = 0; start < position.count; start += columns) {
+    for (let start = 0; start < count; start += columns) {
       for (let j = 0; j < columns; j += 2) {
         const v = start + j;
-        const x = this.smooth[v * 3]!;
-        const z = this.smooth[v * 3 + 2]!;
+        const x = smooth[v * 3]!;
+        const z = smooth[v * 3 + 2]!;
         if (!terrain) {
-          surface.setXY(v, water1, 0);
+          heights[v] = smooth[v * 3 + 1]!;
+          kinds[v * 2] = water ? 1 : 0;
           continue;
         }
         const p = offsetPoint(lat, lng, (Math.atan2(x, -z) * 180) / Math.PI, Math.hypot(x, z));
         const g = groundAt(terrain, p.lat, p.lng);
-        position.setY(v, this.smooth[v * 3 + 1]! + g.height - base);
-        surface.setXY(v, g.water ? 1 : 0, g.height);
+        heights[v] = smooth[v * 3 + 1]! + g.height - base;
+        kinds[v * 2] = g.water ? 1 : 0;
+        kinds[v * 2 + 1] = g.height;
       }
       for (let j = 1; j < columns; j += 2) {
         const v = start + j;
-        if (terrain) position.setY(v, (position.getY(v - 1) + position.getY(v + 1)) / 2);
-        surface.setXY(v, (surface.getX(v - 1) + surface.getX(v + 1)) / 2, (surface.getY(v - 1) + surface.getY(v + 1)) / 2);
+        heights[v] = (heights[v - 1]! + heights[v + 1]!) / 2;
+        kinds[v * 2] = (kinds[v * 2 - 2]! + kinds[v * 2 + 2]!) / 2;
+        kinds[v * 2 + 1] = (kinds[v * 2 - 1]! + kinds[v * 2 + 3]!) / 2;
       }
+      yield;
     }
+    // Normales de la rejilla polar, también por anillos: la luz de ladera sale de ellas.
+    const normals = new Float32Array(count * 3);
+    const x = (v: number) => smooth[v * 3]!;
+    const z = (v: number) => smooth[v * 3 + 2]!;
+    for (let start = 0; start < count; start += columns) {
+      const inner = start >= columns ? -columns : 0;
+      const outer = start + columns < count ? columns : 0;
+      for (let j = 0; j < columns; j += 1) {
+        const v = start + j;
+        const left = j > 0 ? v - 1 : start + columns - 2;
+        const right = j < columns - 1 ? v + 1 : start + 1;
+        const ax = x(v + outer) - x(v + inner);
+        const ay = heights[v + outer]! - heights[v + inner]!;
+        const az = z(v + outer) - z(v + inner);
+        const bx = x(right) - x(left);
+        const by = heights[right]! - heights[left]!;
+        const bz = z(right) - z(left);
+        let nx = ay * bz - az * by;
+        let ny = az * bx - ax * bz;
+        let nz = ax * by - ay * bx;
+        const length = (ny < 0 ? -1 : 1) * (Math.hypot(nx, ny, nz) || 1);
+        nx /= length;
+        ny /= length;
+        nz /= length;
+        normals[v * 3] = nx;
+        normals[v * 3 + 1] = ny;
+        normals[v * 3 + 2] = nz;
+      }
+      yield;
+    }
+    for (let v = 0; v < count; v += 1) position.setY(v, heights[v]!);
+    (surface.array as Float32Array).set(kinds);
     position.needsUpdate = true;
     surface.needsUpdate = true;
-    geometry.computeVertexNormals();
+    if (normal) {
+      (normal.array as Float32Array).set(normals);
+      normal.needsUpdate = true;
+    } else {
+      geometry.setAttribute("normal", new BufferAttribute(normals, 3));
+    }
+    this.sampledAt = at;
+    if (mesh === this.pending) {
+      this.pending = null;
+      this.install(mesh);
+    }
   }
 
   /** Cota bajo un punto a `x` m al este y `z` al sur, respecto al personaje. */
@@ -630,6 +749,18 @@ export class Landscape {
     const { ObserverLat: lat, ObserverLong: lng } = this.state;
     const p = offsetPoint(lat, lng, (Math.atan2(x, -z) * 180) / Math.PI, Math.hypot(x, z));
     return groundAt(terrain, p.lat, p.lng).height - groundAt(terrain, lat, lng).height;
+  }
+
+  /** La malla muestreada en `sampledAt`, corrida hasta donde está ahora el héroe. */
+  private placeGround(): void {
+    const shift = { x: this.walked.x - this.sampledAt.x, z: this.walked.z - this.sampledAt.z };
+    // El suelo bajo los pies queda siempre a cota cero.
+    // Las cotas de la malla son relativas al punto muestreado: se sube o baja
+    // lo que ese punto está por encima o por debajo del actual.
+    this.ground.position.set(-shift.x, this.rise(-shift.x, -shift.z), -shift.z);
+    const u = this.ground.material.uniforms;
+    (u.walked!.value as Vector2).set(this.sampledAt.x, this.sampledAt.z);
+    (u.shift!.value as Vector2).set(shift.x, shift.z);
   }
 
   /** Cuenta lo andado y mueve con ello el relieve y las piedras. */
@@ -644,12 +775,8 @@ export class Landscape {
       this.last = { lat: e.ObserverLat, lng: e.ObserverLong };
     }
     this.sampleTerrain(water);
-    const shift = { x: this.walked.x - this.sampledAt.x, z: this.walked.z - this.sampledAt.z };
-    // El suelo bajo los pies queda siempre a cota cero.
-    this.ground.position.set(-shift.x, -this.rise(-shift.x, -shift.z), -shift.z);
+    this.placeGround();
     const u = this.ground.material.uniforms;
-    (u.walked!.value as Vector2).set(this.sampledAt.x, this.sampledAt.z);
-    (u.shift!.value as Vector2).set(shift.x, shift.z);
     u.height!.value = this.data.height;
     u.radius!.value = this.data.radius;
     // En el mar, oleaje bajo.
@@ -908,6 +1035,12 @@ export class Landscape {
     this.heroYaw = turn.yaw;
     this.frameCamera(dt, speed, turn.rate);
     this.dust.update(dt);
+    if (this.stepSampling(SAMPLING_BUDGET_MS)) {
+      // La altura pudo cambiar mientras tanto: si toca otra malla, se encarga ya.
+      this.buildGround();
+      if (this.pending) this.sampleTerrain(this.water);
+      this.placeGround();
+    }
     const water = this.ground.material.uniforms;
     water.time!.value = this.clock;
     const trail = pose.phase === "fly" && !e.HorizonMode ? wake(Math.abs(speed), e.WalkAltitude) : { strength: 0, length: 0 };
@@ -1076,6 +1209,8 @@ export class Landscape {
     for (const group of this.targetGroups) clearGroup(group);
     this.foreground.traverse((object) => {
       const mesh = object as Partial<Mesh<BufferGeometry, MeshStandardMaterial>> & { userData?: { shared?: boolean } };
+      // El esqueleto es de este clon, con su textura de huesos.
+      (object as Partial<SkinnedMesh>).skeleton?.dispose();
       // El GLB realista se cachea y se clona: sus geometrías y materiales siguen vivos.
       if (mesh.userData?.shared) return;
       mesh.geometry?.dispose();
@@ -1098,6 +1233,12 @@ export class Landscape {
     });
     this.sky.geometry.dispose();
     this.sky.material.dispose();
+    this.sampling = null;
+    this.pending?.geometry.dispose();
+    // Texturas y mapas de sombra no se liberan solos.
+    this.clouds.dispose();
+    this.spray.dispose();
+    this.nearSun.shadow.dispose();
     this.scene.clear();
   }
 }

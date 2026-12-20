@@ -37,6 +37,7 @@ export interface Clouds {
   group: Group;
   /** Coloca las nubes; devuelve 0..1 de cuánta niebla hay por estar dentro de una. */
   update(lat: number, lng: number, height: number, daylight: number): number;
+  dispose(): void;
 }
 
 export function createClouds(): Clouds {
@@ -54,6 +55,10 @@ export function createClouds(): Clouds {
 
   return {
     group,
+    dispose() {
+      map.dispose();
+      for (const sprite of sprites) sprite.material.dispose();
+    },
     update(lat, lng, height, daylight) {
       const near = cloudsAround(lat, lng, RADIUS);
       let veil = 0;

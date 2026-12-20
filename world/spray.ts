@@ -9,6 +9,7 @@ export interface Spray {
   points: Points;
   /** `course` en radianes; `strength` 0..1 (0: no sale agua nueva). */
   update(dt: number, course: number, strength: number): void;
+  dispose(): void;
 }
 
 /** Gota redonda y difusa: sin ella los puntos salen cuadrados. */
@@ -40,6 +41,9 @@ export function createSpray(): Spray {
 
   return {
     points,
+    dispose() {
+      (points.material as PointsMaterial).map?.dispose();
+    },
     update(dt, course, strength) {
       if (strength > 0) alive = 1.5;
       else alive -= dt;
