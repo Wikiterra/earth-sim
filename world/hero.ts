@@ -378,7 +378,8 @@ export function poseHero(figure: Group, pose: Pose, dt: number, time: number): v
   const prone = phase === "fly" && pose.soaring ? 1 : 0;
   const pitch = ((pose.pitch ?? 0) * Math.PI) / 180;
   // En vuelo la figura se tumba hacia delante; mirando arriba se endereza.
-  const tilt = prone * (-1.25 + clamp(pitch * 0.6, -0.45, 0.55));
+  // Tumbado sigue la trayectoria: picando va de cabeza y subiendo se endereza.
+  const tilt = prone * (-1.3 + clamp(pitch, -1.2, 1.15));
   body.rotation.x += (tilt - body.rotation.x) * blend;
 
   // --- animación procedural: trote al andar, salto y despegue ---

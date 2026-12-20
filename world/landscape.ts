@@ -17,6 +17,7 @@
 
 import { soundSpeed } from "../core/flight";
 import { impactShake, restFeel, speedFov, stepFeel } from "../core/flight-feel";
+import { turnHero } from "../core/hero-turn";
 import { createClouds } from "./clouds";
 import { createDust } from "./dust";
 import { createSpray } from "./spray";
@@ -759,7 +760,7 @@ export class Landscape {
   /** Niebla por estar dentro de una nube, 0..1. */
   veil = 0;
   private feel = restFeel();
-  private flown = { speed: 0, heading: 0 };
+  private flown = 0;
   private daylight = 1;
   private readonly clouds = createClouds();
   private readonly dust = createDust();
@@ -780,15 +781,15 @@ export class Landscape {
   }
 
   /** La cámara de tercera persona, cada fotograma: retraso, alabeo, sacudida y FOV. */
-  private frameCamera(dt: number, speed: number): void {
+  private frameCamera(dt: number, speed: number, turnRate: number): void {
     const e = this.state;
     if (dt <= 0 || e.HorizonMode) return;
     this.feel = stepFeel(
       this.feel,
-      { speed, accel: (speed - this.flown.speed) / dt, turnRate: wrapDegrees(e.WalkHeading - this.flown.heading) / dt },
+      { speed, accel: (speed - this.flown) / dt, turnRate },
       dt,
     );
-    this.flown = { speed, heading: e.WalkHeading };
+    this.flown = speed;
     const point = this.viewpoint();
     this.camera.position.copy(point);
     this.camera.up.set(0, 1, 0);
@@ -890,12 +891,22 @@ export class Landscape {
   }
 
   /** Cada fotograma: postura, capa, estela, giro del héroe y disparo. */
-  animate(dt: number, pose: Pose & { facing?: number }): void {
+  animate(dt: number, pose: Pose & { forward: number; strafe: number }): void {
     this.clock += dt;
     const e = this.state;
     const turbo = pose.turbo === true;
     const speed = pose.phase === "fly" ? (pose.speed ?? 0) : 0;
-    this.frameCamera(dt, speed);
+    // La figura solo se vuelve al avanzar o disparar; la cámara orbita libre.
+    if (!this.heroYawReady) {
+      this.heroYaw = e.WalkHeading;
+      this.heroYawReady = true;
+    }
+    const turn = turnHero(
+      { yaw: this.heroYaw, heading: e.WalkHeading, phase: pose.phase ?? "walk", forward: pose.forward, strafe: pose.strafe, laser: this.laserOn },
+      dt,
+    );
+    this.heroYaw = turn.yaw;
+    this.frameCamera(dt, speed, turn.rate);
     this.dust.update(dt);
     const water = this.ground.material.uniforms;
     water.time!.value = this.clock;
@@ -905,14 +916,7 @@ export class Landscape {
     this.spray.update(dt, course, this.overWater ? trail.strength : 0);
     this.clouds.group.visible = !e.HorizonMode;
     this.veil = e.HorizonMode ? 0 : this.clouds.update(this.walked, this.camera.position.y, this.daylight);
-    poseHero(this.avatar, { ...pose, pitch: e.WalkPitch, firing: this.laserOn, speed, bank: this.feel.bank }, dt, this.clock);
-    // La figura gira hacia donde mira, anda o salta: 360° por el camino corto.
-    const target = (((pose.facing ?? e.WalkHeading) % 360) + 360) % 360;
-    if (!this.heroYawReady) {
-      this.heroYaw = target;
-      this.heroYawReady = true;
-    }
-    this.heroYaw = (((this.heroYaw + wrapDegrees(target - this.heroYaw) * Math.min(1, dt * 10)) % 360) + 360) % 360;
+    poseHero(this.avatar, { ...pose, pitch: e.WalkPitch, firing: this.laserOn, speed, bank: this.feel.bank * 1.4 + (pose.phase === "fly" ? pose.strafe * 0.35 : 0) }, dt, this.clock);
     this.avatar.rotation.y = (-this.heroYaw * Math.PI) / 180;
     this.updateLaser(dt, this.laserOn ? this.computeAim() : null);
     this.speedFx.update(dt, {
@@ -1096,11 +1100,6 @@ export class Landscape {
     this.sky.material.dispose();
     this.scene.clear();
   }
-}
-
-/** Gira los grados a (−180, 180]. */
-function wrapDegrees(value: number): number {
-  return ((((value + 180) % 360) + 360) % 360) - 180;
 }
 
 /** Fogonazo y anillo del punto al que llega el láser; siempre por delante. */

@@ -149,8 +149,6 @@ export class OrbitalScene {
   private readonly sound = createSound();
   /** Zancada acumulada: cada π es una pisada. */
   private stride = 0;
-  /** Rumbo al que mira el héroe (grados): lo sigue su raíz con suavizado. */
-  private facing = 0;
   private map: Texture | null = null;
   private surfaceUniforms: SurfaceUniforms | null = null;
 
@@ -1036,12 +1034,6 @@ export class OrbitalScene {
       const phase = e.HeroPhase;
       const turbo = this.pressedKeys.has("ShiftLeft") || this.pressedKeys.has("ShiftRight");
       const horizontal = Math.hypot(this.pace.forward, this.pace.strafe);
-      // El héroe mira hacia donde avanza si anda o salta; si vuela o dispara el
-      // láser, hacia donde mira la cámara.
-      const steering = phase !== "fly" && horizontal > 0.06 && !this.powers.laser;
-      this.facing = steering
-        ? e.WalkHeading + (Math.atan2(this.pace.strafe, this.pace.forward) * 180) / Math.PI
-        : e.WalkHeading;
       this.landscape.animate(dt, {
         airborne: phase !== "walk",
         soaring: phase === "fly" && this.airspeed > 8,
@@ -1050,7 +1042,8 @@ export class OrbitalScene {
         move: phase === "walk" ? Math.min(1, horizontal) : 0,
         vy: this.jumpVy,
         turbo,
-        facing: this.facing,
+        forward: this.pace.forward,
+        strafe: this.pace.strafe,
       });
       this.updateAimOverlay();
       this.landscape.renderScene(this.renderer);
