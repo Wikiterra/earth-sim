@@ -1,72 +1,46 @@
 /**
- * flight-pad.ts — turbo y acción de salto/vuelo. Ya no hay botón de volar ni de
- * subir y bajar: en el suelo Espacio salta y, ya en el aire, despega y vuela;
- * el turbo (Mayús) multiplica la velocidad y, avanzando con él, también
- * despega. En escritorio se enseñan como atajos (icono + tecla); en móvil son
- * botones de solo icono.
+ * flight-pad.ts — con el dedo, dos botones como en una consola portátil: A salta
+ * y, en el aire, despega (mantenido, turbo); B es el láser. Con teclado no hay
+ * botones en pantalla.
  */
 
 import type { SimState } from "../sim/state";
 import { button, node } from "./dom";
 import type { I18n } from "./i18n";
-import { icon } from "./icons";
 
-export interface FlightKeys {
+export interface PadActions {
   press(code: string, down: boolean): void;
-  onKeys(listener: (keys: ReadonlySet<string>) => void): void;
+  triggerAction(): void;
+  toggleLaser(): void;
+  readonly powers: { laser: boolean };
 }
 
-export function createFlightPad(
-  root: HTMLElement,
-  state: SimState,
-  i18n: I18n,
-  keys: FlightKeys,
-  onAction: () => void,
-): void {
+export function createFlightPad(root: HTMLElement, state: SimState, i18n: I18n, actions: PadActions): void {
   const box = node("div", "flight-pad");
-
-  // Turbo: interruptor (con el dedo no se puede mantener mientras se mueve la palanca).
-  const turbo = button();
-  turbo.className = "flight-turbo";
-  turbo.innerHTML = `${icon("turbo")}<kbd></kbd>`;
-  const turboKey = turbo.querySelector("kbd")!;
-  let on = false;
-  turbo.addEventListener("click", () => keys.press("ShiftLeft", (on = !on)));
-  box.append(turbo);
-
-  // Acción: saltar en el suelo; en el aire (o saltando), despegar y volar.
-  const action = button();
-  action.className = "flight-action";
-  action.innerHTML = `${icon("jump")}<kbd></kbd>`;
-  const actionKey = action.querySelector("kbd")!;
-  action.addEventListener("click", () => onAction());
-  box.append(action);
-  root.append(box);
-
-  keys.onKeys((pressed) => {
-    turbo.setAttribute("aria-pressed", String(pressed.has("ShiftLeft") || pressed.has("ShiftRight")));
-  });
-
-  const paintAction = () => {
-    const key = state.HeroPhase === "walk" ? "web.jump" : "web.fly_action";
-    action.title = `${i18n.t(key)} (${i18n.t("web.key_jump")})`;
-    action.setAttribute("aria-label", i18n.t(key));
+  const pad = (name: "a" | "b", label: string) => {
+    const b = button(name.toUpperCase());
+    b.className = `pad-${name}`;
+    i18n.paint(() => b.setAttribute("aria-label", i18n.t(`web.${label}`)));
+    b.addEventListener("contextmenu", (ev) => ev.preventDefault());
+    box.append(b);
+    return b;
   };
-
-  i18n.paint(() => {
-    turbo.title = `${i18n.t("web.turbo")} (${i18n.t("web.key_turbo")})`;
-    turbo.setAttribute("aria-label", i18n.t("web.turbo"));
-    turboKey.textContent = i18n.t("web.key_turbo");
-    actionKey.textContent = i18n.t("web.key_jump");
-    paintAction();
+  const b = pad("b", "laser");
+  const a = pad("a", "jump");
+  b.addEventListener("pointerdown", () => actions.toggleLaser());
+  a.addEventListener("pointerdown", (ev) => {
+    a.setPointerCapture(ev.pointerId);
+    if (state.HeroPhase === "fly") actions.press("ShiftLeft", true);
+    else actions.triggerAction();
   });
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+    a.addEventListener(type, () => actions.press("ShiftLeft", false));
+  }
+  root.append(box);
 
   const refresh = () => {
     box.hidden = !state.WalkMode;
-    box.classList.toggle("eyes", state.HorizonMode);
-    action.dataset.phase = state.HeroPhase;
-    action.setAttribute("aria-pressed", String(state.HeroPhase === "fly"));
-    paintAction();
+    b.setAttribute("aria-pressed", String(actions.powers.laser));
   };
   state.on(refresh);
   refresh();

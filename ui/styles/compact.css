@@ -37,14 +37,6 @@
     font-size: 1.25rem;
   }
 
-  /* En Explorar no hay menú ni leyenda en móvil: solo fecha, poderes y salir. */
-  body.walking .menu-button {
-    display: none;
-  }
-
-  body.walking .topbar-side.right {
-    flex: 0 0 auto;
-  }
 
   /* Los campos de la fecha cuelgan bajo la barra, sin moverla. */
   .topbar .date-bar {
@@ -97,16 +89,17 @@
     right: var(--space-2);
   }
 
-  #hud .hero-bar {
-    top: calc(var(--topbar-height, 56px) + 60px);
+  /* En Explorar manda la escena: se sale desde el menú. */
+  body.walking .footer > .floating-zoom {
+    display: none;
   }
 
-  /* En Explorar, la salida arriba a la izquierda; las palancas, abajo. */
-  body.walking .floating-zoom {
-    top: calc(var(--topbar-height, 56px) + var(--space-2));
-    left: var(--space-2);
-    right: auto;
-    bottom: auto;
+  .compact-menu .leave-walk {
+    display: none;
+  }
+
+  body.walking .compact-menu .leave-walk {
+    display: block;
   }
 
   /* --- el menú --- */

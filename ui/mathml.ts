@@ -34,6 +34,13 @@ export const sqrt = (...c: Term[]) => element("msqrt", c);
 export const sup = (base: Term, exponent: Term) => element("msup", [base, exponent]);
 export const sub = (base: Term, index: Term) => element("msub", [base, index]);
 
+/** Entre paréntesis que abarcan todo lo que encierran (los dibuja el CSS). */
+export function fenced(...c: Term[]): MathMLElement {
+  const e = element("mrow", c);
+  e.setAttribute("class", "fenced");
+  return e;
+}
+
 export function math(...c: Term[]): MathMLElement {
   const e = element("math", c);
   e.setAttribute("display", "block");

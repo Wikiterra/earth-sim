@@ -194,9 +194,6 @@
   left: var(--space-4);
 }
 
-.joystick.look-stick {
-  right: var(--space-4);
-}
 
 .joystick > span {
   position: absolute;
@@ -209,50 +206,10 @@
   transition: background-color 160ms ease, box-shadow 160ms ease;
 }
 
-.joystick.look-stick > span {
-  top: 35px;
-  left: 35px;
-  width: 40px;
-  height: 40px;
-  background: transparent;
-  border: 2px solid var(--text-muted);
-}
 
-/* La palanca izquierda dice si mueve en el plano (2D) o vuela (3D). */
-.joystick.move-stick::after {
-  content: "2D";
-  position: absolute;
-  top: 7px;
-  left: 50%;
-  translate: -50% 0;
-  font-size: var(--font-xs);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--text-muted);
-  pointer-events: none;
-}
 
-.joystick.look-stick::after {
-  content: "CAM";
-  position: absolute;
-  top: 7px;
-  left: 50%;
-  translate: -50% 0;
-  font-size: var(--font-xs);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--text-muted);
-  pointer-events: none;
-}
 
-body.flying .joystick.move-stick::after {
-  content: "3D";
-  color: var(--brand);
-}
 
-body.flying .joystick.move-stick > span {
-  box-shadow: 0 0 0 5px color-mix(in srgb, var(--brand) 28%, transparent);
-}
 
 /* --- minimapa: en móvil a media altura, abajo están la palanca y el panel --- */
 .minimap {
@@ -381,18 +338,14 @@ body.walking .joystick.move-stick {
   bottom: calc(100% + var(--space-1));
 }
 
-body.walking .joystick.look-stick {
-  right: var(--space-3);
-  bottom: calc(100% + var(--space-1));
-}
 
 body.walking .minimap {
   top: calc(var(--topbar-height, 112px) + 54px);
 }
 
 body.walking .minimap canvas {
-  width: 88px;
-  height: 88px;
+  width: 76px;
+  height: 76px;
 }
 
 /* En Explorar sin escritorio no hay leyenda ni minimapa: manda la escena. */
@@ -471,8 +424,8 @@ body.walking .minimap canvas {
   }
 
   .minimap canvas {
-    width: 160px;
-    height: 160px;
+    width: 136px;
+    height: 136px;
   }
 
   body.walking .description {
@@ -488,8 +441,8 @@ body.walking .minimap canvas {
   }
 
   body.walking .minimap canvas {
-    width: 160px;
-    height: 160px;
+    width: 136px;
+    height: 136px;
   }
 }
 

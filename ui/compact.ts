@@ -33,7 +33,14 @@ export function createCompactLayout(root: HTMLElement, state: SimState, i18n: I1
   menuButton.setAttribute("aria-expanded", "false");
   menuButton.addEventListener("click", sheet.toggle);
   const { head } = panelHeader(i18n, "menu", () => sheet.close());
-  panel.append(head);
+  const leave = button();
+  leave.className = "leave-walk";
+  leave.addEventListener("click", () => {
+    sheet.close();
+    state.leaveExplore();
+  });
+  i18n.paint(() => (leave.textContent = i18n.t("web.leave")));
+  panel.append(head, leave);
   root.append(panel);
   right.append(summary, menuButton);
 
@@ -92,9 +99,12 @@ export function createCompactLayout(root: HTMLElement, state: SimState, i18n: I1
   media.addEventListener("change", apply);
   if (media.matches) apply();
 
-  // En Explorar no hay menú ni barra inferior: el menú se cierra al entrar.
+  // Al entrar a Explorar se cierran el menú y la fecha.
+  let walking = false;
   state.on(() => {
-    if (state.WalkMode) {
+    const entered = state.WalkMode && !walking;
+    walking = state.WalkMode;
+    if (entered) {
       sheet.close();
       openDate(false);
     }

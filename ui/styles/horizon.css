@@ -134,3 +134,28 @@
   font-size: var(--font-sm);
   font-variant-numeric: tabular-nums;
 }
+
+.hz-zoom {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.hz-zoom[hidden] {
+  display: none;
+}
+
+.hz-zoom input {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--brand);
+}
+
+/* Paréntesis de las fórmulas: arcos del alto de su contenido, sea cual sea la fuente. */
+.hz-formulas .fenced {
+  padding: 0 0.3em;
+  border-left: 1.5px solid currentColor;
+  border-right: 1.5px solid currentColor;
+  border-radius: 0.55em / 50%;
+}

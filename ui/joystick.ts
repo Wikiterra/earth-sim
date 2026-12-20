@@ -1,7 +1,6 @@
 /**
- * joystick.ts — palancas táctiles del modo Explorar: la izquierda mueve al
- * héroe (relativo a la cámara) y la derecha gira la cámara (360° y cabeceo).
- * Solo se ven con el dedo (pointer: coarse) mientras se explora.
+ * joystick.ts — la palanca táctil del modo Explorar: mueve al héroe respecto a
+ * la cámara. Solo se ve con el dedo (pointer: coarse) mientras se explora.
  */
 
 import type { SimState } from "../sim/state";
@@ -71,15 +70,4 @@ export function createJoystick(
   push: (forward: number, strafe: number) => void,
 ): void {
   stick(root, state, i18n, "move-stick", "web.stick", (forward, strafe) => push(forward, strafe));
-}
-
-/** Palanca derecha: giro de cámara; x a la derecha, y hacia arriba, de −1 a 1. */
-export function createLookJoystick(
-  root: HTMLElement,
-  state: SimState,
-  i18n: I18n,
-  look: (x: number, y: number) => void,
-): void {
-  // El gesto da (adelante, lateral): para la cámara, lateral = x (derecha) y adelante = y (arriba).
-  stick(root, state, i18n, "look-stick", "web.stick_look", (forward, strafe) => look(strafe, forward));
 }

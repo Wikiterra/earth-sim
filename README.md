@@ -71,12 +71,11 @@ En el móvil la pantalla queda en la fecha, el menú ☰, el icono de Explorar
 (escudo con «S») y el tiempo; todo lo demás está en el menú.
 
 A pie te acompaña el **Capitán Cénit**, héroe de traje amarillo y capa azul de
-tela simulada. En escritorio los controles son **atajos de teclado estilo
-videojuego**: `E` entra o sale de Explorar, `WASD` mueve, el ratón gira la
-cámara 360°, `Espacio` salta y, en el aire, despega y vuela, `Mayús` es el
-turbo, `L` dispara el láser recto al centro de la cámara, `B` prismáticos, `T`
-telescopio y `V` sus ojos; se consultan en «Más → Atajos de teclado». En móvil
-son dos palancas (izquierda: mover; derecha: cámara) y botones de solo icono.
+tela simulada, con controles de videojuego: un clic captura el cursor y el ratón
+es la cámara, `WASD` mueve, `Espacio` salta y despega, `Mayús` es el turbo, doble
+clic teletransporta a la mira, `L` es el láser, `B` los prismáticos (zoom en mm)
+y `Esc` sale. En móvil, una palanca, dos botones (A saltar, B láser) y doble
+toque. Tabla completa en [`docs/VISTAS.md`](docs/VISTAS.md).
 El láser mide el blanco (distancia y altura) en «Info del horizonte». Al volar
 deprisa salen cono de vapor, anillos de pulso supersónicos y vórtices
 laterales. La vista periscópica dibuja solo el horizonte geométrico teselado
@@ -164,7 +163,7 @@ El estado (fecha, lugar, forma, capas) queda escrito en la URL: copiarla compart
 | Dónde | Cómo |
 |---|---|
 | Mapa | arrastrar gira la vista; Ctrl/Cmd desplaza la superficie; Mayús inclina; dos dedos desplazan; doble clic vuela; `N` norte arriba; `R` inicio; flechas mueven; rueda, `+`/`−` o `RePág`/`AvPág` acercan y alejan (indicador en mm; norte fijo en el mapa) |
-| A pie | `E` (o el icono de superhéroe/puerta) entra o sale de Explorar; `WASD`/flechas o palanca izquierda mueven respecto a la cámara; ratón (arrastrar) o palanca derecha giran la cámara 360°; `Espacio` salta y, en el aire, despega y vuela; `Mayús` turbo; `L` láser recto al centro de la cámara; `B` `T` `V` prismáticos, telescopio y sus ojos; en móvil, botones de solo icono; atajos en «Más → Atajos de teclado» |
+| A pie | `E` entra y `Esc` sale; ratón mira (clic lo captura), doble clic teletransporta; `WASD` mueve, `Espacio` salta y despega, `Mayús` turbo, `L` láser, `B` prismáticos, `V` sus ojos; móvil: palanca, A/B y doble toque |
 | Tiempo | espacio reproduce; `,` `.` ±1 día (Mayús ±1 hora) |
 
 El relieve del mapa y del suelo sale de `public/terrain/` (ver su `README.md`).

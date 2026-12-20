@@ -78,11 +78,11 @@ export function createSettingsMenu(panel: HTMLElement, options: SettingsOptions)
     ["E", "sc_explore"],
     ["WASD", "sc_move"],
     ["key:key_mouse", "sc_camera"],
+    ["key:key_dblclick", "sc_teleport"],
     ["key:key_jump", "sc_jump"],
     ["key:key_turbo", "sc_turbo"],
     ["L", "sc_laser"],
     ["B", "sc_binoculars"],
-    ["T", "sc_telescope"],
     ["V", "sc_eyes"],
     ["key:key_scroll", "sc_zoom"],
   ];
@@ -100,7 +100,12 @@ export function createSettingsMenu(panel: HTMLElement, options: SettingsOptions)
     for (const [kbd, key] of shortcutKeys) kbd.textContent = key.startsWith("key:") ? i18n.t(`web.${key.slice(4)}`) : key;
   });
   shortcuts.append(shortcutsTitle, shortcutList);
-  panel.append(shortcuts);
+  const credit = node("a", "credit-link");
+  credit.href = "https://github.com/tilezen/joerd/blob/master/docs/attribution.md";
+  credit.target = "_blank";
+  credit.rel = "noreferrer";
+  credit.textContent = "Terrain Tiles · Mapzen / AWS";
+  panel.append(shortcuts, credit);
 
   const actions = node("section", "settings-actions");
   for (const [key, help, icon, action] of [

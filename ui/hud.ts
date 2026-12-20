@@ -570,7 +570,8 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
     legendState.hidden = !state.WalkMode;
     legendState.textContent = t(modeKey);
     legendState.classList.toggle("air", flying);
-    legendHint.hidden = !state.WalkMode;
+    // A pie no hay leyenda: los atajos se consultan en «Más».
+    legendHint.hidden = true;
     legendHint.textContent = t(window.matchMedia("(pointer: coarse)").matches ? "walk_hint_touch" : "walk_hint");
     paintAim();
     menuSections.chart.hidden = !state.ChartMode || state.WalkMode;

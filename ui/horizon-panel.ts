@@ -11,7 +11,7 @@
  * se controla con la rueda o los botones de zoom y la mirada con la cámara.
  */
 
-import { opticalHorizon, REFRACTIONS, targetData } from "../core/horizon-view";
+import { FOCAL_MAX_MM, FOCAL_MIN_MM, opticalHorizon, REFRACTIONS, targetData } from "../core/horizon-view";
 import { airAt, refractionAt } from "../core/atmosphere";
 import { shapeView } from "../core/shape-horizon";
 import { formatDistance, formatHeight } from "../core/units";
@@ -19,7 +19,7 @@ import { EYE_HEIGHT_M } from "../core/walker";
 import type { AimInfo } from "../core/aim";
 import type { SimState } from "../sim/state";
 import { node } from "./dom";
-import { frac, math, row, sqrt, sup, words, type Term } from "./mathml";
+import { fenced, frac, math, row, sqrt, sup, words, type Term } from "./mathml";
 import type { Preferences } from "./preferences";
 import type { I18n } from "./i18n";
 
@@ -63,6 +63,22 @@ export function createHorizonPanel(
   // --- datos visibles por defecto ---
   const table = node("dl", "hz-data");
   body.append(table);
+
+  // --- zoom de la vista periscópica, en milímetros (escala logarítmica) ---
+  const zoomRow = node("label", "hz-zoom");
+  const zoom = node("input");
+  zoom.type = "range";
+  zoom.min = String(Math.log(FOCAL_MIN_MM));
+  zoom.max = String(Math.log(FOCAL_MAX_MM));
+  zoom.step = "0.01";
+  const zoomText = node("output");
+  i18n.paint(() => zoom.setAttribute("aria-label", t("hz_zoom")));
+  zoom.addEventListener("input", () => {
+    state.FocalMm = Math.round(Math.exp(Number(zoom.value)));
+    state.update();
+  });
+  zoomRow.append(zoom, zoomText);
+  body.append(zoomRow);
 
   // --- ajustes y fórmulas, plegados ---
   const details = node("details", "hz-details");
@@ -126,6 +142,9 @@ export function createHorizonPanel(
     const show = state.WalkMode && (state.HorizonMode || desktop.matches);
     panel.hidden = !show;
     if (!show) return;
+    zoomRow.hidden = !state.HorizonMode;
+    zoom.value = String(Math.log(state.FocalMm));
+    zoomText.textContent = `${Math.round(state.FocalMm)} mm`;
     const v = currentView();
     const optical = opticalHorizon(v, state.Visibility);
     const isFlat = flat();
@@ -186,19 +205,19 @@ export function createHorizonPanel(
     // Fórmulas (plegadas): las de siempre más el horizonte óptico.
     const k = v.k.toFixed(3);
     const Rr = "R′";
-    const cos = (...of: Term[]) => row("cos", "(", ...of, ")");
+    const cos = (...of: Term[]) => row("cos", fenced(...of));
     const alpha = [t("hz_dip"), math("α", "=", "arctan", frac("h", "D"))] as [string, MathMLElement];
     const edge: Array<[string, MathMLElement]> =
       state.WorldShape === "disc"
         ? [[t("hz_edge"), math("D", "=", "r", "·", "cos", "A", "+", sqrt(sup("R", "2"), "−", sup("r", "2"), sup("sin", "2"), "A"))]]
-        : [[t("hz_edge"), math("D", "=", "min", "(", frac(row("X", "−", "x"), row("sin", "A")), words(", "), frac(row("Z", "−", "z"), row("cos", "A")), ")")]];
+        : [[t("hz_edge"), math("D", "=", "min", fenced(frac(row("X", "−", "x"), row("sin", "A")), words(", "), frac(row("Z", "−", "z"), row("cos", "A"))))]];
     const after = [t("hz_horizon_dist"), math("s", "ópt", "=", "min", "(", "s", ",", "V", ")", "=", words(span(optical.distance)))] as [string, MathMLElement];
     const globe: Array<[string, MathMLElement]> = [
-      ["", math("k", "=", "503", "·", frac("P", sup("T", "2")), "·", "(", "0.0343", "+", frac("dT", "dh"), ")", "=", k)],
+      ["", math("k", "=", "503", "·", frac("P", sup("T", "2")), "·", fenced("0.0343", "+", frac("dT", "dh")), "=", k)],
       ["", math(Rr, "=", frac("R", row("1", "−", "k")), "=", words(span(v.radius)))],
       [t("hz_dip"), math("α", "=", "arccos", frac(Rr, row(Rr, "+", "h")), "=", words(degreesText(v.refractedDip)))],
       [t("hz_horizon_dist"), math("s", "=", Rr, "·", "α", "=", words(span(v.distance)))],
-      [t("hz_drop"), math(Rr, "·", "(", "1", "−", cos(frac("d", Rr)), ")")],
+      [t("hz_drop"), math(Rr, "·", fenced("1", "−", cos(frac("d", Rr))))],
       ["", math("β", "=", frac("d", Rr), "−", "α")],
     ];
     const formulas = isFlat ? [...edge, alpha, after] : [...globe, after];

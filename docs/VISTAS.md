@@ -15,78 +15,50 @@
 | Vista | Para qué | Qué se ve |
 |---|---|---|
 | Órbita | mirar el mundo entero | escena, fecha, demos, barra de tiempo, dock, zoom en mm, miniatura de mapa, barra de cámara, norte fijo sobre el mapa, leyenda arriba a la derecha; sin brújula ni atribución |
-| Explorar, tercera persona | andar, saltar y volar con el Capitán Cénit | paisaje, héroe realista, capa de tela, leyenda (solo escritorio, lateral derecho), «Info del horizonte» (escritorio), atajos de poderes; en escritorio, minimapa |
-| Explorar, sus ojos | medir el horizonte | paisaje, panel Horizonte, horizonte geométrico teselado cyberwave, haces desde los ojos al centro |
-| Telescopio / prismáticos | ver lejos | visor redondo con cruz; mismo horizonte cyberwave, zoom con rueda o botones |
+| Explorar, tercera persona | andar, saltar y volar | paisaje, héroe, mira, leyenda, «Info del horizonte» y minimapa (escritorio) |
+| Explorar, sus ojos | medir el horizonte | paisaje, panel Horizonte, horizonte geométrico, haces que convergen en la mira |
+| Prismáticos | ver lejos | marco de dos lentes, horizonte geométrico y zoom en mm (rueda, pellizco o deslizador) |
 | Paneles | carta, parámetros, tutorial, capas, más | hoja sobre la escena; una a la vez |
 
-### Móvil (vertical y apaisado): solo iconos, sin textos
+### Móvil (vertical y apaisado)
 
 ```
 Órbita                      Explorar
 ┌──────────────────────┐    ┌──────────────────────┐
-│ fecha ▾           ☰  │    │ fecha ▾              │
-│        mundo         │    │ [→]       ⚡ ✋      │
-│                [🛡]  │    │           💡 👁      │
-│                      │    │           ⚡ ⤒      │
-│ ▶ ──●─────────── Día │    │ (mover)       (cámara)│
+│ fecha ▾           ☰  │    │ fecha ▾           ☰  │
+│        mundo         │    │       paisaje        │
+│                [🛡]  │    │         ◎            │
+│                      │    │        héroe      (A)│
+│ ▶ ──●─────────── Día │    │ (palanca)     (B)    │
 └──────────────────────┘    └──────────────────────┘
 ```
 
 - En órbita, la fecha se toca para abrir sus campos, el reloj y «hoy»; ☰ guarda
-  demos, capas, geometría (y comparación), parámetros, «Más» (con **Atajos de
-  teclado**), vista del mapa, datos de Sol y Luna, carta y barra de cámara.
-- El botón de entrar a Explorar lleva el icono de superhéroe (escudo con «S»);
-  el de salir, una puerta con flecha. En escritorio son un atajo `E`, no un
-  botón estándar; en móvil, botones de solo icono.
-- En Explorar no hay menú ☰, ni línea de tiempo, ni barra inferior, ni leyenda,
-  ni «Info del horizonte» (son de escritorio). Arriba a la izquierda está la
-  salida (puerta); arriba a la derecha, seis iconos: láser, prismáticos,
-  telescopio, sus ojos, turbo y saltar/volar. Abajo, dos palancas: izquierda
-  mueve (2D en el suelo, 3D volando) y derecha gira la cámara (360° y cabeceo).
-- En tablet (721–900 px) se añade el zoom (mm) junto a la salida; el panel
-  Horizonte aparece en la vista periscópica, plegado por defecto.
+  demos, capas, geometría, parámetros, «Más», mapa, datos, carta y cámara.
+- En Explorar, ☰ hace de «Start» y ahí está «Salir».
 - `ui/compact.ts` mueve las mismas piezas al menú y las devuelve en tablet y PC.
 
-### Disposición en Explorar (escritorio ≥ 901 px)
+### Explorar en escritorio
 
-Arriba, marca y fecha. A la izquierda, **Info del horizonte** (alturas, distancia
-al horizonte óptico, visibilidad del medio, línea de visión y blanco del láser;
-«Ajustes y fórmulas» plegado). A la derecha, la leyenda. Abajo en el centro, los
-atajos de poderes (icono + tecla) y, encima, turbo y saltar/volar. Abajo a la
-izquierda, el minimapa; abajo a la derecha, la salida (`E`), el zoom (− mm +) y
-el retículo del láser siempre en el centro de la cámara. Sin línea de tiempo,
-dock, barra de cámara ni miniatura.
+Marca y fecha arriba, «Info del horizonte» a la izquierda, leyenda a la derecha,
+minimapa abajo a la izquierda y la mira en el centro. Ningún botón de mando: el
+cursor está capturado.
 
 ## Mandos a pie
 
-| Acción | Escritorio | Móvil |
+| Acción | Teclado y ratón | Táctil |
 |---|---|---|
-| Entrar / salir de Explorar | `E` | icono de superhéroe / puerta |
-| Moverse | `WASD` o flechas (respecto a la cámara) | palanca izquierda |
-| Cámara 360° y cabeceo | ratón: arrastrar | palanca derecha (o arrastrar) |
-| Saltar | `Espacio` | botón ⤒ |
-| Despegar y volar | `Espacio` en el aire, o `Mayús` avanzando | ⤒ otra vez en el aire, o turbo + palanca |
-| Turbo | `Mayús` | botón ⚡ (se deja puesto) |
-| Láser recto al centro | `L` | icono de ojo láser |
-| Prismáticos, telescopio, sus ojos | `B`, `T`, `V` | iconos |
-| Aumento (mm) | rueda del ratón | botones −/+ y pellizco |
-| Consultar atajos | «Más → Atajos de teclado» | — |
+| Entrar / salir | `E` / `Esc` | muñeco / ☰ «Salir» |
+| Mirar | un clic captura el cursor; mover el ratón | arrastrar |
+| Moverse | `WASD` o flechas | palanca |
+| Saltar y despegar | `Espacio` | A |
+| Turbo | `Mayús` | A mantenido, volando |
+| Teletransporte | doble clic (a la mira) | doble toque |
+| Láser | `L` | B |
+| Prismáticos y aumento | `B`, rueda (mm) | pellizco, deslizador en el panel |
+| Sus ojos | `V` | pellizco |
 
-- En el suelo se anda en 2D (4 direcciones respecto a la cámara) y el héroe gira
-  hacia donde avanza; al saltar, parábola con estirón al subir y recogida al
-  caer; al despegar, impulso y postura de vuelo. Tras aterrizar hay que soltar
-  el avance para volver a despegar con turbo.
-- El láser va **siempre recto** desde los ojos del héroe hasta el centro de la
-  cámara; en «sus ojos» los haces salen de los ojos y convergen en el retículo.
-  Si toca un objetivo o el suelo, «Info del horizonte» da su distancia y altura;
-  si no, es cielo. El techo de vuelo son **100 km**.
-- Al volar deprisa aparecen cono de vapor, anillos de pulso supersónicos (Mach 1
-  o turbo) y vórtices laterales en hélice. La capa es una tela Verlet (10×13
-  nodos) que cuelga al andar, ondea al saltar y flota al volar tumbado.
-- La vista periscópica (sus ojos, prismáticos, telescopio) dibuja **solo** el
-  horizonte geométrico, teselado cian/magenta estilo cyberwave; en tercera
-  persona no se dibuja ninguna línea de horizonte.
+Sin botones en pantalla con teclado; con el dedo, una palanca y dos botones.
 
 ## Info del horizonte y horizonte óptico
 
@@ -106,20 +78,25 @@ dock, barra de cámara ni miniatura.
 
 ## Aplicado
 
+- Explorar como juego (20 dic): cursor capturado, `Esc` para salir, teletransporte
+  con doble clic, una palanca y dos botones en móvil, solo prismáticos, láser que
+  converge en la mira, mapa circular menor y paréntesis de las fórmulas dibujados
+  por CSS (no dependen de la fuente).
+
 - Explorar (20 dic): héroe realista con piel 1024 y micro-relieve de tejido,
   capa Verlet, animaciones de trote/salto/despegue, estela supersónica y
   vórtices; cámara en órbita 360° con ratón o palanca derecha; WASD relativo a
   la cámara; salto y despegue; láser recto al centro con medida del blanco.
 - Interfaz de videojuego: atajos de teclado en escritorio (poderes, turbo,
   saltar/volar y salida `E`, sin botones estándar ni rótulos; consulta en «Más →
-  Atajos de teclado»), botones de solo icono en móvil, dos palancas táctiles.
+  Atajos de teclado»), botones de solo icono en móvil.
 - Horizonte: fuera la línea artificial en tercera persona; en la vista
   periscópica solo el horizonte geométrico teselado cyberwave. «Info del
   horizonte» nueva, sin objetivos, aumento ni botón de horizonte; horizonte
   óptico según la visibilidad del medio.
 - Mapa: escala orbital al 62 % (`MAP_SCALE`), norte fijo sobre el mapa (sin
-  botón de centrar al norte), solo zoom con indicador en mm, sin atribución
-  «Terrain Tiles · Mapzen / AWS».
+  botón de centrar al norte), solo zoom con indicador en mm, atribución de Terrain Tiles
+  en «Más».
 - Se mantiene: leyenda nueva solo en escritorio a la derecha, timeline y barra
   inferior ocultas en Explorar, iconos propios de Explorar/Salir.
 

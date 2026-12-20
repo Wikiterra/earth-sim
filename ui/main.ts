@@ -43,10 +43,9 @@ import { createTutorial } from "./tutorial";
 import { createHud, type Hud } from "./hud";
 import { createI18n, initialLanguage, textTable } from "./i18n";
 import { registerServiceWorker } from "./install";
-import { createJoystick, createLookJoystick } from "./joystick";
+import { createJoystick } from "./joystick";
 import { createMinimap } from "./minimap";
 import { createCameraBar } from "./camera-bar";
-import { createHeroBar } from "./hero-bar";
 import { createFlightPad } from "./flight-pad";
 import { measureChrome } from "./panels";
 import { createPreferences } from "./preferences";
@@ -166,13 +165,11 @@ hud = createHud(hudRoot, state, {
 measureChrome(hud.topBar, hud.footer);
 createParamsPanel(hud.params, state, i18n, preferences);
 createMinimap(hudRoot, state, i18n);
-// Palanca izquierda: mover; palanca derecha: cámara (360° y cabeceo).
+// Una sola palanca; para mirar se arrastra la escena.
 createJoystick(hud.footer, state, i18n, (forward, strafe) =>
   scene.push(forward, strafe),
 );
-createLookJoystick(hud.footer, state, i18n, (x, y) => scene.pushLook(x, y));
-createHeroBar(hudRoot, state, i18n, scene.powers);
-createFlightPad(hudRoot, state, i18n, scene, () => scene.triggerAction());
+createFlightPad(hudRoot, state, i18n, scene);
 const horizonPanel = createHorizonPanel(hudRoot, state, i18n, preferences, () => scene.cameraHeight());
 scene.onAim((info) => {
   hud?.setAim(info);

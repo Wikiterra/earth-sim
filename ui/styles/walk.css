@@ -1,92 +1,60 @@
-/*
- * A pie: atajos de poderes (escritorio) o botones de solo icono (móvil), turbo
- * y saltar/volar, visor del telescopio, mirada láser y prismáticos.
- *
- * Escritorio: los poderes y el turbo son atajos de teclado estilo videojuego
- * (icono + tecla), sin botones estándar ni textos; se memorizan o se consultan
- * en «Más → Atajos de teclado». Móvil: botones redondos de solo icono.
- */
+/* A pie: dos botones táctiles, la mira, la mirada láser y los prismáticos. */
 
-.hero-bar,
 .flight-pad {
   position: fixed;
-  right: var(--space-2);
+  right: var(--space-3);
+  bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
   z-index: var(--z-float);
-  display: grid;
-  grid-template-columns: repeat(2, var(--touch-size));
-  gap: 6px;
+  display: none;
+  align-items: flex-end;
+  gap: var(--space-3);
   pointer-events: none;
 }
 
-.hero-bar {
-  top: calc(var(--topbar-height, 56px) + 60px);
+.flight-pad button {
+  width: 68px;
+  height: 68px;
+  padding: 0;
+  border: 2px solid color-mix(in srgb, var(--brand) 70%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  font: 700 1.25rem system-ui, sans-serif;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
-.flight-pad {
-  top: calc(var(--topbar-height, 56px) + 162px);
+/* Como en una consola portátil: A arriba a la derecha, B abajo a la izquierda. */
+.flight-pad .pad-a {
+  margin-bottom: 34px;
 }
 
-.hero-bar[hidden],
-.flight-pad[hidden],
-.eyepiece[hidden],
+.flight-pad button:active,
+.flight-pad button[aria-pressed="true"] {
+  background: var(--brand);
+  color: var(--brand-text);
+}
+
+@media (pointer: coarse) {
+  .flight-pad:not([hidden]) {
+    display: flex;
+  }
+}
+
+/* Con teclado no hay botones en la escena: se sale con Esc. */
+@media (pointer: fine) {
+  body.walking .footer > .floating-zoom {
+    display: none;
+  }
+}
+
 .eye-beams[hidden],
 .binoculars[hidden] {
   display: none;
 }
 
-.hero-bar .ability,
-.flight-pad button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  width: var(--touch-size);
-  height: var(--touch-size);
-  min-height: var(--touch-size);
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--surface) 82%, transparent);
-  color: var(--text);
-  pointer-events: auto;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-}
-
-/* En móvil (sin teclado físico) no se enseña ninguna tecla ni texto. */
-.hero-bar kbd,
-.flight-pad kbd {
-  display: none;
-}
-
-.hero-bar .ability[aria-pressed="true"],
-.flight-pad button[aria-pressed="true"] {
-  background: var(--brand);
-  border-color: var(--brand);
-  color: var(--brand-text);
-}
-
-.hero-bar .ability .ico,
-.flight-pad button .ico {
-  width: 21px;
-  height: 21px;
-}
-
-/* --- visor del telescopio y mirada --- */
-.eyepiece {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  /* Un solo visor redondo con cruz. */
-  background:
-    linear-gradient(#0009, #0009) center / 1px 12vmin no-repeat,
-    linear-gradient(#0009, #0009) center / 12vmin 1px no-repeat,
-    radial-gradient(circle at center, transparent 36vmin, var(--lens-rim) 36.3vmin, #000 37.2vmin);
-}
-
+/* --- mirada --- */
 .eye-beams {
   position: absolute;
   inset: 0;
@@ -181,6 +149,27 @@
   display: none;
 }
 
+/* Sin láser, la mira es un punto discreto; con el dedo no hace falta. */
+.aim-reticle.idle {
+  width: 8px;
+  height: 8px;
+  border: 1px solid rgb(0 0 0 / 50%);
+  background: #fff;
+  box-shadow: none;
+  opacity: 0.8;
+}
+
+.aim-reticle.idle::before,
+.aim-reticle.idle::after {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .aim-reticle.idle {
+    display: none;
+  }
+}
+
 /* Marco de prismáticos: dentro de #canvas-host, por debajo de todo el HUD. */
 .binoculars {
   position: absolute;
@@ -190,98 +179,4 @@
   height: 100%;
   overflow: hidden;
   pointer-events: none;
-}
-
-/* Móvil apaisado: los iconos, en fila arriba a la derecha para no tapar el centro. */
-@media (max-height: 500px) {
-  .hero-bar {
-    top: calc(var(--topbar-height, 56px) + var(--space-2));
-    grid-template-columns: repeat(4, 40px);
-  }
-
-  .hero-bar .ability {
-    width: 40px;
-    height: 40px;
-    min-height: 40px;
-  }
-
-  .flight-pad {
-    top: auto;
-    right: calc(var(--space-2) + 112px);
-    bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
-    grid-template-columns: repeat(2, 40px);
-  }
-
-  .flight-pad button {
-    width: 40px;
-    height: 40px;
-    min-height: 40px;
-  }
-}
-
-/*
- * Escritorio (≥ 901 px): atajos de teclado. Cada poder es icono + tecla en una
- * fila abajo en el centro; el turbo y saltar/volar, otra fila encima. No son
- * botones estándar: sin rótulos ni cajas de botón, solo la tecla.
- */
-@media (min-width: 901px) {
-  .hero-bar,
-  .flight-pad {
-    left: 50%;
-    right: auto;
-    translate: -50% 0;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .hero-bar {
-    top: auto;
-    bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
-    grid-template-columns: none;
-  }
-
-  .flight-pad,
-  .flight-pad.eyes {
-    top: auto;
-    bottom: calc(var(--space-4) + 42px + env(safe-area-inset-bottom));
-    grid-template-columns: none;
-  }
-
-  .hero-bar .ability,
-  .flight-pad button {
-    width: auto;
-    height: 34px;
-    min-height: 34px;
-    padding: 0 9px;
-    gap: 6px;
-    border-radius: 10px;
-    border-color: color-mix(in srgb, var(--border) 70%, transparent);
-    background: color-mix(in srgb, var(--surface) 52%, transparent);
-    color: var(--text);
-    font-size: var(--font-xs);
-    /* Son indicadores de atajo: la tecla los activa, no el clic. */
-    pointer-events: none;
-  }
-
-  .hero-bar kbd,
-  .flight-pad kbd {
-    display: inline-block;
-    min-width: 18px;
-    padding: 0 5px;
-    border: 1px solid currentColor;
-    border-radius: 5px;
-    font: 600 var(--font-xs) ui-monospace, monospace;
-    line-height: 1.5;
-    text-align: center;
-    opacity: 0.88;
-  }
-
-  .hero-bar .ability[aria-pressed="true"],
-  .flight-pad button[aria-pressed="true"] {
-    background: var(--brand-soft);
-    border-color: var(--brand);
-    color: var(--brand);
-  }
 }

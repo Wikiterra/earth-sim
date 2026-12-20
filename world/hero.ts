@@ -321,20 +321,23 @@ export async function loadRealHero(figure: Group): Promise<boolean> {
  */
 export function createLaser(length = 1): Group {
   const beams = new Group();
-  beams.position.set(0, HERO_EYES.y - HERO_PIVOT, HERO_EYES.z);
   for (const side of [-1, 1]) {
+    // Un grupo por ojo: se coloca en él y se estira hasta la mira.
+    const beam = new Group();
+    beam.userData.side = side;
     for (const [radius, color, opacity] of [
       [0.012, 0xffffff, 1],
-      [0.038, 0xff2a2a, 0.55],
+      [0.034, 0xff2a2a, 0.55],
     ] as const) {
-      const beam = new Mesh(
+      const core = new Mesh(
         new CylinderGeometry(radius, radius, length, 8),
         new MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false }),
       );
-      beam.rotation.x = Math.PI / 2;
-      beam.position.set(side * HERO_EYES.apart, 0, -length / 2);
-      beams.add(beam);
+      core.rotation.x = Math.PI / 2;
+      core.position.z = -length / 2;
+      beam.add(core);
     }
+    beams.add(beam);
   }
   beams.visible = false;
   return beams;

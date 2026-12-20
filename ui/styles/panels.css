@@ -296,3 +296,9 @@
   font: 600 var(--font-xs) ui-monospace, monospace;
   white-space: nowrap;
 }
+
+.credit-link {
+  padding: 0 var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--font-xs);
+}

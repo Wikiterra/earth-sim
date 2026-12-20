@@ -92,12 +92,10 @@ const RESAMPLE_M = 25;
 /** Distancia de la cámara en tercera persona (órbita alrededor del héroe), en metros. */
 const CAMERA_DISTANCE = 7.6;
 /** Altura del punto al que mira la cámara sobre los pies del héroe, en metros. */
-const CAMERA_TARGET_M = 1.5;
+const CAMERA_TARGET_M = 3.1;
 /** Alcance del apuntado láser: hasta el borde del mundo visible y algo de cielo. */
 const AIM_MAX_M = 400_000;
 const AIM_SKY_M = 5000;
-/** Largo máximo dibujado del rayo (m): más allá el fogonazo marca el punto. */
-const LASER_MAX_DRAW_M = 4000;
 
 const SKY_VERTEX = /* glsl */ `
 varying vec3 vDir;
@@ -704,6 +702,9 @@ export class Landscape {
     return { bearing: (Math.atan2(hit.point.x, -hit.point.z) * 180) / Math.PI, distance: Math.hypot(hit.point.x, hit.point.z) };
   }
 
+  /** Empujón de cámara al teletransportarse, 0..1. */
+  kick = 0;
+
   private placeCamera(point: Vector3): void {
     const e = this.state;
     const height = point.y;
@@ -718,6 +719,7 @@ export class Landscape {
       this.camera.lookAt(this.cameraTarget());
       this.camera.fov = e.WalkFov;
     }
+    this.camera.fov *= 1 - 0.3 * this.kick;
     const fov = this.camera.fov;
     const pitchAngle = this.pitchAngle();
 
@@ -859,20 +861,22 @@ export class Landscape {
     return { point, info: { ...info, distance: shown, height } };
   }
 
-  /** Orienta el rayo desde los ojos hasta el punto apuntado. */
+  /** Cada ojo lanza su rayo recto al punto apuntado: convergen justo en él. */
   private orientLaser(point: Vector3, reach: number): void {
     const body = this.avatar.getObjectByName("body")!;
     this.avatar.updateMatrixWorld(true);
-    const eye = body.localToWorld(new Vector3(0, HERO_EYES.y - HERO_PIVOT, HERO_EYES.z));
-    const dir = point.clone().sub(eye);
-    const length = dir.length();
-    if (length < 1e-6) return;
-    this.laser.position.set(0, HERO_EYES.y - HERO_PIVOT, HERO_EYES.z);
-    this.laser.scale.set(1, 1, Math.max(Math.min(length, LASER_MAX_DRAW_M) * reach, 0.001));
-    const local = dir.transformDirection(body.matrixWorld.clone().invert());
-    this.laser.quaternion.setFromUnitVectors(new Vector3(0, 0, -1), local.normalize());
+    const toBody = body.matrixWorld.clone().invert();
     const beat = 1 + 0.25 * Math.sin(this.shot * 38);
-    for (const beam of this.laser.children) beam.scale.set(beat, 1, beat);
+    for (const beam of this.laser.children) {
+      if (beam.userData.side === undefined) continue;
+      const eye = new Vector3(beam.userData.side * HERO_EYES.apart, HERO_EYES.y - HERO_PIVOT, HERO_EYES.z);
+      const dir = point.clone().sub(body.localToWorld(eye.clone()));
+      const length = dir.length();
+      if (length < 1e-6) continue;
+      beam.position.copy(eye);
+      beam.quaternion.setFromUnitVectors(new Vector3(0, 0, -1), dir.transformDirection(toBody).normalize());
+      beam.scale.set(beat, beat, Math.max(length * reach, 0.001));
+    }
   }
 
   private updateLaser(dt: number, aim: { point: Vector3; info: AimInfo } | null): void {
