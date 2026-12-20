@@ -58,6 +58,7 @@ cursor está capturado.
 | Prismáticos y aumento | `B`, rueda (mm) | pellizco, deslizador en el panel |
 | Sus ojos | `V` | pellizco |
 | Sonido | `M`, o en «Más» | en «Más» |
+| Geometría del mundo | `G` | ☰ |
 
 Sin botones en pantalla con teclado; con el dedo, una palanca y dos botones.
 

@@ -60,6 +60,16 @@ export function createMinimap(root: HTMLElement, state: SimState, i18n: I18n): v
     ctx.fill();
     ctx.stroke();
     ctx.restore();
+    // El norte: el mapa no gira, así que siempre arriba.
+    ctx.fillStyle = "rgba(9, 14, 24, 0.75)";
+    ctx.beginPath();
+    ctx.arc(SIZE / 2, 20, 15, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 20px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("N", SIZE / 2, 21);
   };
   state.on(paint);
   paint();

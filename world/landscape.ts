@@ -429,11 +429,6 @@ export class Landscape {
     });
   }
 
-  /** Altura de la cámara sobre el suelo del observador (m): la del ojo en primera persona, la de la órbita en tercera. */
-  cameraHeight(): number {
-    return this.state.HorizonMode ? this.state.WalkAltitude : Math.max(this.camera.position.y, 0.3);
-  }
-
   /** Avisa del objetivo apuntado (o de que el láser se apagó). */
   setAimListener(listener: (info: AimInfo | null) => void): void {
     this.aimListener = listener;

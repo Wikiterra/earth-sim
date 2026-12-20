@@ -716,11 +716,6 @@ export class OrbitalScene {
     this.thrust = { forward, strafe };
   }
 
-  /** Altura de la cámara sobre el suelo del observador (m): para «Horizon info». */
-  cameraHeight(): number {
-    return this.landscape ? this.landscape.cameraHeight() : this.state.WalkAltitude;
-  }
-
   /** Focal equivalente (mm, 35 mm) de la vista actual: indicador de zoom. */
   zoomMm(): number {
     const e = this.state;

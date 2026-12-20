@@ -28,38 +28,6 @@
   font-size: var(--font-base);
 }
 
-/* --- norte fijo sobre el mapa (no es botón) --- */
-.north-mark {
-  position: fixed;
-  top: calc(var(--topbar-height, 56px) + var(--space-2));
-  left: 50%;
-  z-index: var(--z-float);
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  translate: -50% 0;
-  padding: 2px 9px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--surface) 72%, transparent);
-  color: var(--text);
-  font-size: var(--font-sm);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  pointer-events: none;
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-}
-
-.north-mark[hidden] {
-  display: none;
-}
-
-.north-arrow {
-  color: var(--brand);
-  font-size: 0.6rem;
-}
-
 /* --- zoom (mm) y entrada/salida de Explorar, abajo a la derecha --- */
 .floating-zoom {
   position: absolute;

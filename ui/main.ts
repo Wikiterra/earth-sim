@@ -170,7 +170,7 @@ createJoystick(hud.footer, state, i18n, (forward, strafe) =>
   scene.push(forward, strafe),
 );
 createFlightPad(hudRoot, state, i18n, scene);
-const horizonPanel = createHorizonPanel(hudRoot, state, i18n, preferences, () => scene.cameraHeight());
+const horizonPanel = createHorizonPanel(hudRoot, state, i18n, preferences);
 scene.onAim((info) => {
   hud?.setAim(info);
   horizonPanel.setAim(info);

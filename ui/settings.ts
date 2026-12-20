@@ -98,6 +98,7 @@ export function createSettingsMenu(panel: HTMLElement, options: SettingsOptions)
     ["B", "sc_binoculars"],
     ["V", "sc_eyes"],
     ["M", "sc_sound"],
+    ["G", "sc_geometry"],
     ["key:key_scroll", "sc_zoom"],
   ];
   const shortcutKeys: Array<[HTMLElement, string]> = [];

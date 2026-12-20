@@ -325,10 +325,7 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
   const shapeButtons = SHAPES.map((forma) => {
     const b = dockButton(shapeIcon(forma), `shape_${forma}`, `shape_${forma}`, bindLabel);
     b.addEventListener("click", () => {
-      state.WorldShape = forma;
-      // A pie se sigue en el mismo sitio y mirando igual; solo cambia el suelo.
-      if (state.ShowUtc && !state.WalkMode) state.faceDial();
-      else state.update();
+      setShape(forma);
       shapeMenu.close();
     });
     shapeMenu.panel.append(b);
@@ -400,12 +397,7 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
 
   // El zoom va colgado del pie: así nunca lo pisa, mida lo que mida.
   footer.append(styleButton, floatingZoom, timelineBar.box, description, dock);
-  // Norte fijo sobre el mapa: ya no es un botón, no se pulsa ni centra nada.
-  const northMark = document.createElement("div");
-  northMark.className = "north-mark";
-  northMark.setAttribute("aria-hidden", "true");
-  northMark.innerHTML = '<span class="north-arrow">▲</span><span class="north-letter">N</span>';
-  root.append(topBar, readout, footer, northMark);
+  root.append(topBar, readout, footer);
 
   // --- acciones ---
   // Un toque entra o sale; arrastrarlo al mapa suelta allí al personaje.
@@ -452,8 +444,20 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
     for (const b of demoButtons) b.classList.toggle("dimmed", timelineBar.playing());
   };
 
+  const setShape = (shape: (typeof SHAPES)[number]) => {
+    state.WorldShape = shape;
+    // A pie se sigue en el mismo sitio y mirando igual; solo cambia el suelo.
+    if (state.ShowUtc && !state.WalkMode) state.faceDial();
+    else state.update();
+  };
+
   const onKey = (ev: KeyboardEvent) => {
     if (ev.target instanceof HTMLInputElement || ev.target instanceof HTMLSelectElement) return;
+    // G: la siguiente geometría, en órbita y a pie.
+    if (ev.code === "KeyG" && !ev.repeat && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+      setShape(SHAPES[(SHAPES.indexOf(state.WorldShape) + 1) % SHAPES.length]!);
+      return;
+    }
     if (ev.code === "Space" && !state.WalkMode && !(ev.target instanceof HTMLButtonElement)) {
       ev.preventDefault();
       timelineBar.toggle();
@@ -496,7 +500,6 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
     zoomValue.textContent = `${Math.round(options.zoomMm?.() ?? 35)} mm`;
     const other = state.MapStyle === "real" ? "carto" : "real";
     document.body.classList.toggle("walking", state.WalkMode);
-    northMark.hidden = state.WalkMode;
     styleButton.hidden = state.WalkMode;
     styleButton.dataset.style = other;
     styleButton.style.backgroundImage = other === "real" ? 'url("terrain/realistic.jpg")' : "";

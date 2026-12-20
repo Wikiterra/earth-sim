@@ -440,7 +440,7 @@ function wheel(chart: Chart, i18n: I18n): string {
     .join("");
 
   return `<svg viewBox="-10 -10 340 340" class="wheel" role="img" aria-label="${i18n.t("web.c_wheel")}">
-    <circle cx="160" cy="160" r="${R}" class="ring"/><circle cx="160" cy="160" r="${R - 18}" class="ring"/>
+    <circle cx="160" cy="160" r="${R}" class="disc"/><circle cx="160" cy="160" r="${R}" class="ring"/><circle cx="160" cy="160" r="${R - 18}" class="ring"/>
     ${signParts.join("")}${cusplines}${aspectList}${bodies}${ticks}
   </svg>`;
 }

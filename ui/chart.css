@@ -173,45 +173,50 @@
   margin: 0 auto var(--space-2);
 }
 
+/* La rueda va sobre blanco en los dos temas: los trazos, en oscuro. */
+.wheel .disc {
+  fill: #fff;
+}
+
 .wheel .ring {
   fill: none;
-  stroke: var(--border);
+  stroke: #b9c0cc;
   stroke-width: 1;
 }
 
 .wheel .line {
-  stroke: var(--border);
+  stroke: #b9c0cc;
   stroke-width: 1;
 }
 
 .wheel .sign {
   font-family: "Noto Symbols", "Noto Symbols 2", "Segoe UI Symbol", system-ui, sans-serif;
-  fill: var(--text-muted);
+  fill: #4a5263;
   font-size: 13px;
   text-anchor: middle;
   dominant-baseline: middle;
 }
 
 .wheel .cusp {
-  stroke: var(--border);
+  stroke: #b9c0cc;
   stroke-width: 1;
   stroke-dasharray: 3 3;
 }
 
 .wheel .cusp.strong {
-  stroke: var(--text-muted);
+  stroke: #4a5263;
   stroke-width: 1.5;
   stroke-dasharray: none;
 }
 
 .wheel .number {
-  fill: var(--text-muted);
+  fill: #4a5263;
   font-size: 9px;
   text-anchor: middle;
 }
 
 .wheel .glyph {
-  fill: var(--text);
+  fill: #131722;
   font-size: 17px;
   text-anchor: middle;
   dominant-baseline: middle;
@@ -219,11 +224,11 @@
 }
 
 .wheel .glyph.sun {
-  fill: var(--sun);
+  fill: #b86a00;
 }
 
 .wheel .glyph.moon {
-  fill: var(--moon);
+  fill: #51607a;
 }
 
 .wheel .axis {
@@ -252,7 +257,7 @@
 }
 
 .wheel .aspect.conjunction {
-  stroke: var(--text-muted);
+  stroke: #4a5263;
 }
 
 .chart-table {
@@ -330,3 +335,12 @@
 
 
 
+
+/* Sin scroll horizontal: las pestañas se reparten el ancho y el texto parte. */
+.chart-panel .tabs button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-inline: var(--space-1);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

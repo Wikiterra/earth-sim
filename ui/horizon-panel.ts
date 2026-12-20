@@ -15,7 +15,6 @@ import { FOCAL_MAX_MM, FOCAL_MIN_MM, opticalHorizon, REFRACTIONS, targetData } f
 import { airAt, refractionAt } from "../core/atmosphere";
 import { shapeView } from "../core/shape-horizon";
 import { formatDistance, formatHeight } from "../core/units";
-import { EYE_HEIGHT_M } from "../core/walker";
 import type { AimInfo } from "../core/aim";
 import type { SimState } from "../sim/state";
 import { node } from "./dom";
@@ -38,7 +37,6 @@ export function createHorizonPanel(
   state: SimState,
   i18n: I18n,
   preferences: Preferences,
-  cameraHeight: () => number = () => state.WalkAltitude,
 ): HorizonPanel {
   const height = (m: number) => formatHeight(m, preferences.units);
   const span = (m: number) => formatDistance(m, preferences.units);
@@ -158,12 +156,6 @@ export function createHorizonPanel(
       .replace("%s", `${air.temperatureK.toFixed(1)} K`);
 
     const rows: Array<[string, string]> = [];
-    if (state.HorizonMode) {
-      rows.push([t("hz_eye"), height(state.WalkAltitude)]);
-    } else {
-      rows.push([t("hz_cam"), height(cameraHeight())]);
-      rows.push([t("hz_hero"), height(Math.max(0, state.WalkAltitude - EYE_HEIGHT_M))]);
-    }
     rows.push([t("hz_horizon_dist"), span(optical.distance)]);
     rows.push([t("hz_visibility"), span(optical.visibility)]);
     if (isFlat) {
