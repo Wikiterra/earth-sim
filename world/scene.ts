@@ -46,7 +46,7 @@ import { wrapLng } from "../core/world-geometry";
 import { DetailPatch } from "./detail-patch";
 import { UtcDial } from "./utc-dial";
 import { EclipseLine } from "./eclipse-line";
-import { Landscape } from "./landscape";
+import type { Landscape } from "./landscape";
 import { offsetPoint } from "../core/local-terrain";
 import { horizonAt } from "../core/atmosphere";
 import { airRatio, fallStep, flightStep, fly, JUMP_MPS, soundSpeed, takesOff } from "../core/flight";
@@ -155,6 +155,9 @@ export class OrbitalScene {
   private animationId = 0;
   private firstFrame = false;
   private landscape: Landscape | null = null;
+  /** El modo Explorar va en su propio trozo: no retrasa la primera vista. */
+  private landscapeClass: typeof Landscape | null = null;
+  private landscapeLoading: Promise<void> | null = null;
   private clock = 0;
   /** Zoom dibujado: persigue a `state.Zoom` para que la rueda no dé saltos. */
   private smoothZoom = 1.4;
@@ -231,7 +234,12 @@ export class OrbitalScene {
         if (this.surfaceUniforms) this.surfaceUniforms.map.value = texture;
         this.refresh();
         // La elevación pesa más: llega después y repinta el mismo mapa.
-        return loadRelief().then(() => this.refresh());
+        return loadRelief().then(() => {
+          this.refresh();
+          // Con la primera vista lista, se adelanta Explorar en un hueco libre.
+          const idle = window.requestIdleCallback ?? ((task: () => void) => window.setTimeout(task, 1500));
+          idle(() => void this.loadLandscape());
+        });
       })
       .catch(() => {
         /* sin mapa queda el material oscuro; el resto de la escena funciona */
@@ -249,7 +257,8 @@ export class OrbitalScene {
   /** Repinta si la vista pedida no es la pintada. */
   private restyle(): void {
     const style = this.state.MapStyle;
-    if (!this.map || !currentTerrain() || style === this.paintedStyle) return;
+    // La vista realista es una foto: no espera a la elevación.
+    if (!this.map || (style !== "real" && !currentTerrain()) || style === this.paintedStyle) return;
     this.paintedStyle = style;
     void paintStyle(style).then(() => {
       if (this.map) this.map.needsUpdate = true;
@@ -439,16 +448,23 @@ export class OrbitalScene {
       this.sound.silence();
     }
     if (e.WalkMode) {
-      if (!this.landscape) {
-        this.landscape = new Landscape(e, this.renderer);
-        this.landscape.resize(this.renderer.domElement.clientWidth || 1, this.renderer.domElement.clientHeight || 1);
-        this.landscape.setAimListener((info) => {
-          this.lastAim = info;
-          this.aimListener?.(info);
+      if (!this.landscapeClass) {
+        // Aún no ha llegado: al cargarse se repinta y entra.
+        void this.loadLandscape().then(() => {
+          if (this.state.WalkMode && this.landscapeClass) this.refresh();
         });
+      } else {
+        if (!this.landscape) {
+          this.landscape = new this.landscapeClass(e, this.renderer);
+          this.landscape.resize(this.renderer.domElement.clientWidth || 1, this.renderer.domElement.clientHeight || 1);
+          this.landscape.setAimListener((info) => {
+            this.lastAim = info;
+            this.aimListener?.(info);
+          });
+        }
+        this.landscape.laserOn = this.powers.laser;
+        this.landscape.refresh();
       }
-      this.landscape.laserOn = this.powers.laser;
-      this.landscape.refresh();
     } else if (this.landscape) {
       this.landscape.dispose();
       this.landscape = null;
@@ -1091,6 +1107,19 @@ export class OrbitalScene {
     const before = this.stride;
     this.stride += dt * strideRate(turbo) * move;
     if (Math.floor(before / Math.PI + 0.5) !== Math.floor(this.stride / Math.PI + 0.5)) this.sound.step(water);
+  }
+
+  private loadLandscape(): Promise<void> {
+    this.landscapeLoading ??= import("./landscape").then(
+      (module) => {
+        this.landscapeClass = module.Landscape;
+      },
+      () => {
+        // Sin red: se vuelve a intentar la próxima vez.
+        this.landscapeLoading = null;
+      },
+    );
+    return this.landscapeLoading;
   }
 
   private updateAimOverlay(): void {

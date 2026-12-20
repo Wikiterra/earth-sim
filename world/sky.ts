@@ -158,8 +158,7 @@ let borders: Promise<number[][]> | null = null;
 export async function paintStyle(style: MapStyle): Promise<void> {
   const canvas = mapCanvas;
   const ctx = canvas?.getContext("2d", { willReadFrequently: true });
-  const loaded = terrain;
-  if (!canvas || !ctx || !loaded) return;
+  if (!canvas || !ctx) return;
   const { width, height } = canvas;
   if (style === "real") {
     realistic ??= (async () => {
@@ -174,10 +173,12 @@ export async function paintStyle(style: MapStyle): Promise<void> {
     } catch {
       // Sin la imagen queda el mapa pintado por alturas.
       realistic = null;
-      ctx.putImageData(new ImageData(paintMap(loaded, width), width, height), 0, 0);
+      if (terrain) ctx.putImageData(new ImageData(paintMap(terrain, width), width, height), 0, 0);
       return;
     }
   }
+  const loaded = terrain;
+  if (!loaded) return;
   borders ??= fetchPacked("terrain/borders.dat").then((b) => JSON.parse(new TextDecoder().decode(b)) as number[][]);
   const lines = await borders.catch(() => {
     borders = null;
