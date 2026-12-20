@@ -1,5 +1,5 @@
 /**
- * settings.ts — el menú «Más»: idioma, unidades, temperatura y tema a la vista
+ * settings.ts — los menús «Atajos» y «Preferencias»: idioma, unidades, temperatura y tema a la vista
  * (sin ciclar a ciegas) y el acceso al tutorial.
  */
 
@@ -20,6 +20,44 @@ export interface SettingsOptions {
   onOpenTutorial(): void;
   /** Cierra el menú al abrir un panel. */
   close(): void;
+}
+
+/** Atajos de teclado, con su propio botón en la barra inferior. */
+export function createShortcutList(panel: HTMLElement, i18n: I18n): void {
+  // Atajos de teclado estilo videojuego: aquí se pueden consultar sin ensuciar la escena.
+  const shortcuts = node("section", "shortcuts");
+  const title = node("h3", "caption");
+  bindLabel(i18n, title, "shortcuts");
+  const shortcutList = node("dl", "shortcut-list");
+  // La tecla: literal (E, WASD, L…) o una clave de idioma (key:key_jump → Espacio/Space/Leertaste).
+  const SHORTCUTS: Array<[string, string]> = [
+    ["E", "sc_explore"],
+    ["WASD", "sc_move"],
+    ["key:key_mouse", "sc_camera"],
+    ["key:key_jump", "sc_jump"],
+    ["key:key_turbo", "sc_turbo"],
+    ["key:key_click", "sc_laser"],
+    ["B", "sc_binoculars"],
+    ["V", "sc_eyes"],
+    ["M", "sc_sound"],
+    ["G", "sc_geometry"],
+    ["key:key_scroll", "sc_zoom"],
+  ];
+  const shortcutKeys: Array<[HTMLElement, string]> = [];
+  for (const [key, label] of SHORTCUTS) {
+    const dt = node("dt");
+    const kbd = node("kbd");
+    shortcutKeys.push([kbd, key]);
+    dt.append(kbd);
+    const dd = node("dd");
+    bindLabel(i18n, dd, label);
+    shortcutList.append(dt, dd);
+  }
+  i18n.paint(() => {
+    for (const [kbd, key] of shortcutKeys) kbd.textContent = key.startsWith("key:") ? i18n.t(`web.${key.slice(4)}`) : key;
+  });
+  shortcuts.append(title, shortcutList);
+  panel.append(shortcuts);
 }
 
 export function createSettingsMenu(panel: HTMLElement, options: SettingsOptions): void {
@@ -81,46 +119,12 @@ export function createSettingsMenu(panel: HTMLElement, options: SettingsOptions)
   // La tecla M también silencia: al abrir el menú se vuelve a marcar.
   panel.addEventListener("pointerenter", markSound);
 
-  // Atajos de teclado estilo videojuego: aquí se pueden consultar sin ensuciar la escena.
-  const shortcuts = node("details", "shortcuts");
-  const shortcutsTitle = node("summary");
-  bindLabel(i18n, shortcutsTitle, "shortcuts");
-  const shortcutList = node("dl", "shortcut-list");
-  // La tecla: literal (E, WASD, L…) o una clave de idioma (key:key_jump → Espacio/Space/Leertaste).
-  const SHORTCUTS: Array<[string, string]> = [
-    ["E", "sc_explore"],
-    ["WASD", "sc_move"],
-    ["key:key_mouse", "sc_camera"],
-    ["key:key_dblclick", "sc_teleport"],
-    ["key:key_jump", "sc_jump"],
-    ["key:key_turbo", "sc_turbo"],
-    ["L", "sc_laser"],
-    ["B", "sc_binoculars"],
-    ["V", "sc_eyes"],
-    ["M", "sc_sound"],
-    ["G", "sc_geometry"],
-    ["key:key_scroll", "sc_zoom"],
-  ];
-  const shortcutKeys: Array<[HTMLElement, string]> = [];
-  for (const [key, label] of SHORTCUTS) {
-    const dt = node("dt");
-    const kbd = node("kbd");
-    shortcutKeys.push([kbd, key]);
-    dt.append(kbd);
-    const dd = node("dd");
-    bindLabel(i18n, dd, label);
-    shortcutList.append(dt, dd);
-  }
-  i18n.paint(() => {
-    for (const [kbd, key] of shortcutKeys) kbd.textContent = key.startsWith("key:") ? i18n.t(`web.${key.slice(4)}`) : key;
-  });
-  shortcuts.append(shortcutsTitle, shortcutList);
   const credit = node("a", "credit-link");
   credit.href = "https://github.com/tilezen/joerd/blob/master/docs/attribution.md";
   credit.target = "_blank";
   credit.rel = "noreferrer";
   credit.textContent = "Terrain Tiles · Mapzen / AWS";
-  panel.append(shortcuts, credit);
+  panel.append(credit);
 
   const actions = node("section", "settings-actions");
   for (const [key, help, icon, action] of [

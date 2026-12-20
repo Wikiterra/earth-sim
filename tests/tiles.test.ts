@@ -43,9 +43,9 @@ describe("parche de cerca", () => {
 
 describe("velocidad a pie", () => {
   it("crece con la altura y con el turbo", () => {
-    expect(walkSpeed(1.7, false)).toBe(4);
+    expect(walkSpeed(1.7, false)).toBe(6);
     expect(walkSpeed(1000, false)).toBeGreaterThan(400);
-    expect(walkSpeed(1.7, true)).toBe(10);
+    expect(walkSpeed(1.7, true)).toBe(18);
   });
 });
 

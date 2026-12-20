@@ -23,7 +23,7 @@ export interface Motion {
 }
 
 /** Zancadas (rad/s, π por pisada): andando, y corriendo con turbo. */
-export const strideRate = (turbo: boolean): number => (turbo ? 17 : 11);
+export const strideRate = (turbo: boolean): number => (turbo ? 20 : 13);
 
 const clamp = (x: number) => Math.min(Math.max(x, 0), 1);
 

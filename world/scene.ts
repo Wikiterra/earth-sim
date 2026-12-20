@@ -47,9 +47,8 @@ import { DetailPatch } from "./detail-patch";
 import { UtcDial } from "./utc-dial";
 import { EclipseLine } from "./eclipse-line";
 import type { Landscape } from "./landscape";
-import { offsetPoint } from "../core/local-terrain";
 import { horizonAt } from "../core/atmosphere";
-import { airRatio, fallStep, flightStep, fly, JUMP_MPS, soundSpeed } from "../core/flight";
+import { AIRBORNE_M, airRatio, fallStep, flightStep, fly, JUMP_MPS, soundSpeed } from "../core/flight";
 import type { AimInfo } from "../core/aim";
 import { ChartLayers } from "./chart-layers";
 import { isWaterAt } from "./sky";
@@ -80,9 +79,6 @@ import { buildGeometry, createMaterial, createRim } from "./surface";
 const DETAIL_KM_PER_PIXEL = 5;
 /** Grados por píxel de ratón capturado. */
 const MOUSE_DEG = 0.12;
-/** Teletransporte: alcance y duración. */
-const MAX_WARP_M = 20_000;
-const WARP_S = 0.45;
 
 /** Hay un panel o un menú que Esc debe cerrar antes que salir. */
 const overlayOpen = () => document.querySelector(".sheet:not([hidden]), .menu-panel:not([hidden])") !== null;
@@ -134,8 +130,6 @@ export class OrbitalScene {
   private readonly horizon = document.createElement("canvas");
   private readonly binocularMask = createBinocularMask();
   private readonly beams = document.createElement("div");
-  /** Punto de mira del láser, siempre en el centro de la cámara. */
-  private readonly reticle = document.createElement("div");
   /** Último objetivo apuntado; lo pinta el retículo y lo recibe el HUD. */
   private lastAim: AimInfo | null = null;
   private aimListener: ((info: AimInfo | null) => void) | null = null;
@@ -168,7 +162,6 @@ export class OrbitalScene {
 
   private kmPerPixel = 1;
   /** Teletransporte en curso: un empujón corto hacia el punto elegido. */
-  private warp: { from: { lat: number; lng: number }; bearing: number; distance: number; t: number } | null = null;
   /** Cuándo se capturó el cursor: el doble clic que lo captura no teletransporta. */
   private lockedAt = -Infinity;
   /** Poderes del héroe: los cambia la barra de la interfaz. */
@@ -209,11 +202,8 @@ export class OrbitalScene {
     // En primera persona la mirada sale de abajo y converge en el centro.
     this.beams.className = "eye-beams";
     this.beams.append(document.createElement("i"), document.createElement("i"));
-    this.reticle.className = "aim-reticle";
-    this.reticle.setAttribute("aria-hidden", "true");
-    this.reticle.hidden = true;
     this.beams.hidden = true;
-    container.append(this.horizon, this.binocularMask, this.beams, this.reticle);
+    container.append(this.horizon, this.binocularMask, this.beams);
     this.flightHud = createFlightHud(container);
 
     this.camera = new PerspectiveCamera(45, 1, 0.5, 2000);
@@ -439,8 +429,6 @@ export class OrbitalScene {
       // Al salir se suelta el cursor y se guarda el láser.
       if (document.pointerLockElement === this.renderer.domElement) document.exitPointerLock();
       this.powers.laser = false;
-      this.warp = null;
-      this.reticle.hidden = true;
       this.jumpVy = 0;
       this.airspeed = 0;
       this.flightHud.show(0, 0);
@@ -786,36 +774,6 @@ export class OrbitalScene {
     void Promise.resolve(canvasHost.requestPointerLock()).catch(() => {});
   }
 
-  /** Lleva al héroe al suelo que está bajo ese punto de la pantalla (−1..1). */
-  private teleport(x: number, y: number): void {
-    const hit = this.landscape?.pick(x, y);
-    if (!hit || hit.distance > MAX_WARP_M || this.warp) return;
-    const from = { lat: this.state.ObserverLat, lng: this.state.ObserverLong };
-    this.warp = { from, bearing: hit.bearing, distance: hit.distance, t: 0 };
-  }
-
-  private advanceWarp(dt: number): void {
-    const w = this.warp;
-    if (!w || !this.landscape) return;
-    w.t = Math.min(1, w.t + dt / WARP_S);
-    const eased = w.t * w.t * (3 - 2 * w.t);
-    const p = offsetPoint(w.from.lat, w.from.lng, w.bearing, w.distance * eased);
-    const e = this.state;
-    e.ObserverLat = p.lat;
-    e.ObserverLong = p.lng;
-    this.landscape.kick = Math.sin(Math.PI * w.t);
-    if (w.t >= 1) {
-      this.warp = null;
-      this.airspeed = 0;
-      if (e.HeroPhase === "jump") {
-        e.HeroPhase = "walk";
-        e.WalkAltitude = EYE_HEIGHT_M;
-        this.jumpVy = 0;
-      }
-    }
-    e.update();
-  }
-
   /** La rueda, el pellizco o los botones +/−: telescopio a pie, zoom orbital en el resto. */
   zoomBy(factor: number): void {
     const e = this.state;
@@ -853,25 +811,13 @@ export class OrbitalScene {
     let pointerKind = "mouse";
     canvasHost.addEventListener("dblclick", (ev) => {
       if (!this.state.WalkMode) this.flyTo(ev.clientX, ev.clientY);
-      // Con el cursor capturado manda la mira. El doble toque se mide aparte.
-      else if (locked() && performance.now() - this.lockedAt > 600) this.teleport(0, 0);
-    });
-    // Doble toque con el dedo: a donde se toca. No todos los móviles avisan con `dblclick`.
-    let tap = { time: -Infinity, x: 0, y: 0 };
-    let down = { x: 0, y: 0 };
-    canvasHost.addEventListener("pointerup", (ev) => {
-      if (!this.state.WalkMode || ev.pointerType === "mouse") return;
-      if (Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > 10) return;
-      const now = performance.now();
-      if (now - tap.time < 350 && Math.hypot(ev.clientX - tap.x, ev.clientY - tap.y) < 40) {
-        const r = canvasHost.getBoundingClientRect();
-        this.teleport(((ev.clientX - r.left) / r.width) * 2 - 1, 1 - ((ev.clientY - r.top) / r.height) * 2);
-        tap = { time: -Infinity, x: 0, y: 0 };
-      } else tap = { time: now, x: ev.clientX, y: ev.clientY };
     });
     // A pie, como en un videojuego: un clic captura el cursor y el ratón es la cámara.
     canvasHost.addEventListener("click", () => {
-      if (this.state.WalkMode && pointerKind === "mouse") this.captureMouse();
+      if (!this.state.WalkMode || pointerKind !== "mouse") return;
+      // El primer clic solo captura el cursor; con él capturado, dispara el láser.
+      if (!locked()) this.captureMouse();
+      else if (performance.now() - this.lockedAt > 300) this.toggleLaser();
     });
     document.addEventListener("mousemove", (ev) => {
       if (!locked() || !this.state.WalkMode || !this.landscape) return;
@@ -900,7 +846,6 @@ export class OrbitalScene {
       if (this.state.WalkMode) this.sound.unlock();
       this.flight = null;
       pointerKind = ev.pointerType;
-      down = { x: ev.clientX, y: ev.clientY };
       if (locked()) return;
       pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
       canvasHost.setPointerCapture(ev.pointerId);
@@ -994,7 +939,6 @@ export class OrbitalScene {
       }
       if (this.state.WalkMode) this.sound.unlock();
       if (ev.code === "KeyM" && !ev.repeat && plain && this.state.WalkMode) setMuted(!isMuted());
-      if (ev.code === "KeyL" && !ev.repeat && plain && this.state.WalkMode) this.toggleLaser();
       if (ev.code === "KeyB" && !ev.repeat && plain && this.state.WalkMode) this.toggleBinoculars();
       // `+` y `−` cambian de tecla con el teclado: se reconocen por lo que escriben.
       this.pressedKeys.add(ev.key === "+" ? "Plus" : ev.key === "-" ? "Minus" : ev.code);
@@ -1042,8 +986,7 @@ export class OrbitalScene {
     if (Math.abs(goal - this.smoothZoom) > 0.001) this.placeCamera();
 
     // `moveWalker` avisa a los suscriptores, que pueden salir del modo.
-    if (this.warp) this.advanceWarp(dt);
-    else if (this.landscape) this.moveWalker(dt);
+    if (this.landscape) this.moveWalker(dt);
     this.steerCamera(dt);
     if (this.landscape) {
       const e = this.state;
@@ -1069,7 +1012,6 @@ export class OrbitalScene {
       const high = this.renderer.domElement.clientHeight || 1;
       this.landscape.drawLines(this.horizon, width, high, Math.min(window.devicePixelRatio, 2));
     } else {
-      this.reticle.hidden = true;
       this.renderer.render(this.scene, this.camera);
       this.utc.face(this.camera.position);
       this.labelList.render(this.scene, this.camera);
@@ -1088,8 +1030,6 @@ export class OrbitalScene {
     }
   };
 
-  /** Retículo del láser en pantalla y, en primera persona, los dos haces
-   *  desde los ojos hasta él. */
   private playSounds(dt: number, move: number, turbo: boolean): void {
     const e = this.state;
     const water = isWaterAt(e.ObserverLat, e.ObserverLong);
@@ -1127,16 +1067,9 @@ export class OrbitalScene {
     const canvasHost = this.renderer.domElement;
     const width = canvasHost.clientWidth || 1;
     const high = canvasHost.clientHeight || 1;
-    this.reticle.hidden = !e.WalkMode;
-    this.reticle.classList.toggle("idle", !this.powers.laser);
-    if (!e.WalkMode || !this.powers.laser) return;
-    // El retículo vive en el centro de la cámara (CSS lo centra); el láser y la
-    // vista van siempre rectos hacia él.
-    this.reticle.classList.toggle("lock", this.lastAim?.kind === "target");
-    this.reticle.classList.toggle("sky", this.lastAim?.kind === "sky");
-    if (!e.HorizonMode || !this.landscape) return;
+    if (!e.WalkMode || !this.powers.laser || !e.HorizonMode || !this.landscape) return;
     // En primera persona los haces salen de los ojos del observador (cámara de
-    // la escena a pie, no la orbital) y convergen en el retículo.
+    // la escena a pie, no la orbital) y convergen en el centro.
     const cx = width / 2;
     const cy = high / 2;
     const origins = this.landscape.eyeBeams(width, high, cx, cy);
@@ -1153,9 +1086,9 @@ export class OrbitalScene {
 
   /**
    * Mandos del héroe: WASD/flechas o palanca izquierda para moverse (relativo a
-   * la cámara), ratón o joystick derecho para girar la cámara 360°, Espacio
-   * para saltar y, ya en el aire, despegar; Mayús es el turbo (avanzando con
-   * él también se despega). Fases: `walk` (2D en el suelo), `jump` (parábola)
+   * la cámara), ratón o el dedo para girar la cámara 360°, Espacio
+   * para saltar y, ya en el aire, despegar; Mayús es el turbo (en el suelo,
+   * correr). Fases: `walk` (2D en el suelo), `jump` (parábola)
    * y `fly` (vuelo libre 3D hacia donde mira la cámara, hasta 100 km).
    */
   private moveWalker(dt: number): void {
@@ -1180,6 +1113,8 @@ export class OrbitalScene {
       heading: e.WalkHeading,
     };
 
+    // Solo se anda sobre el suelo: en el aire se flota o se vuela.
+    if (e.HeroPhase === "walk" && e.WalkAltitude > AIRBORNE_M) e.HeroPhase = "fly";
     let speed = walkSpeed(e.WalkAltitude, e.HeroPhase === "walk" ? turbo : false);
     let ahead = forward;
     // Solo Espacio despega; el turbo en el suelo es correr.
@@ -1252,7 +1187,6 @@ export class OrbitalScene {
     this.horizon.remove();
     this.binocularMask.remove();
     this.beams.remove();
-    this.reticle.remove();
     this.flightHud.remove();
     this.sound.dispose();
     this.renderer.dispose();

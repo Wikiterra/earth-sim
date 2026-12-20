@@ -1,7 +1,7 @@
 /**
- * flight-pad.ts — con el dedo, dos botones como en una consola portátil: A salta
- * y, en el aire, despega (mantenido, turbo); B es el láser. Con teclado no hay
- * botones en pantalla.
+ * flight-pad.ts — con el dedo, dos botones como en una consola portátil: A es
+ * el láser y B, mantenido, el turbo. Se salta y despega con dos toques en la
+ * palanca. Con teclado no hay botones en pantalla.
  */
 
 import type { SimState } from "../sim/state";
@@ -10,7 +10,6 @@ import type { I18n } from "./i18n";
 
 export interface PadActions {
   press(code: string, down: boolean): void;
-  triggerAction(): void;
   toggleLaser(): void;
   readonly powers: { laser: boolean };
 }
@@ -25,22 +24,21 @@ export function createFlightPad(root: HTMLElement, state: SimState, i18n: I18n, 
     box.append(b);
     return b;
   };
-  const b = pad("b", "laser");
-  const a = pad("a", "jump");
-  b.addEventListener("pointerdown", () => actions.toggleLaser());
-  a.addEventListener("pointerdown", (ev) => {
-    a.setPointerCapture(ev.pointerId);
-    if (state.HeroPhase === "fly") actions.press("ShiftLeft", true);
-    else actions.triggerAction();
+  const b = pad("b", "turbo");
+  const a = pad("a", "laser");
+  a.addEventListener("pointerdown", () => actions.toggleLaser());
+  b.addEventListener("pointerdown", (ev) => {
+    b.setPointerCapture(ev.pointerId);
+    actions.press("ShiftLeft", true);
   });
   for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
-    a.addEventListener(type, () => actions.press("ShiftLeft", false));
+    b.addEventListener(type, () => actions.press("ShiftLeft", false));
   }
   root.append(box);
 
   const refresh = () => {
     box.hidden = !state.WalkMode;
-    b.setAttribute("aria-pressed", String(actions.powers.laser));
+    a.setAttribute("aria-pressed", String(actions.powers.laser));
   };
   state.on(refresh);
   refresh();

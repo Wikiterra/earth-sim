@@ -459,8 +459,8 @@ export function poseHero(figure: Group, pose: Pose, dt: number, time: number): v
   if (armForward && armBack && legForward && legBack) {
     armForward.rotation.x += (Math.PI * prone - armForward.rotation.x) * blend;
     armForward.rotation.z += (-0.12 * prone - armForward.rotation.z) * blend;
-    armBack.rotation.x += (0.32 * prone - armBack.rotation.x) * blend;
-    armBack.rotation.z += (0.16 * prone - armBack.rotation.z) * blend;
+    armBack.rotation.x += (Math.PI * prone - armBack.rotation.x) * blend;
+    armBack.rotation.z += (0.12 * prone - armBack.rotation.z) * blend;
     const flutterLegs = pose.airborne ? Math.sin(time * 5.5) * 0.06 : 0;
     legForward.rotation.x += ((0.05 * prone + flutterLegs) - legForward.rotation.x) * blend;
     legBack.rotation.x += ((-0.06 * prone - flutterLegs) - legBack.rotation.x) * blend;

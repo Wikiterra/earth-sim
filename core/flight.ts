@@ -12,7 +12,7 @@ export const AIRBORNE_M = EYE_HEIGHT_M + 0.3;
 /** Altura a la que se despega al volar mirando al frente desde el suelo. */
 export const TAKEOFF_M = 6;
 /** Salto a pie: velocidad inicial (m/s). */
-export const JUMP_MPS = 5.6;
+export const JUMP_MPS = 8;
 export const GRAVITY_MPS2 = 9.81;
 /** Velocidad límite de caída del cuerpo humano (m/s). */
 export const TERMINAL_MPS = 55;
@@ -20,14 +20,14 @@ export const TERMINAL_MPS = 55;
  * El empuje del héroe es ficticio; lo demás no. `top` es la velocidad a la que,
  * en horizontal y a nivel del mar, el arrastre iguala al empuje (m/s).
  */
-const CRUISE = { thrust: 18, top: 65 };
-const TURBO = { thrust: 90, top: 480 };
+const CRUISE = { thrust: 60, top: 250 };
+const TURBO = { thrust: 350, top: 1500 };
 /** Freno en el aire al soltar el avance (m/s²), hasta quedar flotando. */
-const BRAKE_MPS2 = 25;
-const REVERSE_MPS = 15;
+const BRAKE_MPS2 = 80;
+const REVERSE_MPS = 40;
 const MAX_SPEED_MPS = 12_000;
 /** Subida del despegue mirando al frente (m/s). */
-const LIFT_MPS = 20;
+const LIFT_MPS = 35;
 const SEA_DENSITY = 1.225;
 
 /** Densidad del aire respecto a la del nivel del mar (atmósfera estándar). */

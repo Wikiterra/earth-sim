@@ -18,7 +18,7 @@ import { shapeView } from "../core/shape-horizon";
 import type { SimState } from "../sim/state";
 import type { DemoPlayer } from "../sim/demo-player";
 import { formatDistance, formatHeight } from "../core/units";
-import { createSettingsMenu } from "./settings";
+import { createSettingsMenu, createShortcutList } from "./settings";
 import type { AimInfo } from "../core/aim";
 import { button, bindLabel as rotularCon } from "./dom";
 import { icon } from "./icons";
@@ -354,13 +354,18 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
   // es un atajo de teclado (E), en móvil un botón de solo icono.
   const walkButton = button("", "");
   walkButton.className = "street-view";
-  walkButton.innerHTML = `<span class="ic">${WALKER_SVG}</span><kbd class="key">${"E"}</kbd>`;
+  walkButton.innerHTML = `<span class="ic">${WALKER_SVG}</span><kbd class="key"></kbd>`;
   // Solo control de zoom (mm): sin brújula ni botones de prismáticos.
   floatingZoom.append(walkButton, zoomOutButton, zoomValue, zoomInButton);
 
   const paramsButton = dockButton("⚙", "params", "params_tip", bindLabel);
   const paramsMenu = createMenu(paramsButton);
   paramsMenu.panel.classList.add("params");
+
+  const shortcutsButton = dockButton("⌨", "shortcuts_short", "shortcuts", bindLabel);
+  const shortcutsMenu = createMenu(shortcutsButton);
+  shortcutsMenu.panel.classList.add("settings");
+  createShortcutList(shortcutsMenu.panel, i18n);
 
   const moreButton = dockButton("⋯", "more", "more_tip", bindLabel);
   const moreMenu = createMenu(moreButton);
@@ -380,7 +385,7 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
   });
   shapeMenu.panel.append(compareButton);
 
-  dock.append(layersMenu.box, shapeMenu.box, paramsMenu.box, moreMenu.box);
+  dock.append(layersMenu.box, shapeMenu.box, paramsMenu.box, shortcutsMenu.box, moreMenu.box);
 
   const description = document.createElement("p");
   description.className = "description";
@@ -574,7 +579,7 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
     legendState.hidden = !state.WalkMode;
     legendState.textContent = t(modeKey);
     legendState.classList.toggle("air", flying);
-    // A pie no hay leyenda: los atajos se consultan en «Más».
+    // A pie los atajos se consultan en «Atajos».
     legendHint.hidden = true;
     legendHint.textContent = t(window.matchMedia("(pointer: coarse)").matches ? "walk_hint_touch" : "walk_hint");
     paintAim();
@@ -585,6 +590,11 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
     // El icono de entrar (superhéroe) y el de salir (puerta); la tecla E va en su <kbd>.
     const walkIcon = walkButton.querySelector(".ic");
     if (walkIcon) walkIcon.innerHTML = icon(state.WalkMode ? "exit" : "superman");
+    const walkKey = walkButton.querySelector<HTMLElement>(".key");
+    if (walkKey) {
+      walkKey.textContent = t("explore");
+      walkKey.hidden = state.WalkMode;
+    }
     walkButton.title = t(state.WalkMode ? "leave_tip" : "explore_tip");
     walkButton.setAttribute("aria-label", t(state.WalkMode ? "leave" : "explore"));
     walkButton.setAttribute("aria-pressed", String(state.WalkMode));

@@ -31,9 +31,9 @@ describe("vuelo", () => {
   };
 
   it("acelera con inercia hasta que el arrastre iguala al empuje", () => {
-    expect(run(1)).toBeLessThan(20);
-    expect(run(60)).toBeCloseTo(65, 0);
-    expect(run(60, { turbo: true })).toBeCloseTo(480, 0);
+    expect(run(1)).toBeGreaterThan(50);
+    expect(run(60)).toBeCloseTo(250, 0);
+    expect(run(60, { turbo: true })).toBeCloseTo(1500, 0);
     expect(run(8, { turbo: true })).toBeGreaterThan(soundSpeed(0));
   });
 
@@ -47,7 +47,7 @@ describe("vuelo", () => {
 
   it("sin avance frena hasta flotar y atrás retrocede", () => {
     expect(run(30, { throttle: 0 }, 400)).toBe(0);
-    expect(run(5, { throttle: -1 })).toBe(-15);
+    expect(run(5, { throttle: -1 })).toBe(-40);
   });
 
   it("la caída no pasa de la velocidad límite", () => {

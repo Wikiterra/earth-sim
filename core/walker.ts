@@ -124,5 +124,5 @@ export function lookDirection(
 
 /** A pie se anda ligero; volando, tanto más deprisa cuanto más alto. */
 export function walkSpeed(altitude: number, turbo: boolean): number {
-  return (4 + Math.max(altitude - 1.7, 0) * 0.5) * (turbo ? 2.5 : 1);
+  return (6 + Math.max(altitude - 1.7, 0) * 0.5) * (turbo ? 3 : 1);
 }

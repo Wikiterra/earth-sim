@@ -72,10 +72,10 @@ En el móvil la pantalla queda en la fecha, el menú ☰, el icono de Explorar
 
 A pie te acompaña el **Capitán Cénit**, héroe de traje amarillo y capa azul de
 tela simulada, con controles de videojuego: un clic captura el cursor y el ratón
-es la cámara, `WASD` mueve, `Espacio` salta y despega, `Mayús` corre (volando, turbo), doble
-clic teletransporta a la mira, `L` es el láser, `B` los prismáticos (zoom en mm)
-`M` silencia el sonido, `G` cambia la geometría y `Esc` sale. En móvil, una palanca, dos botones (A saltar, B láser) y doble
-toque. Tabla completa en [`docs/VISTAS.md`](docs/VISTAS.md).
+es la cámara, `WASD` mueve, `Espacio` salta y despega, `Mayús` corre (volando, turbo), un
+clic (con el cursor ya capturado) enciende el láser, `B` los prismáticos (zoom en mm)
+`M` silencia el sonido, `G` cambia la geometría y `Esc` sale. En móvil, una palanca (dos toques saltan) y dos botones (A láser,
+B turbo). Para cambiar de sitio, se toca el minimapa. Tabla completa en [`docs/VISTAS.md`](docs/VISTAS.md).
 El láser mide el blanco (distancia y altura) en «Info del horizonte». El vuelo tiene inercia, arrastre según la densidad
 del aire, gravedad y estampido al pasar Mach 1. Al volar
 deprisa salen cono de vapor, anillos de pulso supersónicos y vórtices
@@ -154,7 +154,7 @@ Al acercarse al mapa (y a pie) se baja elevación detallada de
 [atribución](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)); sin red se
 queda con los datos del repo.
 
-Se puede instalar como app (menú «Más» → «Instalar app»; en iPhone, «Añadir a
+Se puede instalar como app (menú «Preferencias» → «Instalar app»; en iPhone, «Añadir a
 pantalla de inicio») y abre sin conexión con lo ya visitado.
 
 El estado (fecha, lugar, forma, capas) queda escrito en la URL: copiarla comparte la vista.
@@ -164,7 +164,7 @@ El estado (fecha, lugar, forma, capas) queda escrito en la URL: copiarla compart
 | Dónde | Cómo |
 |---|---|
 | Mapa | arrastrar gira la vista; Ctrl/Cmd desplaza la superficie; Mayús inclina; dos dedos desplazan; doble clic vuela; `N` norte arriba; `R` inicio; flechas mueven; rueda, `+`/`−` o `RePág`/`AvPág` acercan y alejan (indicador en mm; norte fijo en el mapa) |
-| A pie | `E` entra y `Esc` sale; ratón mira (clic lo captura), doble clic teletransporta; `WASD` mueve, `Espacio` salta y despega, `Mayús` corre o turbo, `L` láser, `B` prismáticos, `V` sus ojos; móvil: palanca, A/B y doble toque |
+| A pie | `E` entra y `Esc` sale; ratón mira (clic lo captura), clic con el cursor capturado dispara el láser; `WASD` mueve, `Espacio` salta y despega, `Mayús` corre o turbo, `B` prismáticos, `V` sus ojos; móvil: palanca (doble toque salta), A láser, B turbo |
 | Tiempo | espacio reproduce; `,` `.` ±1 día (Mayús ±1 hora) |
 
 El relieve del mapa y del suelo sale de `public/terrain/` (ver su `README.md`).

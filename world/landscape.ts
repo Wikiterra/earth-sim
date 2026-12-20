@@ -871,19 +871,6 @@ export class Landscape {
     });
   }
 
-  /** Rumbo y distancia del punto del suelo que está bajo el puntero. */
-  pick(x: number, y: number): { bearing: number; distance: number } | null {
-    const ray = new Raycaster();
-    this.camera.updateMatrixWorld();
-    this.ground.updateMatrixWorld();
-    ray.setFromCamera(new Vector2(x, y), this.camera);
-    const hit = ray.intersectObject(this.ground)[0];
-    if (!hit) return null;
-    return { bearing: (Math.atan2(hit.point.x, -hit.point.z) * 180) / Math.PI, distance: Math.hypot(hit.point.x, hit.point.z) };
-  }
-
-  /** Empujón de cámara al teletransportarse, 0..1. */
-  kick = 0;
   /** Niebla por estar dentro de una nube, 0..1. */
   veil = 0;
   private feel = restFeel();
@@ -926,7 +913,7 @@ export class Landscape {
     this.camera.translateX(jolt * Math.sin(this.clock * 47));
     this.camera.translateY(jolt * Math.sin(this.clock * 61));
     this.camera.rotateZ(-this.feel.bank * 0.45);
-    this.camera.fov = e.WalkFov * speedFov(speed) * (1 - 0.3 * this.kick);
+    this.camera.fov = e.WalkFov * speedFov(speed);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
     this.sky.position.copy(this.camera.position);
@@ -956,7 +943,6 @@ export class Landscape {
       this.camera.lookAt(this.cameraTarget());
       this.camera.fov = e.WalkFov;
     }
-    this.camera.fov *= 1 - 0.3 * this.kick;
     const fov = this.camera.fov;
     const pitchAngle = this.pitchAngle();
 

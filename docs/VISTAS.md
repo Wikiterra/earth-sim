@@ -18,7 +18,7 @@
 | Explorar, tercera persona | andar, saltar y volar | paisaje, héroe, mira, leyenda, «Info del horizonte» y minimapa (escritorio) |
 | Explorar, sus ojos | medir el horizonte | paisaje, panel Horizonte, horizonte geométrico, haces que convergen en la mira |
 | Prismáticos | ver lejos | marco de dos lentes, horizonte geométrico y zoom en mm (rueda, pellizco o deslizador) |
-| Paneles | carta, parámetros, tutorial, capas, más | hoja sobre la escena; una a la vez |
+| Paneles | carta, parámetros, tutorial, capas, atajos, preferencias | hoja sobre la escena; una a la vez |
 
 ### Móvil (vertical y apaisado)
 
@@ -34,7 +34,7 @@
 ```
 
 - En órbita, la fecha se toca para abrir sus campos, el reloj y «hoy»; ☰ guarda
-  demos, capas, geometría, parámetros, «Más», mapa, datos, carta y cámara.
+  demos, capas, geometría, simulación, atajos, «Preferencias», mapa, datos, carta y cámara.
 - En Explorar, ☰ hace de «Start» y ahí está «Salir».
 - `ui/compact.ts` mueve las mismas piezas al menú y las devuelve en tablet y PC.
 
@@ -51,13 +51,13 @@ cursor está capturado.
 | Entrar / salir | `E` / `Esc` | muñeco / ☰ «Salir» |
 | Mirar | un clic captura el cursor; mover el ratón | arrastrar |
 | Moverse | `WASD` o flechas | palanca |
-| Saltar y despegar | `Espacio` | A |
-| Correr / turbo | `Mayús` | A mantenido, volando |
-| Teletransporte | doble clic (a la mira) | doble toque |
-| Láser | `L` | B |
+| Saltar y despegar | `Espacio` | dos toques en la palanca |
+| Correr / turbo | `Mayús` | B mantenido |
+| Cambiar de sitio | clic en el minimapa | tocar el minimapa |
+| Láser | clic (cursor capturado) | A |
 | Prismáticos y aumento | `B`, rueda (mm) | pellizco, deslizador en el panel |
 | Sus ojos | `V` | pellizco |
-| Sonido | `M`, o en «Más» | en «Más» |
+| Sonido | `M`, o en «Preferencias» | en «Preferencias» |
 | Geometría del mundo | `G` | ☰ |
 
 Sin botones en pantalla con teclado; con el dedo, una palanca y dos botones.
@@ -112,7 +112,7 @@ aterrizar y estampido. Empieza tras el primer clic o tecla y se puede silenciar.
 
 ## Aplicado
 
-- Explorar como juego (20 dic): cursor capturado, `Esc` para salir, teletransporte
+- Explorar como juego (20 dic): cursor capturado, `Esc` para salir, teletransporte (quitado después)
   con doble clic, una palanca y dos botones en móvil, solo prismáticos, láser que
   converge en la mira, mapa circular menor y paréntesis de las fórmulas dibujados
   por CSS (no dependen de la fuente).
@@ -130,7 +130,7 @@ aterrizar y estampido. Empieza tras el primer clic o tecla y se puede silenciar.
   óptico según la visibilidad del medio.
 - Mapa: escala orbital al 62 % (`MAP_SCALE`), norte fijo sobre el mapa (sin
   botón de centrar al norte), solo zoom con indicador en mm, atribución de Terrain Tiles
-  en «Más».
+  en «Preferencias».
 - Se mantiene: leyenda nueva solo en escritorio a la derecha, timeline y barra
   inferior ocultas en Explorar, iconos propios de Explorar/Salir.
 

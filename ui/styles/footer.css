@@ -74,6 +74,10 @@
   cursor: pointer;
 }
 
+.street-view .key[hidden] {
+  display: none !important;
+}
+
 .street-view .key {
   display: none;
   min-width: 18px;

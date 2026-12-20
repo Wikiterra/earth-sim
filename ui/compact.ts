@@ -80,7 +80,6 @@ export function createCompactLayout(root: HTMLElement, state: SimState, i18n: I1
     movable(".demos", panel),
     movable(".dock", panel),
     movable(".map-style", panel),
-    movable(".readout", panel),
     movable(".camera-bar", panel),
     movable(".play", timeline),
     movable(".clock-toggle", dateBar),

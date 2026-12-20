@@ -183,39 +183,24 @@
     display: none;
   }
 
-  .compact-menu .readout {
-    position: static;
-    max-width: none;
-    width: auto;
-    margin: 0;
-    padding: var(--space-2) var(--space-3);
-    overflow: visible;
-    white-space: normal;
-    box-shadow: none;
-    background: none;
-    border: 0;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-
-  .compact-menu .readout .legend-body,
-  .compact-menu .readout:not(.open) .legend-body {
-    display: flex;
-  }
-
-  .compact-menu .readout .legend-head {
-    padding-right: 0;
-  }
-
-  .compact-menu .readout .readout-toggle {
-    display: none;
-  }
-
   .compact-menu .camera-bar .camera-extra {
     display: inline;
   }
 
   .compact-menu .camera-bar .camera-scale {
     display: inline-flex;
+  }
+
+  /* En la vista de mapa, la leyenda básica: Sol, Luna y observador. */
+  .readout:not(.open) {
+    white-space: normal;
+  }
+
+  .readout:not(.open) .legend-body {
+    display: flex;
+  }
+
+  .readout:not(.open) :is(.legend-row.flat, .legend-row.noon, .legend-row.horizon, .eclipse-next, .range-note, .chart-chip) {
+    display: none;
   }
 }
