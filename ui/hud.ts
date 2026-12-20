@@ -43,7 +43,7 @@ const ICONS = {
 } as const;
 
 /** El icono que se arrastra al mapa para entrar a Explorar (superhéroe). */
-const WALKER_SVG = icon("superman");
+const WALKER_SVG = icon("hero");
 
 interface Layer {
   keys: Array<keyof SimState>;
@@ -112,7 +112,6 @@ export interface Hud {
 }
 
 export interface HudOptions {
-  onCompare?(): void;
   player?: DemoPlayer;
   i18n: I18n;
   preferences: Preferences;
@@ -234,8 +233,16 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
   legendHint.className = "legend-hint";
   legendHint.hidden = true;
 
+  // Eclipses: botón para saltar al siguiente y una píldora que dice cuál se ve.
+  // Todo dentro de la leyenda, nunca suelto bajo la línea de tiempo.
+  const eclipsePills = document.createElement("div");
+  eclipsePills.className = "legend-pills";
   const eclipseButton = button("", "");
   eclipseButton.className = "eclipse-next";
+  const eclipsePill = document.createElement("span");
+  eclipsePill.className = "pill eclipse-pill";
+  eclipsePill.hidden = true;
+  eclipsePills.append(eclipseButton, eclipsePill);
   let eclipse: Eclipse | null = null;
   eclipseButton.addEventListener("click", () => {
     eclipse = nextEclipse(state.DateTime);
@@ -257,7 +264,7 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
           : t("aim_sky");
     aimReadout.classList.toggle("aim-lock", aim.kind === "target");
   };
-  legendBody.append(rangeReadout, legendHint, eclipseButton);
+  legendBody.append(rangeReadout, legendHint, eclipsePills);
 
   const chartReadout = button();
   chartReadout.className = "chart-chip";
@@ -279,7 +286,9 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
   });
   readout.addEventListener("click", () => openReadout(true));
   i18n.paint(() => readoutToggle.setAttribute("aria-label", i18n.t("web.details")));
-  readout.append(readoutToggle, legendHead, legendBody, chartReadout);
+  readout.append(readoutToggle, legendHead, legendBody);
+  // La carta natal vive en la barra superior; su hoja sigue abriéndose en la leyenda.
+  rightSide.prepend(chartReadout);
 
   // --- pie: línea de tiempo y grupos ---
   const footer = document.createElement("footer");
@@ -378,13 +387,6 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
   });
   createInstallEntry(moreMenu.panel, i18n);
 
-  const compareButton = dockButton("⇆", "compare", "compare_tip", bindLabel);
-  compareButton.addEventListener("click", () => {
-    shapeMenu.close();
-    options.onCompare?.();
-  });
-  shapeMenu.panel.append(compareButton);
-
   dock.append(layersMenu.box, shapeMenu.box, paramsMenu.box, shortcutsMenu.box, moreMenu.box);
 
   const description = document.createElement("p");
@@ -402,8 +404,12 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
   });
 
   // El zoom va colgado del pie: así nunca lo pisa, mida lo que mida.
-  footer.append(styleButton, floatingZoom, timelineBar.box, description, dock);
-  root.append(topBar, readout, footer);
+  footer.append(styleButton, floatingZoom, timelineBar.box, description);
+  // Barra superior y dock forman un bloque: el dock queda justo debajo y no tapa la línea de tiempo.
+  const top = document.createElement("div");
+  top.className = "chrome-top";
+  top.append(topBar, dock);
+  root.append(top, readout, footer);
 
   // --- acciones ---
   // Un toque entra o sale; arrastrarlo al mapa suelta allí al personaje.
@@ -540,10 +546,12 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
     noonReadout.textContent = `${noon} UTC`;
     rangeReadout.hidden = p.year >= YEARS.first && p.year <= YEARS.last;
     rangeReadout.textContent = t("unverified");
-    noonReadout.hidden = eclipseButton.hidden = state.WalkMode;
-    // Tras saltar a un eclipse, el botón dice cuál es el que se está viendo.
+    noonReadout.hidden = eclipsePills.hidden = state.WalkMode;
+    // Tras saltar a un eclipse, una píldora dice cuál es el que se está viendo.
     const here = eclipse && Math.abs(state.DateTime - eclipse.time) < 1 / 24 ? eclipse : null;
-    eclipseButton.textContent = here ? `${t(`eclipse_${here.kind}`)} · ${t("next_eclipse")} ▸` : `${t("next_eclipse")} ▸`;
+    eclipseButton.textContent = `${t("next_eclipse")} ▸`;
+    eclipsePill.hidden = !here;
+    eclipsePill.textContent = here ? t(`eclipse_${here.kind}`) : "";
     // En primera persona las cifras son las del panel, con su refracción.
     horizonReadout.hidden = !state.WalkMode || state.HorizonMode;
     if (state.WalkMode) {
@@ -589,7 +597,7 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
 
     // El icono de entrar (superhéroe) y el de salir (puerta); la tecla E va en su <kbd>.
     const walkIcon = walkButton.querySelector(".ic");
-    if (walkIcon) walkIcon.innerHTML = icon(state.WalkMode ? "exit" : "superman");
+    if (walkIcon) walkIcon.innerHTML = icon(state.WalkMode ? "exit" : "hero");
     const walkKey = walkButton.querySelector<HTMLElement>(".key");
     if (walkKey) {
       walkKey.textContent = t("explore");
@@ -628,7 +636,7 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
       aim = info;
       paintAim();
     },
-    topBar,
+    topBar: top,
     footer,
     readout,
     params: paramsMenu.panel,

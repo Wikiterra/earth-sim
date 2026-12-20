@@ -211,8 +211,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  align-self: center;
+  justify-content: flex-end;
+  align-self: flex-end;
+  justify-self: end;
   gap: 2px var(--space-3);
   padding: 2px var(--space-3);
   border-radius: var(--radius-pill);

@@ -25,6 +25,21 @@ body.walking .dock {
   display: none;
 }
 
+/* Bloque superior: barra y dock. Deja pasar el arrastre por los huecos. */
+.chrome-top {
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+}
+
+.chrome-top > * {
+  pointer-events: auto;
+}
+
+.chrome-top > .dock {
+  margin-top: var(--space-2);
+}
+
 .dock [hidden] {
   display: none !important;
 }
@@ -111,7 +126,7 @@ body.walking .dock {
 
 .menu-panel {
   position: absolute;
-  bottom: calc(100% + 12px);
+  top: calc(100% + 12px);
   left: 50%;
   translate: -50%;
   z-index: var(--z-menu);

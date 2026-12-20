@@ -184,6 +184,8 @@
 .legend-state[hidden],
 .legend-row[hidden],
 .readout .eclipse-next[hidden],
+.readout .eclipse-pill[hidden],
+.legend-pills[hidden],
 .readout > span[hidden] {
   display: none;
 }
@@ -192,10 +194,27 @@
   display: none;
 }
 
+.legend-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin-top: 2px;
+}
+
+.readout .eclipse-pill {
+  padding: 3px var(--space-3);
+  border: 1px solid var(--brand);
+  border-radius: var(--radius-pill);
+  color: var(--brand);
+  font-size: var(--font-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .readout .eclipse-next {
   align-self: flex-start;
   min-height: 30px;
-  margin-top: 2px;
   padding: 0 var(--space-3);
   border-color: var(--border);
   border-radius: var(--radius-pill);
@@ -217,8 +236,8 @@
 .readout .chart-panel.sheet {
   position: static;
   width: auto;
-  max-height: calc(100vh - var(--topbar-height, 56px) - var(--footer-height, 130px) - 180px);
-  max-height: calc(100dvh - var(--topbar-height, 56px) - var(--footer-height, 130px) - 180px);
+  max-height: calc(100vh - var(--topbar-height, 56px) - var(--footer-height, 130px) - 215px);
+  max-height: calc(100dvh - var(--topbar-height, 56px) - var(--footer-height, 130px) - 215px);
   margin-top: 0;
   padding: var(--space-2) 0 0;
   overflow-y: auto;

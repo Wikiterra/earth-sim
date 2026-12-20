@@ -50,7 +50,6 @@ import { createFlightPad } from "./flight-pad";
 import { measureChrome } from "./panels";
 import { createPreferences } from "./preferences";
 import { createHorizonPanel } from "./horizon-panel";
-import { createComparePanel } from "./compare-panel";
 import { createCompactLayout } from "./compact";
 import { migrateStorage } from "./storage-migration";
 import { applyTokens, savedTheme } from "./tokens";
@@ -160,7 +159,6 @@ hud = createHud(hudRoot, state, {
   onZoom: (factor) => scene.zoomBy(factor),
   zoomMm: () => scene.zoomMm(),
   onDrop: (x, y) => scene.dropWalker(x, y),
-  onCompare: () => compareSheet.toggle(),
 });
 measureChrome(hud.topBar, hud.footer);
 createParamsPanel(hud.params, state, i18n, preferences);
@@ -177,7 +175,6 @@ scene.onAim((info) => {
   horizonPanel.setAim(info);
 });
 hud.footer.append(createCameraBar(state, i18n, preferences, () => scene.cameraInfo()));
-const compareSheet = createComparePanel(hudRoot, state, i18n, preferences);
 i18n.paint(() => {
   document.documentElement.lang = i18n.language;
 });

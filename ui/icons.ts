@@ -1,9 +1,9 @@
 /** icons.ts — dibujos de línea propios para los mandos del héroe y la navegación. */
 
 const PATHS = {
-  /** Entrar a Explorar: escudo con «S» de superhéroe (dibujo propio). */
-  superman:
-    '<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/><path d="M15.6 8.6c-1.2-1.2-2.6-1.6-4-1.5-3.2.2-4 2.7-1.8 3.7l3.2 1.5c2.6 1.2 2 3.8-1.2 4.1-1.6.2-3-.4-4.2-1.4"/>',
+  /** Entrar a Explorar: mono con capa de héroe (dibujo propio). */
+  hero:
+    '<path d="M6 11C3 9 3 5.5 6 5.5S9 8 8.5 10"/><path d="M18 11c3-2 3-5.5 0-5.5S15 8 15.5 10"/><path d="M12 4c4 0 6 2.6 6 6.2 0 3.2-2.2 5.3-6 5.3s-6-2.1-6-5.3C6 6.6 8 4 12 4z"/><path d="M9.2 9.800h5.600M10 13.500c.6.5 1.3.7 2 .7s1.4-.2 2-.7"/><path d="M5 17l-2 4 5-1.500M19 17l2 4-5-1.500M8 15.500c1.2 1.8 2.2 2.5 4 2.500s2.8-.7 4-2.500"/>',
   /** Salir de Explorar: puerta con flecha. */
   exit: '<path d="M10 4H5v16h5"/><path d="M14 8l4 4-4 4M18 12H9"/>',
   fly: '<path d="M3 17l7-3 4 6 7-16-16 7 6 4"/>',

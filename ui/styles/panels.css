@@ -49,8 +49,9 @@
 
 .chart-chip {
   min-height: 28px;
-  margin-top: 4px;
+  max-width: 11rem;
   overflow: hidden;
+  white-space: nowrap;
   text-overflow: ellipsis;
   border-color: var(--brand);
 }
@@ -162,98 +163,6 @@
     left: auto;
     right: var(--space-4);
     width: min(420px, calc(100vw - 2 * var(--space-4)));
-  }
-}
-
-/* --- globo y disco --- */
-.compare-note {
-  margin: 0 0 var(--space-2);
-  font-size: var(--font-md);
-  color: var(--text-muted);
-}
-
-.compare-sides {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.compare-sides article {
-  padding: var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-}
-
-.compare-sides h3 {
-  margin: 0;
-  font-size: var(--font-base);
-}
-
-.compare-sides dl {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 2px var(--space-2);
-  margin: 0;
-  font-size: var(--font-md);
-}
-
-.compare-sides dt {
-  color: var(--text-muted);
-}
-
-.compare-sides dd {
-  margin: 0;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.compare-drawing {
-  display: block;
-  width: 100%;
-  fill: none;
-  stroke-linecap: round;
-}
-
-.compare-drawing .ground {
-  stroke: var(--text-muted);
-  stroke-width: 2;
-}
-
-.compare-drawing .eye,
-.compare-drawing .target {
-  stroke: var(--text);
-  stroke-width: 4;
-}
-
-.compare-drawing .eye-dot {
-  fill: var(--text);
-}
-
-.compare-drawing .hidden-part {
-  stroke: var(--brand);
-  stroke-width: 6;
-}
-
-.compare-drawing .sight {
-  stroke: var(--line-geometric);
-  stroke-dasharray: 4 4;
-}
-
-.compare-drawing .sunray {
-  stroke: var(--sun);
-  stroke-width: 2;
-}
-
-.compare-drawing .sun {
-  fill: var(--sun);
-}
-
-@media (min-width: 901px) {
-  .sheet.compare-panel {
-    width: min(720px, calc(100vw - 2 * var(--space-4)));
-  }
-
-  .compare-sides {
-    grid-template-columns: 1fr 1fr;
   }
 }
 

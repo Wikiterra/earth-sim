@@ -62,8 +62,7 @@ Arriba, la fecha UTC (`AAAA-MM-DD HH:MM`) con reproducir/pausa: cada campo se
 escribe o se sube y baja con ▲▼. La barra de tiempo tiene el ciclo que se
 reproduce (día en 10 s, semana en 20, mes en 30, año en 60), el reloj de 24
 husos, «hoy» (vuelve al momento actual y pausa) y el deslizador: las 24 horas con
-el ciclo «Día», el año con los demás. «Comparar globo y disco», en el menú de
-geometría, pone lado a lado horizonte, parte oculta y posición del Sol. A
+el ciclo «Día», el año con los demás. A
 pie, cambiar de geometría conserva lugar, rumbo y altura; en disco y rectángulo
 el suelo es plano.
 
