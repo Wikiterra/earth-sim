@@ -74,7 +74,7 @@ A pie te acompaña el **Capitán Cénit**, héroe de traje amarillo y capa azul 
 tela simulada, con controles de videojuego: un clic captura el cursor y el ratón
 es la cámara, `WASD` mueve, `Espacio` salta y despega, `Mayús` es el turbo, doble
 clic teletransporta a la mira, `L` es el láser, `B` los prismáticos (zoom en mm)
-`M` silencia el sonido y `Esc` sale. En móvil, una palanca, dos botones (A saltar, B láser) y doble
+`M` silencia el sonido, `G` cambia la geometría y `Esc` sale. En móvil, una palanca, dos botones (A saltar, B láser) y doble
 toque. Tabla completa en [`docs/VISTAS.md`](docs/VISTAS.md).
 El láser mide el blanco (distancia y altura) en «Info del horizonte». El vuelo tiene inercia, arrastre según la densidad
 del aire, gravedad y estampido al pasar Mach 1. Al volar

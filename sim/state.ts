@@ -54,6 +54,7 @@ export const SAVABLE = [
   "WorldShape",
   "ShowFeGrid",
   "ShowShadow",
+  "ShowClouds",
   "ShowDomeGrid",
   "ShowSun",
   "ShowMoon",
@@ -124,6 +125,7 @@ export class SimState {
   WorldShape: Shape = "disc";
   ShowFeGrid = true;
   ShowShadow = true;
+  ShowClouds = true;
   ShowDomeGrid = true;
   ShowSun = true;
   ShowMoon = true;

@@ -914,8 +914,8 @@ export class Landscape {
     const course = (e.WalkHeading * Math.PI) / 180;
     (water.wake!.value as Vector4).set(Math.sin(course), -Math.cos(course), trail.strength, trail.length);
     this.spray.update(dt, course, this.overWater ? trail.strength : 0);
-    this.clouds.group.visible = !e.HorizonMode;
-    this.veil = e.HorizonMode ? 0 : this.clouds.update(this.walked, this.camera.position.y, this.daylight);
+    this.clouds.group.visible = !e.HorizonMode && e.ShowClouds;
+    this.veil = this.clouds.group.visible ? this.clouds.update(e.ObserverLat, e.ObserverLong, this.camera.position.y, this.daylight) : 0;
     poseHero(this.avatar, { ...pose, pitch: e.WalkPitch, firing: this.laserOn, speed, bank: this.feel.bank * 1.4 + (pose.phase === "fly" ? pose.strafe * 0.35 : 0) }, dt, this.clock);
     this.avatar.rotation.y = (-this.heroYaw * Math.PI) / 180;
     this.updateLaser(dt, this.laserOn ? this.computeAim() : null);

@@ -1,11 +1,11 @@
 /**
- * clouds.ts — nubes sueltas para sentir la velocidad al volar. Cada celda del
- * mundo tiene siempre la misma nube (o ninguna), y siguen la curvatura.
+ * clouds.ts — las nubes de Explorar: dónde están lo dice `core/clouds.ts`, el
+ * mismo que pinta el mapa. Siguen la curvatura.
  */
 
 import { CanvasTexture, Color, Group, Sprite, SpriteMaterial } from "three";
+import { CLOUD_CELL_M, cloudsAround } from "../core/clouds";
 
-const CELL_M = 3000;
 const RADIUS = 6;
 export const CLOUD_BASE_M = 1800;
 const EARTH_M = 6_371_000;
@@ -36,7 +36,7 @@ function puffTexture(): CanvasTexture {
 export interface Clouds {
   group: Group;
   /** Coloca las nubes; devuelve 0..1 de cuánta niebla hay por estar dentro de una. */
-  update(walked: { x: number; z: number }, height: number, daylight: number): number;
+  update(lat: number, lng: number, height: number, daylight: number): number;
 }
 
 export function createClouds(): Clouds {
@@ -54,33 +54,24 @@ export function createClouds(): Clouds {
 
   return {
     group,
-    update(walked, height, daylight) {
-      const cellX = Math.floor(walked.x / CELL_M);
-      const cellZ = Math.floor(walked.z / CELL_M);
+    update(lat, lng, height, daylight) {
+      const near = cloudsAround(lat, lng, RADIUS);
       let veil = 0;
-      let n = 0;
-      for (let dx = -RADIUS; dx <= RADIUS; dx += 1) {
-        for (let dz = -RADIUS; dz <= RADIUS; dz += 1) {
-          const cx = cellX + dx;
-          const cz = cellZ + dz;
-          const sprite = sprites[n]!;
-          n += 1;
-          sprite.visible = hash(cx, cz, 0) < 0.3;
-          if (!sprite.visible) continue;
-          const x = (cx + hash(cx, cz, 1)) * CELL_M - walked.x;
-          const z = (cz + hash(cx, cz, 2)) * CELL_M - walked.z;
-          const d = Math.hypot(x, z);
-          const wide = 700 + hash(cx, cz, 3) * 900;
-          const y = CLOUD_BASE_M + hash(cx, cz, 4) * 500 - (d * d) / (2 * EARTH_M);
-          sprite.position.set(x, y, z);
-          sprite.scale.set(wide, wide * 0.42, 1);
-          const fade = Math.min(1, Math.max(0, (CELL_M * RADIUS - d) / (CELL_M * 2)));
-          sprite.material.opacity = 0.75 * fade;
-          sprite.material.color.lerpColors(night, noon, daylight);
-          const inside = 1 - Math.hypot(d / (wide * 0.4), (height - y) / (wide * 0.14));
-          veil = Math.max(veil, Math.min(1, Math.max(0, inside * 2)));
-        }
-      }
+      sprites.forEach((sprite, i) => {
+        const cloud = near[i];
+        sprite.visible = cloud !== undefined;
+        if (!cloud) return;
+        const { x, z, wide, lift } = cloud;
+        const d = Math.hypot(x, z);
+        const y = CLOUD_BASE_M + lift * 500 - (d * d) / (2 * EARTH_M);
+        sprite.position.set(x, y, z);
+        sprite.scale.set(wide, wide * 0.42, 1);
+        const fade = Math.min(1, Math.max(0, (CLOUD_CELL_M * RADIUS - d) / (CLOUD_CELL_M * 2)));
+        sprite.material.opacity = 0.75 * fade;
+        sprite.material.color.lerpColors(night, noon, daylight);
+        const inside = 1 - Math.hypot(d / (wide * 0.4), (height - y) / (wide * 0.14));
+        veil = Math.max(veil, Math.min(1, Math.max(0, inside * 2)));
+      });
       return veil;
     },
   };

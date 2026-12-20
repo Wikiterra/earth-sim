@@ -79,6 +79,14 @@ Todo se genera con Web Audio (`world/sound.ts`), sin ficheros: viento según la
 velocidad y la densidad del aire, agua a ras de mar, láser, pisadas, golpe al
 aterrizar y estampido. Empieza tras el primer clic o tecla y se puede silenciar.
 
+## Cámara, giros y nubes
+
+- La cámara orbita 360° alrededor del héroe, que se queda quieto; se vuelve al
+  avanzar o disparar (`core/hero-turn.ts`). En el aire vira con arco e inclina.
+- Las animaciones son clips de `Character-Studio/scripts/hero_clips.py`.
+- Las nubes van por latitud y longitud (`core/clouds.ts`): las mismas en el
+  globo, el minimapa y Explorar. Capa «Nubes». Son ilustrativas.
+
 ## Agua y aire
 
 - Olas con reflejo del cielo según Fresnel y destello del sol; volando a ras,

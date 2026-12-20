@@ -58,6 +58,7 @@ const LAYERS: Layer[] = [
   { keys: ["ShowShadow"], labelKey: "layer_shadow", help: "layer_shadow_tip", icon: ICONS.shadow, group: "layers" },
   { keys: ["ShowDomeGrid"], labelKey: "layer_dome", help: "layer_dome_tip", icon: ICONS.dome, group: "layers" },
   { keys: ["ShowSphere"], labelKey: "layer_pdome", help: "layer_pdome_tip", icon: ICONS.personalDome, group: "layers" },
+  { keys: ["ShowClouds"], labelKey: "layer_clouds", help: "layer_clouds_tip", icon: "☁", group: "layers" },
   { keys: ["ShowStars"], labelKey: "layer_stars", help: "layer_stars_tip", icon: ICONS.stars, group: "layers" },
   { keys: ["ShowSun"], labelKey: "layer_sun", help: "layer_sun_tip", icon: ICONS.sunDirection, group: "bodies" },
   { keys: ["ShowMoon"], labelKey: "layer_moon", help: "layer_moon_tip", icon: ICONS.moonValue, group: "bodies" },

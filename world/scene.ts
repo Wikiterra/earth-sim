@@ -258,9 +258,11 @@ export class OrbitalScene {
   private restyle(): void {
     const style = this.state.MapStyle;
     // La vista realista es una foto: no espera a la elevación.
-    if (!this.map || (style !== "real" && !currentTerrain()) || style === this.paintedStyle) return;
-    this.paintedStyle = style;
-    void paintStyle(style).then(() => {
+    const clouds = this.state.ShowClouds;
+    const key = `${style}|${clouds}`;
+    if (!this.map || (style !== "real" && !currentTerrain()) || key === this.paintedStyle) return;
+    this.paintedStyle = key;
+    void paintStyle(style, clouds).then(() => {
       if (this.map) this.map.needsUpdate = true;
       // El minimapa lee el mismo lienzo.
       this.state.update();

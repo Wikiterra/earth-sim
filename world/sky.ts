@@ -28,6 +28,7 @@ import { TorusGeometry, RingGeometry, MeshBasicMaterial } from "three";
 import { paintCarto, paintMap, type MapStyle } from "../core/map-paint";
 import { TILE_PX, tileBlock, tileX, tileY } from "../core/tiles";
 import { fetchBlock } from "./elevation-tiles";
+import { cloudCover } from "../core/clouds";
 import { fetchPacked, loadTerrain, tilesAround, type Terrain } from "../core/terrain";
 import { latLngToScene, type Shape } from "../core/world-geometry";
 import { aThree, UNITS_PER_KM } from "./space";
@@ -155,7 +156,28 @@ let realistic: Promise<HTMLImageElement> | null = null;
 let borders: Promise<number[][]> | null = null;
 
 /** Repinta el lienzo del mapa en la vista pedida; la textura solo hay que subirla otra vez. */
-export async function paintStyle(style: MapStyle): Promise<void> {
+let cloudSheet: HTMLCanvasElement | null = null;
+
+/** La cobertura de nubes como lámina blanca, al tamaño del planeta. */
+function cloudLayer(): HTMLCanvasElement {
+  if (cloudSheet) return cloudSheet;
+  const sheet = document.createElement("canvas");
+  sheet.width = 512;
+  sheet.height = 256;
+  const ctx = sheet.getContext("2d")!;
+  const image = ctx.createImageData(sheet.width, sheet.height);
+  for (let y = 0; y < sheet.height; y += 1) {
+    for (let x = 0; x < sheet.width; x += 1) {
+      const cover = cloudCover(90 - ((y + 0.5) / sheet.height) * 180, ((x + 0.5) / sheet.width) * 360 - 180);
+      image.data.set([255, 255, 255, Math.round(cover * 165)], (y * sheet.width + x) * 4);
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+  cloudSheet = sheet;
+  return sheet;
+}
+
+export async function paintStyle(style: MapStyle, clouds = false): Promise<void> {
   const canvas = mapCanvas;
   const ctx = canvas?.getContext("2d", { willReadFrequently: true });
   if (!canvas || !ctx) return;
@@ -169,6 +191,7 @@ export async function paintStyle(style: MapStyle): Promise<void> {
     })();
     try {
       ctx.drawImage(await realistic, 0, 0, width, height);
+      if (clouds) ctx.drawImage(cloudLayer(), 0, 0, width, height);
       return;
     } catch {
       // Sin la imagen queda el mapa pintado por alturas.
