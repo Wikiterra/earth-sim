@@ -19,6 +19,8 @@ import { soundSpeed } from "../core/flight";
 import { impactShake, restFeel, speedFov, stepFeel } from "../core/flight-feel";
 import { createClouds } from "./clouds";
 import { createDust } from "./dust";
+import { createSpray } from "./spray";
+import { HAZE_EXTINCTION, KELVIN_TAN, wake } from "../core/water";
 import { createHero, createLaser, HERO_EYES, HERO_PIVOT, loadRealHero, poseHero, type Pose } from "./hero";
 import {
   AmbientLight,
@@ -49,6 +51,7 @@ import {
   SphereGeometry,
   Vector2,
   Vector3,
+  Vector4,
   type WebGLRenderer,
 } from "three";
 import { groundHeight, intersectGround, pickAim, pointAt, type AimInfo } from "../core/aim";
@@ -135,13 +138,16 @@ uniform float height;
 uniform float reach;
 uniform float radius;
 uniform float scale;
+varying vec2 vRel;
+varying vec3 vView;
 varying float vDistance;
 varying float vShade;
 varying vec2 vWorld;
 varying vec2 vSurface;
 varying float vSlope;
 void main() {
-  float d = length(position.xz - shift);
+  vRel = position.xz - shift;
+  float d = length(vRel);
   vSurface = surface;
   // Luz de ladera del terreno real, desde el noroeste.
   vSlope = clamp(-(normal.x + normal.z) * 1.6, -0.45, 0.45);
@@ -176,7 +182,9 @@ ${OCTAVES.map(
   // Luz fija desde el suroeste: laderas claras y oscuras, y cimas claras.
   float hillside = clamp((slope.x - slope.y) * 6.0, -0.45, 0.45);
   vShade = (hillside + 0.25 * high) * min(1.0, amplitude);
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position.x, position.y + amplitude * high, position.z, 1.0);
+  vec4 world = modelMatrix * vec4(position.x, position.y + amplitude * high, position.z, 1.0);
+  vView = world.xyz - cameraPosition;
+  gl_Position = projectionMatrix * viewMatrix * world;
 }
 `;
 
@@ -191,6 +199,14 @@ uniform vec3 seaFar;
 uniform float reach;
 uniform float daylight;
 uniform float snowline;
+uniform float time;
+uniform vec3 sunDir;
+uniform vec3 skyColor;
+uniform float visibility;
+/** Rumbo (x, z), fuerza y largo de la estela. */
+uniform vec4 wake;
+varying vec2 vRel;
+varying vec3 vView;
 varying vec2 vWorld;
 varying vec2 vSurface;
 varying float vSlope;
@@ -223,7 +239,37 @@ void main() {
   land = mix(land, snow, smoothstep(snowline - 300.0, snowline + 300.0, vSurface.y));
   vec3 near = mix(land, seaNear, water) * surfaceTone * (1.0 + vShade * contrast + vSlope * (1.0 - water));
   vec3 far = mix(mix(farColor, snow, 0.6 * smoothstep(snowline - 300.0, snowline + 300.0, vSurface.y)) * (1.0 + 0.6 * vSlope), seaFar, water);
-  gl_FragColor = vec4(mix(near, far, t * t * 0.8), 1.0);
+  vec3 color = mix(near, far, t * t * 0.8);
+  if (water > 0.5) {
+    // Olas: tres trenes de ondas, rotos con ruido, inclinan la normal; lejos se alisan.
+    float calm = 1.0 - smoothstep(60.0, 900.0, vDistance);
+    float gust = noise(vWorld * 0.09 + time * 0.05) * 6.0;
+    float ripple = noise(vWorld * 0.31 - time * 0.2) * 5.0;
+    vec2 tilt = vec2(0.0);
+    tilt += vec2(0.8, 0.6) * cos(dot(vWorld, vec2(0.8, 0.6)) * 0.9 - time * 2.9 + ripple) * 0.05;
+    tilt += vec2(-0.5, 0.87) * cos(dot(vWorld, vec2(-0.5, 0.87)) * 0.37 - time * 1.9 + gust) * 0.05;
+    tilt += vec2(0.97, -0.24) * cos(dot(vWorld, vec2(0.97, -0.24)) * 0.11 - time * 1.04 + gust * 0.6) * 0.05;
+    vec3 normalW = normalize(vec3(-tilt.x * calm, 1.0, -tilt.y * calm));
+    vec3 ray = normalize(vView);
+    // Fresnel: de canto el agua es un espejo del cielo; desde arriba, no.
+    float fresnel = 0.02 + 0.98 * pow(1.0 - clamp(dot(-ray, normalW), 0.0, 1.0), 5.0);
+    color = mix(color, skyColor, fresnel * 0.85);
+    float glint = pow(max(dot(reflect(ray, normalW), sunDir), 0.0), mix(60.0, 300.0, calm));
+    color += vec3(1.0, 0.92, 0.75) * glint * step(0.0, sunDir.y) * daylight;
+    // Estela en V con el ángulo de Kelvin.
+    float back = -dot(vRel, wake.xy);
+    if (wake.z > 0.0 && back > 0.0 && back < wake.w) {
+      float side = abs(vRel.x * wake.y - vRel.y * wake.x);
+      float edge = back * ${glsl(KELVIN_TAN)};
+      float arms = 1.0 - smoothstep(0.0, 0.8 + back * 0.03, abs(side - edge));
+      float churn = (1.0 - smoothstep(0.5, 2.0 + back * 0.02, side)) * (0.6 + 0.4 * noise(vWorld * 1.3 - time));
+      float foam = max(arms * 0.75, churn) * wake.z * (1.0 - back / wake.w);
+      color = mix(color, vec3(0.9, 0.95, 1.0) * (0.25 + 0.75 * daylight), clamp(foam, 0.0, 1.0));
+    }
+  }
+  // Bruma de Koschmieder según la visibilidad del medio.
+  float haze = 1.0 - exp(-${glsl(HAZE_EXTINCTION)} * vDistance / max(visibility, 1.0));
+  gl_FragColor = vec4(mix(color, skyColor, haze), 1.0);
   #include <colorspace_fragment>
 }
 `;
@@ -319,6 +365,11 @@ export class Landscape {
           seaFar: { value: new Color() },
           daylight: { value: 1 },
           snowline: { value: 5000 },
+          time: { value: 0 },
+          sunDir: { value: new Vector3(0, 1, 0) },
+          skyColor: { value: new Color() },
+          visibility: { value: 100_000 },
+          wake: { value: new Vector4() },
           shift: { value: new Vector2() },
           reach: { value: 1 },
           height: { value: 1.7 },
@@ -349,7 +400,7 @@ export class Landscape {
     this.flash.position.set(0, HERO_EYES.y - HERO_PIVOT, HERO_EYES.z - 0.04);
     this.flash.visible = false;
     this.nearFill.position.set(0.4, 1.4, 2.2);
-    this.foreground.add(this.nearSun, this.nearAmbient, this.nearFill, this.avatar, this.gnomon, this.shadow, this.dust.mesh);
+    this.foreground.add(this.nearSun, this.nearAmbient, this.nearFill, this.avatar, this.gnomon, this.shadow, this.dust.mesh, this.spray.points);
     // El humano realista de Character-Studio llega aparte: hasta entonces se
     // ve la figura procedural de reserva.
     void loadRealHero(this.avatar).then((loaded) => {
@@ -427,6 +478,9 @@ export class Landscape {
     ground.daylight!.value = light;
     ground.snowline!.value = Math.max(300, 5200 - 60 * Math.abs(this.state.ObserverLat));
     ground.reach!.value = this.data.distance;
+    this.overWater = water;
+    ground.visibility!.value = this.state.Visibility;
+    (ground.skyColor!.value as Color).copy(sky.horizonColor!.value as Color);
 
     this.buildGround();
     this.applyRelief(water);
@@ -714,6 +768,8 @@ export class Landscape {
   private daylight = 1;
   private readonly clouds = createClouds();
   private readonly dust = createDust();
+  private readonly spray = createSpray();
+  private overWater = false;
 
   /** Aterrizaje a `impact` m/s: sacude y levanta polvo. */
   land(impact: number): void {
@@ -834,6 +890,7 @@ export class Landscape {
     this.shadow.visible = !e.HorizonMode;
 
     this.daylight = day;
+    (this.ground.material.uniforms.sunDir!.value as Vector3).copy(toSun);
     this.syncNearCamera();
   }
 
@@ -845,6 +902,12 @@ export class Landscape {
     const speed = pose.phase === "fly" ? (pose.speed ?? 0) : 0;
     this.frameCamera(dt, speed);
     this.dust.update(dt);
+    const water = this.ground.material.uniforms;
+    water.time!.value = this.clock;
+    const trail = pose.phase === "fly" && !e.HorizonMode ? wake(Math.abs(speed), e.WalkAltitude) : { strength: 0, length: 0 };
+    const course = (e.WalkHeading * Math.PI) / 180;
+    (water.wake!.value as Vector4).set(Math.sin(course), -Math.cos(course), trail.strength, trail.length);
+    this.spray.update(dt, course, this.overWater ? trail.strength : 0);
     this.clouds.group.visible = !e.HorizonMode;
     this.veil = e.HorizonMode ? 0 : this.clouds.update(this.walked, this.camera.position.y, this.daylight);
     poseHero(this.avatar, { ...pose, pitch: e.WalkPitch, firing: this.laserOn, speed, bank: this.feel.bank }, dt, this.clock);

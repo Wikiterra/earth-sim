@@ -78,6 +78,13 @@ Todo se genera con Web Audio (`world/sound.ts`), sin ficheros: viento según la
 velocidad y la densidad del aire, agua a ras de mar, láser, pisadas, golpe al
 aterrizar y estampido. Empieza tras el primer clic o tecla y se puede silenciar.
 
+## Agua y aire
+
+- Olas con reflejo del cielo según Fresnel y destello del sol; volando a ras,
+  salpicaduras y una estela en V con el ángulo de Kelvin (19,47°).
+- Bruma de Koschmieder según la visibilidad del medio (`core/water.ts`).
+- Las olas imitan el comportamiento; no es una simulación de fluidos.
+
 ## Info del horizonte y horizonte óptico
 
 - Por defecto: altura de la cámara y del héroe (en tercera persona) o del ojo
