@@ -11,8 +11,6 @@ import { EYE_HEIGHT_M, MAX_ALTITUDE_M, MIN_ALTITUDE_M } from "./walker";
 export const AIRBORNE_M = EYE_HEIGHT_M + 0.3;
 /** Altura a la que se despega al volar mirando al frente desde el suelo. */
 export const TAKEOFF_M = 6;
-/** Cabeceo (grados) desde el que avanzar por el suelo despega. */
-export const TAKEOFF_PITCH = 12;
 /** Salto a pie: velocidad inicial (m/s). */
 export const JUMP_MPS = 5.6;
 export const GRAVITY_MPS2 = 9.81;
@@ -83,14 +81,6 @@ export type MoveMode = "ground" | "air";
 
 export function moveMode(altitude: number): MoveMode {
   return altitude > AIRBORNE_M ? "air" : "ground";
-}
-
-/**
- * ¿Despega solo? En el suelo, avanzando con el turbo puesto o mirando hacia
- * arriba (cabeceo ≥ TAKEOFF_PITCH). Retrocediendo o quieto, no.
- */
-export function takesOff(altitude: number, pitch: number, forward: number, turbo: boolean): boolean {
-  return moveMode(altitude) === "ground" && forward > 0 && (turbo || pitch >= TAKEOFF_PITCH);
 }
 
 /** Un paso de vuelo libre: nueva altura y velocidad sobre el suelo, según el cabeceo (grados). */

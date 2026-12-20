@@ -7,8 +7,6 @@ import {
   soundSpeed,
   moveMode,
   TAKEOFF_M,
-  TAKEOFF_PITCH,
-  takesOff,
   TERMINAL_MPS,
   type Thrust,
 } from "../core/flight";
@@ -63,17 +61,6 @@ describe("vuelo", () => {
     expect(moveMode(AIRBORNE_M)).toBe("ground");
     expect(moveMode(AIRBORNE_M + 0.01)).toBe("air");
     expect(moveMode(50_000)).toBe("air");
-  });
-
-  it("despega solo avanzando con turbo o mirando hacia arriba", () => {
-    const ground = EYE_HEIGHT_M;
-    expect(takesOff(ground, 0, 1, true)).toBe(true);
-    expect(takesOff(ground, TAKEOFF_PITCH, 1, false)).toBe(true);
-    expect(takesOff(ground, 0, 1, false)).toBe(false);
-    expect(takesOff(ground, -30, 1, true)).toBe(true);
-    expect(takesOff(ground, 45, 0, true)).toBe(false);
-    expect(takesOff(ground, 45, -1, true)).toBe(false);
-    expect(takesOff(AIRBORNE_M + 1, 45, 1, true)).toBe(false);
   });
 
   it("el techo de vuelo son 100 km", () => {

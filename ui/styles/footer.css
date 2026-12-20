@@ -316,13 +316,6 @@ body.walking .minimap canvas {
   height: 76px;
 }
 
-/* En Explorar sin escritorio no hay leyenda ni minimapa: manda la escena. */
-@media (max-width: 900px) {
-  body.walking .minimap {
-    display: none;
-  }
-}
-
 @media (pointer: coarse) {
   .floating-zoom button {
     width: var(--touch-size);
@@ -442,5 +435,19 @@ body.walking .minimap canvas {
 
   .footer .dock {
     grid-column: 2;
+  }
+}
+
+/* En pantalla estrecha el minimapa se queda arriba y pequeño: lleva el norte.
+   Va al final para ganar a las reglas de tableta. */
+@media (max-width: 900px) {
+  body.walking .minimap {
+    top: calc(var(--topbar-height, 112px) + 72px);
+    bottom: auto;
+  }
+
+  body.walking .minimap canvas {
+    width: 64px;
+    height: 64px;
   }
 }

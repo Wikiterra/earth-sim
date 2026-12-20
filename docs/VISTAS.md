@@ -52,7 +52,7 @@ cursor está capturado.
 | Mirar | un clic captura el cursor; mover el ratón | arrastrar |
 | Moverse | `WASD` o flechas | palanca |
 | Saltar y despegar | `Espacio` | A |
-| Turbo | `Mayús` | A mantenido, volando |
+| Correr / turbo | `Mayús` | A mantenido, volando |
 | Teletransporte | doble clic (a la mira) | doble toque |
 | Láser | `L` | B |
 | Prismáticos y aumento | `B`, rueda (mm) | pellizco, deslizador en el panel |

@@ -49,7 +49,7 @@ import { EclipseLine } from "./eclipse-line";
 import type { Landscape } from "./landscape";
 import { offsetPoint } from "../core/local-terrain";
 import { horizonAt } from "../core/atmosphere";
-import { airRatio, fallStep, flightStep, fly, JUMP_MPS, soundSpeed, takesOff } from "../core/flight";
+import { airRatio, fallStep, flightStep, fly, JUMP_MPS, soundSpeed } from "../core/flight";
 import type { AimInfo } from "../core/aim";
 import { ChartLayers } from "./chart-layers";
 import { isWaterAt } from "./sky";
@@ -139,8 +139,6 @@ export class OrbitalScene {
   /** Último objetivo apuntado; lo pinta el retículo y lo recibe el HUD. */
   private lastAim: AimInfo | null = null;
   private aimListener: ((info: AimInfo | null) => void) | null = null;
-  /** Tras aterrizar hay que soltar el avance para volver a despegar. */
-  private takeoffLocked = false;
   /** Velocidad vertical del salto a pie (m/s). */
   private jumpVy = 0;
   /** Velocidad de vuelo a lo largo de la mirada (m/s); negativa, hacia atrás. */
@@ -1182,38 +1180,20 @@ export class OrbitalScene {
       heading: e.WalkHeading,
     };
 
-    // Tras aterrizar hay que soltar el avance para volver a despegar con turbo.
-    if (e.HeroPhase === "walk" && forward <= 0.05) this.takeoffLocked = false;
-
     let speed = walkSpeed(e.WalkAltitude, e.HeroPhase === "walk" ? turbo : false);
     let ahead = forward;
-    if (e.HeroPhase === "walk") {
-      if (!this.takeoffLocked && takesOff(e.WalkAltitude, e.WalkPitch, forward, turbo)) {
-        // Despegue automático: mirando hacia arriba o avanzando con el turbo.
-        e.HeroPhase = "fly";
-        this.airspeed = Math.max(speed, 12);
-        const next = fly(e.WalkAltitude, e.WalkPitch, this.airspeed, dt);
-        e.WalkAltitude = next.altitude;
-        speed = next.ground;
-      }
-    } else if (e.HeroPhase === "jump") {
-      if (forward > 0.4 && turbo) {
-        // Avanzando con turbo tras saltar: despega.
-        e.HeroPhase = "fly";
-        this.airspeed = Math.max(speed, 12);
-      } else {
-        this.jumpVy = fallStep(this.jumpVy, dt);
-        e.WalkAltitude += this.jumpVy * dt;
-        speed = walkSpeed(EYE_HEIGHT_M, false) * 1.15;
-        if (e.WalkAltitude <= EYE_HEIGHT_M && this.jumpVy <= 0) {
-          // Aterrizaje: vuelve al suelo y frena el salto.
-          this.landscape?.land(-this.jumpVy);
-          this.sound.thud(-this.jumpVy);
-          e.WalkAltitude = EYE_HEIGHT_M;
-          e.HeroPhase = "walk";
-          this.jumpVy = 0;
-          this.takeoffLocked = true;
-        }
+    // Solo Espacio despega; el turbo en el suelo es correr.
+    if (e.HeroPhase === "jump") {
+      this.jumpVy = fallStep(this.jumpVy, dt);
+      e.WalkAltitude += this.jumpVy * dt;
+      speed = walkSpeed(EYE_HEIGHT_M, turbo) * 1.15;
+      if (e.WalkAltitude <= EYE_HEIGHT_M && this.jumpVy <= 0) {
+        // Aterrizaje: vuelve al suelo y frena el salto.
+        this.landscape?.land(-this.jumpVy);
+        this.sound.thud(-this.jumpVy);
+        e.WalkAltitude = EYE_HEIGHT_M;
+        e.HeroPhase = "walk";
+        this.jumpVy = 0;
       }
     }
     if (e.HeroPhase === "fly") {
@@ -1237,7 +1217,6 @@ export class OrbitalScene {
           this.landscape?.land(sink);
           this.sound.thud(sink);
           e.HeroPhase = "walk";
-          this.takeoffLocked = true;
           this.airspeed = 0;
         }
       }

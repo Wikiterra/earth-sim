@@ -12,7 +12,6 @@
 @media (max-width: 720px), (max-height: 500px) {
   #hud .brand,
   #hud .divider,
-  .minimap,
   body .floating-zoom > :not(.street-view),
   body.walking .floating-zoom > :not(.street-view) {
     display: none;
