@@ -57,6 +57,7 @@ cursor está capturado.
 | Láser | `L` | B |
 | Prismáticos y aumento | `B`, rueda (mm) | pellizco, deslizador en el panel |
 | Sus ojos | `V` | pellizco |
+| Sonido | `M`, o en «Más» | en «Más» |
 
 Sin botones en pantalla con teclado; con el dedo, una palanca y dos botones.
 
@@ -70,6 +71,12 @@ Sin botones en pantalla con teclado; con el dedo, una palanca y dos botones.
 - En pantalla: km/h y Mach. La cámara se retrasa al acelerar, alabea en los
   giros, abre el campo de visión con la velocidad y se sacude al pasar Mach 1 y
   al aterrizar fuerte (con polvo). Hay nubes a unos 2 km que se pueden atravesar.
+
+## Sonido
+
+Todo se genera con Web Audio (`world/sound.ts`), sin ficheros: viento según la
+velocidad y la densidad del aire, agua a ras de mar, láser, pisadas, golpe al
+aterrizar y estampido. Empieza tras el primer clic o tecla y se puede silenciar.
 
 ## Info del horizonte y horizonte óptico
 

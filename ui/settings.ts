@@ -9,6 +9,7 @@ import { button, node, bindLabel, segmented } from "./dom";
 import type { Preferences } from "./preferences";
 import { saveLanguage, LANGUAGES, type I18n } from "./i18n";
 import { setTheme } from "./tokens";
+import { isMuted, setMuted } from "../world/sound";
 
 /** Cada idioma se escribe en sí mismo. */
 const LANGUAGE_NAME = { es: "Español", en: "English", de: "Deutsch" } as const;
@@ -68,6 +69,18 @@ export function createSettingsMenu(panel: HTMLElement, options: SettingsOptions)
   bindLabel(i18n, theme.buttons.dark, "theme_dark");
   group("theme", theme.box);
 
+  const sound = segmented(["on", "off"] as const, (value) => {
+    setMuted(value === "off");
+    markSound();
+  });
+  bindLabel(i18n, sound.buttons.on, "sound_on");
+  bindLabel(i18n, sound.buttons.off, "sound_off");
+  const markSound = () => sound.markActive(isMuted() ? "off" : "on");
+  markSound();
+  group("sound", sound.box);
+  // La tecla M también silencia: al abrir el menú se vuelve a marcar.
+  panel.addEventListener("pointerenter", markSound);
+
   // Atajos de teclado estilo videojuego: aquí se pueden consultar sin ensuciar la escena.
   const shortcuts = node("details", "shortcuts");
   const shortcutsTitle = node("summary");
@@ -84,6 +97,7 @@ export function createSettingsMenu(panel: HTMLElement, options: SettingsOptions)
     ["L", "sc_laser"],
     ["B", "sc_binoculars"],
     ["V", "sc_eyes"],
+    ["M", "sc_sound"],
     ["key:key_scroll", "sc_zoom"],
   ];
   const shortcutKeys: Array<[HTMLElement, string]> = [];

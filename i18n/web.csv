@@ -280,3 +280,7 @@ web.sc_zoom,"Aumento en mm: rueda del ratón; en móvil, pellizco","Magnificatio
 web.hz_zoom,"Zoom en milímetros","Zoom in millimetres"
 web.key_dblclick,"Doble clic","Double click"
 web.sc_teleport,"Teletransporte a la mira","Teleport to the crosshair"
+web.sound,"Sonido","Sound"
+web.sound_on,"Activado","On"
+web.sound_off,"Silencio","Muted"
+web.sc_sound,"Sonido sí/no","Sound on/off"

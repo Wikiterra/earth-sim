@@ -49,9 +49,12 @@ import { EclipseLine } from "./eclipse-line";
 import { Landscape } from "./landscape";
 import { offsetPoint } from "../core/local-terrain";
 import { horizonAt } from "../core/atmosphere";
-import { fallStep, flightStep, fly, JUMP_MPS, soundSpeed, takesOff } from "../core/flight";
+import { airRatio, fallStep, flightStep, fly, JUMP_MPS, soundSpeed, takesOff } from "../core/flight";
 import type { AimInfo } from "../core/aim";
 import { ChartLayers } from "./chart-layers";
+import { isWaterAt } from "./sky";
+import { strideRate } from "../core/hero-pose";
+import { createSound, isMuted, setMuted } from "./sound";
 import { createFlightHud, type FlightHud } from "./flight-hud";
 import { DiagramLayers } from "./diagram-layers";
 import {
@@ -143,6 +146,9 @@ export class OrbitalScene {
   /** Velocidad de vuelo a lo largo de la mirada (m/s); negativa, hacia atrás. */
   private airspeed = 0;
   private readonly flightHud: FlightHud;
+  private readonly sound = createSound();
+  /** Zancada acumulada: cada π es una pisada. */
+  private stride = 0;
   /** Rumbo al que mira el héroe (grados): lo sigue su raíz con suavizado. */
   private facing = 0;
   private map: Texture | null = null;
@@ -432,6 +438,7 @@ export class OrbitalScene {
       this.airspeed = 0;
       this.flightHud.show(0, 0);
       this.flightHud.veil(0);
+      this.sound.silence();
     }
     if (e.WalkMode) {
       if (!this.landscape) {
@@ -881,6 +888,7 @@ export class OrbitalScene {
       return a && b ? { angle: Math.atan2(b.y - a.y, b.x - a.x), middle: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } } : null;
     };
     canvasHost.addEventListener("pointerdown", (ev) => {
+      if (this.state.WalkMode) this.sound.unlock();
       this.flight = null;
       pointerKind = ev.pointerType;
       down = { x: ev.clientX, y: ev.clientY };
@@ -975,6 +983,8 @@ export class OrbitalScene {
         this.state.leaveExplore();
         return;
       }
+      if (this.state.WalkMode) this.sound.unlock();
+      if (ev.code === "KeyM" && !ev.repeat && plain && this.state.WalkMode) setMuted(!isMuted());
       if (ev.code === "KeyL" && !ev.repeat && plain && this.state.WalkMode) this.toggleLaser();
       if (ev.code === "KeyB" && !ev.repeat && plain && this.state.WalkMode) this.toggleBinoculars();
       // `+` y `−` cambian de tecla con el teclado: se reconocen por lo que escriben.
@@ -1050,6 +1060,7 @@ export class OrbitalScene {
       this.updateAimOverlay();
       this.landscape.renderScene(this.renderer);
       this.flightHud.veil(this.landscape.veil);
+      this.playSounds(dt, Math.min(1, horizontal), turbo);
       const width = this.renderer.domElement.clientWidth || 1;
       const high = this.renderer.domElement.clientHeight || 1;
       this.landscape.drawLines(this.horizon, width, high, Math.min(window.devicePixelRatio, 2));
@@ -1075,6 +1086,25 @@ export class OrbitalScene {
 
   /** Retículo del láser en pantalla y, en primera persona, los dos haces
    *  desde los ojos hasta él. */
+  private playSounds(dt: number, move: number, turbo: boolean): void {
+    const e = this.state;
+    const water = isWaterAt(e.ObserverLat, e.ObserverLong);
+    this.sound.update({
+      speed: Math.abs(this.airspeed),
+      altitude: e.WalkAltitude,
+      airRatio: airRatio(e.WalkAltitude),
+      water,
+      laser: this.powers.laser,
+    });
+    if (e.HeroPhase !== "walk" || move < 0.1) {
+      this.stride = 0;
+      return;
+    }
+    const before = this.stride;
+    this.stride += dt * strideRate(turbo) * move;
+    if (Math.floor(before / Math.PI + 0.5) !== Math.floor(this.stride / Math.PI + 0.5)) this.sound.step(water);
+  }
+
   private updateAimOverlay(): void {
     const e = this.state;
     const canvasHost = this.renderer.domElement;
@@ -1159,6 +1189,7 @@ export class OrbitalScene {
         if (e.WalkAltitude <= EYE_HEIGHT_M && this.jumpVy <= 0) {
           // Aterrizaje: vuelve al suelo y frena el salto.
           this.landscape?.land(-this.jumpVy);
+          this.sound.thud(-this.jumpVy);
           e.WalkAltitude = EYE_HEIGHT_M;
           e.HeroPhase = "walk";
           this.jumpVy = 0;
@@ -1172,7 +1203,10 @@ export class OrbitalScene {
       const sound = soundSpeed(e.WalkAltitude);
       const past = this.airspeed;
       this.airspeed = flightStep(past, { throttle: forward, turbo, pitch: e.WalkPitch, altitude: e.WalkAltitude }, dt);
-      if (past < sound && this.airspeed >= sound) this.landscape?.boom();
+      if (past < sound && this.airspeed >= sound) {
+        this.landscape?.boom();
+        this.sound.boom();
+      }
       ahead = 0;
       if (Math.abs(this.airspeed) > 0.05) {
         const next = fly(e.WalkAltitude, e.WalkPitch, this.airspeed, dt);
@@ -1182,6 +1216,7 @@ export class OrbitalScene {
         ahead = Math.sign(next.ground);
         if (next.altitude <= EYE_HEIGHT_M + 1e-4 && sink > 0) {
           this.landscape?.land(sink);
+          this.sound.thud(sink);
           e.HeroPhase = "walk";
           this.takeoffLocked = true;
           this.airspeed = 0;
@@ -1221,6 +1256,7 @@ export class OrbitalScene {
     this.beams.remove();
     this.reticle.remove();
     this.flightHud.remove();
+    this.sound.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }
