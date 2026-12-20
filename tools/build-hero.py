@@ -16,7 +16,8 @@ gloves, boots and trunks and the CC0 skin map on head/neck, keeps the realistic
 eyes, hair, brows and lashes, poses the rig standing with the arms at the sides,
 makes that the rest pose, joins everything into one skinned mesh, normalises it
 to 1.86 m with the feet at the origin, facing -Z in three.js, and writes a GLB
-with its skeleton. The app animates the bones (world/hero-rig.ts).
+with its skeleton and the clips of Character-Studio/scripts/hero_clips.py.
+The app blends them (world/hero-rig.ts).
 """
 import argparse
 import os
@@ -30,6 +31,8 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--master", default=str(WORKSPACE / "David7ce-user/AI-Creative/Character-Studio/out/bake/master.glb"))
 parser.add_argument("--tex", default=str(pathlib.Path(os.environ.get("TEMP", "/tmp")) / "earth-sim-hero-tex"))
 parser.add_argument("--out", default=str(HERE.parents[1] / "public/hero/hero.glb"))
+parser.add_argument("--clips", default=str(WORKSPACE / "David7ce-user/AI-Creative/Character-Studio/scripts"),
+                    help="directory with Character-Studio's hero_clips.py")
 args = parser.parse_args(argv)
 
 import bpy, math, json
@@ -327,6 +330,11 @@ for me in list(bpy.data.meshes):
     if me.users == 0:
         bpy.data.meshes.remove(me)
 
+# --- animation clips, authored in Character-Studio ---
+sys.path.insert(0, args.clips)
+import hero_clips
+print("clips:", hero_clips.build(arm))
+
 # --- export GLB ---
 bpy.ops.object.select_all(action="DESELECT")
 stand.select_set(True)
@@ -334,7 +342,8 @@ arm.select_set(True)
 bpy.context.view_layer.objects.active = arm
 bpy.ops.export_scene.gltf(
     filepath=OUT_GLB, export_format="GLB", use_selection=True, export_apply=False,
-    export_yup=True, export_animations=False, export_skins=True, export_morph=False,
+    export_yup=True, export_animations=True, export_animation_mode="ACTIONS", export_force_sampling=False,
+    export_optimize_animation_size=True, export_skins=True, export_morph=False,
     export_cameras=False, export_lights=False, export_extras=False, export_materials="EXPORT",
     export_image_format="AUTO", export_texcoords=True, export_normals=True, export_tangents=False,
     export_vertex_color="NONE",

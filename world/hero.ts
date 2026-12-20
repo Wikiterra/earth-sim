@@ -21,11 +21,9 @@ import {
   MeshStandardMaterial,
   SphereGeometry,
   type BufferGeometry,
-  type Object3D,
 } from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
-import { heroPose, strideRate } from "../core/hero-pose";
 import { createHeroRig, type HeroRig } from "./hero-rig";
 import { JUMP_MPS, type HeroPhase } from "../core/flight";
 import { createCape, type CapeRig } from "./cape";
@@ -237,18 +235,15 @@ export function createHero(): Group {
   return figure;
 }
 
-/** GLB realista (una malla con esqueleto) cargado una sola vez y clonado. */
-let heroModel: Promise<Object3D> | null = null;
+/** GLB realista (malla, esqueleto y clips) cargado una sola vez y clonado. */
+let heroModel: Promise<GLTF> | null = null;
 
-function loadHeroModel(): Promise<Object3D> {
+function loadHeroModel(): Promise<GLTF> {
   if (!heroModel) {
-    heroModel = new GLTFLoader()
-      .loadAsync(new URL("hero/hero.glb", document.baseURI).href)
-      .then((gltf) => gltf.scene)
-      .catch((error: unknown) => {
-        heroModel = null;
-        throw error;
-      });
+    heroModel = new GLTFLoader().loadAsync(new URL("hero/hero.glb", document.baseURI).href).catch((error: unknown) => {
+      heroModel = null;
+      throw error;
+    });
   }
   return heroModel;
 }
@@ -262,13 +257,13 @@ export async function loadRealHero(figure: Group): Promise<boolean> {
   const body = figure.getObjectByName("body") as Group | null;
   if (!body) return false;
   if (body.userData.realistic === true) return true;
-  let source: Object3D;
+  let source: GLTF;
   try {
     source = await loadHeroModel();
   } catch {
     return false;
   }
-  const model = cloneSkinned(source);
+  const model = cloneSkinned(source.scene);
   let eyeMaterial: MeshStandardMaterial | null = null;
   model.traverse((object) => {
     const mesh = object as Mesh;
@@ -283,7 +278,7 @@ export async function loadRealHero(figure: Group): Promise<boolean> {
       if (material.name === "hero-eye") eyeMaterial = material as MeshStandardMaterial;
     }
   });
-  const rig = createHeroRig(model);
+  const rig = createHeroRig(model, source.animations);
   // El cinturón y los soles van cosidos a la pelvis y al pecho, para moverse con ellos.
   const decor = createRealDecor();
   model.updateMatrixWorld(true);
@@ -362,7 +357,6 @@ export interface Pose {
 
 interface AnimState {
   walk: number;
-  stride: number;
   squash: number;
   stretch: number;
   previousPhase: HeroPhase;
@@ -384,7 +378,7 @@ export function poseHero(figure: Group, pose: Pose, dt: number, time: number): v
 
   // --- animación procedural: trote al andar, salto y despegue ---
   const anim: AnimState =
-    (body.userData.anim as AnimState | undefined) ?? { walk: 0, stride: 0, squash: 0, stretch: 0, previousPhase: phase };
+    (body.userData.anim as AnimState | undefined) ?? { walk: 0, squash: 0, stretch: 0, previousPhase: phase };
   body.userData.anim = anim;
   if (anim.previousPhase !== phase) {
     if (phase === "walk" && anim.previousPhase === "jump") anim.squash = 1;
@@ -433,21 +427,21 @@ export function poseHero(figure: Group, pose: Pose, dt: number, time: number): v
   const firing = pose.firing === true;
   const rig = body.userData.rig as HeroRig | undefined;
   if (rig) {
-    anim.stride += dt * strideRate(pose.turbo === true) * walking;
     rig.apply(
-      heroPose({
+      {
         phase,
         move: walking,
         turbo: pose.turbo === true,
         soaring: pose.soaring,
         vy: pose.vy ?? 0,
-        stride: anim.stride,
         squash: anim.squash,
-        time,
         look: pitch,
-      }),
+        bank: phase === "fly" ? (pose.bank ?? 0) : 0,
+      },
       dt,
     );
+    // La pelvis baja con la flexión: sin esto los pies quedarían en el aire.
+    body.position.y -= anim.squash * 0.28;
     // Sin estirar la malla: con esqueleto la flexión la hacen las articulaciones.
     body.scale.set(1, 1, 1);
     if (eyeMat) {

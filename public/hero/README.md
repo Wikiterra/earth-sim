@@ -8,9 +8,10 @@ procedural de reserva.
 
 ## Contenido
 
-Un solo GLB de 1,8 MB con una malla y su esqueleto (163 huesos; reposo: de pie,
-brazos a los lados), sin animaciones ni morph targets. La app mueve los huesos
-con los ángulos de `core/hero-pose.ts` (`world/hero-rig.ts`).
+Un solo GLB de 2,0 MB con una malla, su esqueleto (163 huesos) y los clips
+`idle`, `walk`, `run`, `rise`, `fall`, `land`, `hover`, `fly` y `turbo`. Los clips
+se editan en `AI-Creative/Character-Studio/scripts/hero_clips.py` (Blender);
+`tools/build-hero.py` los hornea aquí y `world/hero-rig.ts` los mezcla.
 
 Materiales: `hero-suit` (amarillo), `hero-blue` (guantes, botas y trusa),
 `hero-skin` (mapa de piel 1024 en cabeza y cuello), `hero-eye`, `hero-hair`,

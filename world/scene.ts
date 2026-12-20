@@ -53,7 +53,7 @@ import { airRatio, fallStep, flightStep, fly, JUMP_MPS, soundSpeed, takesOff } f
 import type { AimInfo } from "../core/aim";
 import { ChartLayers } from "./chart-layers";
 import { isWaterAt } from "./sky";
-import { strideRate } from "../core/hero-pose";
+import { strideRate } from "../core/hero-blend";
 import { createSound, isMuted, setMuted } from "./sound";
 import { createFlightHud, type FlightHud } from "./flight-hud";
 import { DiagramLayers } from "./diagram-layers";

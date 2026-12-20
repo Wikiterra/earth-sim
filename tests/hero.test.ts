@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { CLIPS } from "../core/hero-blend";
 
 describe("héroe realista", () => {
   it("public/hero/hero.glb trae una malla con esqueleto y pesa poco", () => {
@@ -14,10 +15,13 @@ describe("héroe realista", () => {
       materials: Array<{ name?: string }>;
       images: unknown[];
       skins?: unknown[];
+      animations?: Array<{ name: string }>;
     };
     const names = json.nodes.map((n) => n.name);
     expect(names).toEqual(expect.arrayContaining(["stand", "upperarm01.L", "lowerleg01.R", "head"]));
     expect(json.meshes).toHaveLength(1);
+    // Los clips que mezcla world/hero-rig.ts.
+    expect(json.animations?.map((c) => c.name)).toEqual(expect.arrayContaining([...CLIPS]));
     expect(json.materials.map((m) => m.name)).toEqual(
       expect.arrayContaining(["hero-suit", "hero-blue", "hero-skin", "hero-eye", "hero-hair"]),
     );
