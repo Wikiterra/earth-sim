@@ -1,6 +1,6 @@
 """Build public/hero/hero.glb for earth-sim from AI-Creative's Character-Studio.
 
-Runs inside Blender 4.4+ (any Blender; no add-on needed to import the GLB):
+Runs inside Blender 4.4+ (tested on 4.4.3 and 5.3.1; any Blender; no add-on needed to import the GLB):
 
   blender -b --python tools/build-hero.py -- [--master master.glb] [--tex DIR] [--out hero.glb]
 
@@ -42,6 +42,7 @@ TEX = args.tex
 MASTER = args.master
 OUT_GLB = args.out
 TARGET_HEIGHT = 1.86
+FABRIC_TILES = 14.0   # repeats of the 256 px weave over the body's UV space
 os.makedirs(os.path.dirname(OUT_GLB), exist_ok=True)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -128,6 +129,11 @@ def add_fabric_normal(mat, path, strength=0.35):
     tex = tree.nodes.new("ShaderNodeTexImage")
     tex.image = bpy.data.images.load(path, check_existing=True)
     tex.image.colorspace_settings.name = "Non-Color"
+    uv = tree.nodes.new("ShaderNodeTexCoord")
+    scale = tree.nodes.new("ShaderNodeMapping")
+    scale.inputs["Scale"].default_value = (FABRIC_TILES, FABRIC_TILES, 1.0)
+    tree.links.new(uv.outputs["UV"], scale.inputs["Vector"])
+    tree.links.new(scale.outputs["Vector"], tex.inputs["Vector"])
     normal = tree.nodes.new("ShaderNodeNormalMap")
     normal.inputs["Strength"].default_value = strength
     tree.links.new(tex.outputs["Color"], normal.inputs["Color"])
@@ -194,6 +200,25 @@ def vertex_class(i):
     return "suit"
 
 vclass = [vertex_class(i) for i in range(len(body.data.vertices))]
+
+def smooth_classes(labels, passes=4):
+    """Majority vote over the mesh neighbours: removes one-vertex teeth at colour borders."""
+    nbrs = [[] for _ in labels]
+    for e in body.data.edges:
+        a, b = e.vertices
+        nbrs[a].append(b)
+        nbrs[b].append(a)
+    for _ in range(passes):
+        nxt = list(labels)
+        for i, ns in enumerate(nbrs):
+            votes = {labels[i]: 1.5}
+            for n in ns:
+                votes[labels[n]] = votes.get(labels[n], 0.0) + 1.0
+            nxt[i] = max(votes, key=votes.get)
+        labels = nxt
+    return labels
+
+vclass = smooth_classes(vclass)
 body.data.materials.clear()
 body.data.materials.append(mat_suit)
 body.data.materials.append(mat_blue)
