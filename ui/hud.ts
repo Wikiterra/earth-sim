@@ -13,7 +13,7 @@ import { greenwichNoon, nextEclipse, YEARS, type Eclipse } from "../core/solar";
 import { createInstallEntry } from "./install";
 import { toParts } from "../core/dates";
 import { SHAPES, type Shape } from "../core/world-geometry";
-import { horizonData } from "../core/physics";
+import { horizonAt } from "../core/atmosphere";
 import { shapeView } from "../core/shape-horizon";
 import type { SimState } from "../sim/state";
 import type { DemoPlayer } from "../sim/demo-player";
@@ -538,7 +538,7 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
     // En primera persona las cifras son las del panel, con su refracción.
     horizonReadout.hidden = !state.WalkMode || state.HorizonMode;
     if (state.WalkMode) {
-      const h = horizonData(state.Pressure, state.Temperature, state.WalkAltitude);
+      const h = horizonAt(state.WalkAltitude, state.Refraction, state.Pressure, state.Temperature);
       horizonReadout.textContent =
         state.WorldShape !== "sphere"
           ? t("horizon_flat").replace(

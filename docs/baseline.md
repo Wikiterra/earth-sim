@@ -172,5 +172,11 @@ sobre `dist` con gzip, mismas condiciones. Evidencia:
 El héroe realista (`public/hero/hero.glb`, 2,02 MB: piel 1024 y mapa normal de
 tejido) se sigue pidiendo **solo al entrar a Explorar**, junto con la capa
 Verlet y la estela de velocidad; la carga inicial de la app no cambia de
-peticiones y el bucle orbital no se toca. Los 196 tests, typecheck y lint están
+peticiones y el bucle orbital no se toca. Los 200 tests, typecheck y lint están
 en verde.
+
+Repetida el 20 dic tras la atmósfera estándar (ISA) y los atajos localizados
+(`--label=earth-sim-atmosfera`; `bench/out/earth-sim-atmosfera-2026-12-20T04-28-32-509Z.json`):
+1.466 KB descargados (13 peticiones), FCP 1.416 ms, heap 5,4 MB, 59,9 fps y
+canvas 1.505 ms (la medida de canvas oscila entre ~1,2 y ~1,5 s según la corrida;
+sigue por debajo del presupuesto de 1.800 ms).

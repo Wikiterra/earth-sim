@@ -4,7 +4,8 @@
   position: fixed;
   left: var(--space-2);
   right: var(--space-2);
-  bottom: calc(var(--footer-height, 12px) + 72px);
+  /* Por encima de las dos palancas táctiles (112 px + margen). */
+  bottom: calc(var(--footer-height, 12px) + 132px);
   z-index: var(--z-horizon);
   max-height: 42vh;
   max-height: 42dvh;
@@ -125,4 +126,11 @@
     max-height: calc(100vh - var(--topbar-height, 56px) - 2 * var(--space-4));
     max-height: calc(100dvh - var(--topbar-height, 56px) - 2 * var(--space-4));
   }
+}
+
+.hz-air {
+  margin: var(--space-2) 0 0;
+  color: var(--text-muted);
+  font-size: var(--font-sm);
+  font-variant-numeric: tabular-nums;
 }

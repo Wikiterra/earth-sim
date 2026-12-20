@@ -99,7 +99,9 @@ en órbita la altura es la «vista desde», equivalente a una cámara de 30°. L
 
 El horizonte depende de la geometría: en la esfera lo pone la curvatura (con
 refracción); en disco y rectángulo el suelo es plano, nada queda oculto y el
-horizonte es el borde del mundo en la dirección en que se mira.
+horizonte es el borde del mundo en la dirección en que se mira. La refracción
+sale de la atmósfera estándar (ISA) a la altura del ojo y el horizonte óptico se
+recorta con la visibilidad del medio (`core/atmosphere.ts`).
 
 Las vistas, sus tamaños y las mejoras pendientes están en
 [`docs/VISTAS.md`](docs/VISTAS.md). La recomendación para Android e iOS, en

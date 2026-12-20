@@ -97,6 +97,10 @@ dock, barra de cámara ni miniatura.
 - El **horizonte óptico** es el geométrico/refractado recortado por la
   visibilidad meteorológica del medio (`opticalHorizon` en `core/horizon-view.ts`):
   en los planos siempre manda la visibilidad, y a gran altura también.
+- La refracción sale de la **atmósfera estándar (ISA)** a la altura del ojo
+  (`core/atmosphere.ts`): a nivel del mar coincide con el oráculo y al subir el
+  aire se enrarece y k baja solo (0,17 → 0,12 a 5 km → 0,005 a 50 km). En
+  «Ajustes y fórmulas» se ve el aire estándar a esa altura (presión y T).
 - Se quitaron Objetivos 1/2, el aumento (deslizador) y el botón «Mirar al
   horizonte»; las fórmulas y la refracción viven plegadas en «Ajustes y fórmulas».
 
@@ -124,8 +128,8 @@ dock, barra de cámara ni miniatura.
 Por orden de provecho:
 
 1. Probar en un móvil y una tableta reales (hasta ahora, solo Chromium emulado).
-2. Probar en el Pixel real (estaba bloqueado); atmósfera estándar; orientar los
-   objetivos al rumbo y contar el relieve en la parte oculta.
+2. Probar en el Pixel real (estaba bloqueado); orientar los objetivos al rumbo
+   y contar el relieve en la parte oculta.
 
 Las maquetas de las vistas están en
 [`design/earth-sim.pen`](design/earth-sim.pen) (JSON) y su dibujo en

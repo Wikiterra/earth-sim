@@ -73,27 +73,32 @@ export function createSettingsMenu(panel: HTMLElement, options: SettingsOptions)
   const shortcutsTitle = node("summary");
   bindLabel(i18n, shortcutsTitle, "shortcuts");
   const shortcutList = node("dl", "shortcut-list");
+  // La tecla: literal (E, WASD, L…) o una clave de idioma (key:key_jump → Espacio/Space/Leertaste).
   const SHORTCUTS: Array<[string, string]> = [
     ["E", "sc_explore"],
     ["WASD", "sc_move"],
-    ["Mouse", "sc_camera"],
-    ["Space", "sc_jump"],
-    ["Shift", "sc_turbo"],
+    ["key:key_mouse", "sc_camera"],
+    ["key:key_jump", "sc_jump"],
+    ["key:key_turbo", "sc_turbo"],
     ["L", "sc_laser"],
     ["B", "sc_binoculars"],
     ["T", "sc_telescope"],
     ["V", "sc_eyes"],
-    ["Scroll", "sc_zoom"],
+    ["key:key_scroll", "sc_zoom"],
   ];
+  const shortcutKeys: Array<[HTMLElement, string]> = [];
   for (const [key, label] of SHORTCUTS) {
     const dt = node("dt");
     const kbd = node("kbd");
-    kbd.textContent = key;
+    shortcutKeys.push([kbd, key]);
     dt.append(kbd);
     const dd = node("dd");
     bindLabel(i18n, dd, label);
     shortcutList.append(dt, dd);
   }
+  i18n.paint(() => {
+    for (const [kbd, key] of shortcutKeys) kbd.textContent = key.startsWith("key:") ? i18n.t(`web.${key.slice(4)}`) : key;
+  });
   shortcuts.append(shortcutsTitle, shortcutList);
   panel.append(shortcuts);
 

@@ -444,3 +444,7 @@ web.binoculars_tip,"Den Horizont mit dem Fernglas ansehen"
 "web.sc_telescope","Teleskop"
 "web.sc_eyes","Durch seine Augen sehen (Ich-Perspektive)"
 "web.sc_zoom","Vergrößerung: Mausrad; mobil: +/− Tasten und Zwei-Finger-Zoom"
+
+"web.hz_air","Standardluft auf %s: %s · %s"
+"web.key_mouse","Maus"
+"web.key_scroll","Mausrad"

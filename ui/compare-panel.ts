@@ -1,7 +1,7 @@
 /** compare-panel.ts — globo y disco lado a lado, con un corte esquemático de cada uno. */
 
 import { compare, type Side } from "../core/compare";
-import { refractionCoefficient } from "../core/horizon-view";
+import { refractionAt } from "../core/atmosphere";
 import { formatDistance, formatHeight } from "../core/units";
 import type { SimState } from "../sim/state";
 import { node, panelHeader } from "./dom";
@@ -51,7 +51,7 @@ export function createComparePanel(root: HTMLElement, state: SimState, i18n: I18
       lng: state.ObserverLong,
       heading: state.WalkHeading,
       eyeHeight: eye,
-      k: refractionCoefficient(state.Refraction, state.Pressure, state.Temperature),
+      k: refractionAt(state.Refraction, state.WalkAltitude, state.Pressure, state.Temperature),
       distance: state.Target2Distance,
       size,
       sun,

@@ -8,7 +8,7 @@
  */
 
 import { FOCAL_BINOCULARS_MM, FOCAL_FIRST_PERSON_MM, FOCAL_FRAME_MM } from "../core/horizon-view";
-import { horizonData } from "../core/physics";
+import { horizonAt } from "../core/atmosphere";
 import { WALK_FOV } from "../core/walker";
 import type { SimState } from "../sim/state";
 import { button, node } from "./dom";
@@ -83,7 +83,9 @@ export function createHeroBar(root: HTMLElement, state: SimState, i18n: I18n, po
       state.HorizonMode = true;
       state.FocalMm = FOCAL_BINOCULARS_MM;
       state.WalkPitch =
-        state.WorldShape === "sphere" ? -horizonData(state.Pressure, state.Temperature, state.WalkAltitude).refracted : 0;
+        state.WorldShape === "sphere"
+          ? (-horizonAt(state.WalkAltitude, state.Refraction, state.Pressure, state.Temperature).refracted * Math.PI) / 180
+          : 0;
     }
     state.update();
   });

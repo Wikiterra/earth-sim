@@ -11,12 +11,8 @@
  * se controla con la rueda o los botones de zoom y la mirada con la cámara.
  */
 
-import {
-  opticalHorizon,
-  refractionCoefficient,
-  REFRACTIONS,
-  targetData,
-} from "../core/horizon-view";
+import { opticalHorizon, REFRACTIONS, targetData } from "../core/horizon-view";
+import { airAt, refractionAt } from "../core/atmosphere";
 import { shapeView } from "../core/shape-horizon";
 import { formatDistance, formatHeight } from "../core/units";
 import { EYE_HEIGHT_M } from "../core/walker";
@@ -97,6 +93,9 @@ export function createHorizonPanel(
   i18n.paint(() => (flatNote.textContent = t("horizon_flat_note")));
   details.append(flatNote);
 
+  // Aire estándar a la altura del ojo: presión y temperatura con las que se calcula la refracción.
+  const airNote = node("p", "hz-air");
+
   const list = node("ul", "hz-formulas");
   const credit = node("p", "hz-credit");
   const link = node("a");
@@ -107,7 +106,7 @@ export function createHorizonPanel(
   const creditText = node("span");
   i18n.paint(() => (creditText.textContent = t("hz_credit")));
   credit.append(creditText, " ", link);
-  details.append(list, credit);
+  details.append(list, airNote, credit);
   body.append(details);
 
   panel.append(head, body);
@@ -119,7 +118,7 @@ export function createHorizonPanel(
     shapeView(
       { shape: state.WorldShape, lat: state.ObserverLat, lng: state.ObserverLong, heading: state.WalkHeading },
       state.WalkAltitude,
-      refractionCoefficient(state.Refraction, state.Pressure, state.Temperature),
+      refractionAt(state.Refraction, state.WalkAltitude, state.Pressure, state.Temperature),
     );
 
   const paint = () => {
@@ -133,6 +132,11 @@ export function createHorizonPanel(
     refractionRow.hidden = isFlat;
     flatNote.hidden = !isFlat;
     refraction.value = state.Refraction;
+    const air = airAt(state.WalkAltitude, state.Pressure, state.Temperature);
+    airNote.textContent = t("hz_air")
+      .replace("%s", height(state.WalkAltitude))
+      .replace("%s", `${air.pressureMbar.toFixed(1)} hPa`)
+      .replace("%s", `${air.temperatureK.toFixed(1)} K`);
 
     const rows: Array<[string, string]> = [];
     if (state.HorizonMode) {

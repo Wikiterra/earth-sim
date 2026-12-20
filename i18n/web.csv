@@ -273,3 +273,7 @@ web.binoculars_tip,"Ver el horizonte con prismáticos","Look at the horizon with
 "web.sc_telescope","Telescopio","Telescope"
 "web.sc_eyes","Ver por sus ojos (primera persona)","See through his eyes (first person)"
 "web.sc_zoom","Aumento: rueda del ratón; en móvil, botones +/− y pellizco","Magnification: mouse wheel; on mobile, +/− buttons and pinch"
+
+"web.hz_air","Aire estándar a %s: %s · %s","Standard air at %s: %s · %s"
+"web.key_mouse","Ratón","Mouse"
+"web.key_scroll","Rueda","Wheel"

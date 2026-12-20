@@ -49,10 +49,10 @@ import {
 } from "three";
 import { groundHeight, intersectGround, pickAim, pointAt, type AimInfo } from "../core/aim";
 import { flightSpeed } from "../core/flight";
+import { refractionAt } from "../core/atmosphere";
 import { shapeView } from "../core/shape-horizon";
 import { createSpeedEffects, type SpeedEffects } from "./speed-effects";
 import {
-  refractionCoefficient,
   viewData,
   flatView,
   verticalFov,
@@ -396,7 +396,8 @@ export class Landscape {
 
   private computeView(height: number): ViewData {
     const e = this.state;
-    const view = viewData(height, refractionCoefficient(e.Refraction, e.Pressure, e.Temperature));
+    // Atmósfera estándar: a más altura, menos aire y menos refracción.
+    const view = viewData(height, refractionAt(e.Refraction, height, e.Pressure, e.Temperature));
     return e.WorldShape === "sphere" ? view : flatView(view);
   }
 
@@ -930,7 +931,7 @@ export class Landscape {
         heading: this.state.WalkHeading,
       },
       this.state.WalkAltitude,
-      refractionCoefficient(this.state.Refraction, this.state.Pressure, this.state.Temperature),
+      refractionAt(this.state.Refraction, this.state.WalkAltitude, this.state.Pressure, this.state.Temperature),
     );
     drawHorizon(ctx, width, high, {
       fovDeg: this.camera.fov,
