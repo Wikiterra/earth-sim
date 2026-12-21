@@ -75,14 +75,20 @@ export function utcHours(dateTime: number): number {
   return posMod(dateTime, 1) * 24;
 }
 
+/** Longitud a [-180, 180). */
+const dialWrap = (lng: number) => posMod(lng + 180, 360) - 180;
+
 /**
- * Longitud donde va una hora en la esfera horaria: el 12 en Greenwich y el 00 en
- * el antimeridiano (arriba al mirar desde el norte), así la aguja sigue al Sol.
- * En esfera y disco gira como un reloj (hacia el oeste); en el rectángulo se lee
- * de izquierda a derecha.
+ * Meridiano de cada número de la esfera horaria: las horas que se suman al UTC
+ * (0 en Greenwich, creciendo hacia el este; el 12 en el antimeridiano).
  */
-export function dialLng(hour: number, clockwiseWest: boolean): number {
-  return posMod((clockwiseWest ? -15 : 15) * hour, 360) - 180;
+export function dialLng(hour: number): number {
+  return dialWrap(15 * hour);
+}
+
+/** Meridiano donde es mediodía a esa hora UTC: por ahí va la aguja, siguiendo al Sol. */
+export function noonLng(utcHour: number): number {
+  return dialWrap(15 * (12 - utcHour));
 }
 
 export const DATE_FIELDS = ["year", "month", "day", "hour", "minute"] as const;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { terrarium, tileBlock, tileLat, tileLng, tileX, tileY, zoomFor } from "../core/tiles";
-import { dialLng, utcHours } from "../core/dates";
+import { dialLng, noonLng, utcHours } from "../core/dates";
 import { paintPatch } from "../core/map-paint";
 import { walkSpeed } from "../core/walker";
 
@@ -50,16 +50,18 @@ describe("velocidad a pie", () => {
 });
 
 describe("esfera horaria", () => {
-  it("pone el 12 en Greenwich, el 00 en el antimeridiano y gira como un reloj", () => {
-    expect(dialLng(12, true)).toBe(0);
-    expect(dialLng(0, true)).toBe(-180);
-    expect(dialLng(1, true)).toBe(165);
-    expect(dialLng(13, true)).toBe(-15);
-    expect(dialLng(12, false)).toBe(0);
-    expect(dialLng(13, false)).toBe(15);
+  it("pone el 0 en Greenwich y el 12 en el antimeridiano; la aguja va donde es mediodía", () => {
+    expect(dialLng(0)).toBe(0);
+    expect(dialLng(1)).toBe(15);
+    expect(dialLng(12)).toBe(-180);
+    expect(dialLng(13)).toBe(-165);
+    expect(dialLng(23)).toBe(-15);
+    expect(noonLng(12)).toBe(0);
+    expect(noonLng(13)).toBe(-15);
+    expect(noonLng(0)).toBe(-180);
   });
 
-  it("a las 00:00 UTC la aguja está en el 00", () => {
+  it("a las 00:00 UTC es mediodía en el antimeridiano", () => {
     expect(utcHours(360)).toBe(0);
     expect(utcHours(360.5)).toBe(12);
   });

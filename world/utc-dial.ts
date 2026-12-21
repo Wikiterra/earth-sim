@@ -1,12 +1,12 @@
 /**
- * utc-dial.ts — las 24 horas sobre el mapa como la esfera de un reloj: el 00 en
- * el antimeridiano (arriba), el 12 en Greenwich, cada número sobre su línea, el
- * borde y una aguja en la hora UTC.
+ * utc-dial.ts — las 24 horas sobre el mapa: cada meridiano dice cuántas horas
+ * sumar al UTC (0 en Greenwich, hacia el este), con el borde y una aguja en el
+ * meridiano donde ahora es mediodía.
  */
 
 import { BufferGeometry, Float32BufferAttribute, Group, Line, LineBasicMaterial, LineSegments, type Vector3 } from "three";
 import { CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
-import { dialLng } from "../core/dates";
+import { dialLng, noonLng } from "../core/dates";
 import { latLngToScene, raisePoint, type Shape } from "../core/world-geometry";
 import { aThree } from "./space";
 
@@ -33,10 +33,11 @@ export class UtcDial {
     if (on && shape !== this.shape) this.build(shape);
     for (const label of this.labels) label.visible = on;
     if (!on) return;
-    const now = Math.round(hours) % 24;
+    // Resalta el número bajo la aguja.
+    const now = (Math.round(12 - hours) + 24) % 24;
     this.labels.forEach((label, hour) => label.element.classList.toggle("now", hour === now));
     // Un pelo por encima de las líneas fijas, para que no se confundan.
-    this.hand.geometry.setAttribute("position", new Float32BufferAttribute(this.meridian(shape, dialLng(hours, shape !== "rect"), 1.3), 3));
+    this.hand.geometry.setAttribute("position", new Float32BufferAttribute(this.meridian(shape, noonLng(hours), 1.3), 3));
   }
 
   /** En el globo, los rótulos de la cara oculta no se ven. */
@@ -68,12 +69,12 @@ export class UtcDial {
     this.labels.length = 0;
     const segments: number[] = [];
     for (let hour = 0; hour < 24; hour += 1) {
-      const lng = dialLng(hour, shape !== "rect");
+      const lng = dialLng(hour);
       const points = this.meridian(shape, lng, 1);
       for (let i = 3; i < points.length; i += 3) segments.push(...points.slice(i - 3, i + 3));
       const text = document.createElement("span");
       text.className = "utc-hour";
-      text.textContent = String(hour).padStart(2, "0");
+      text.textContent = String(hour);
       const label = new CSS2DObject(text);
       label.position.copy(this.point(shape, LABEL_LAT[shape], lng, 1.3));
       this.labels.push(label);

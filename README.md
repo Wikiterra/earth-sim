@@ -44,8 +44,8 @@ Greenwich a las 12:00 exactas: la ecuación del tiempo lo adelanta o atrasa hast
 16 min (el 22.9.2028 cruza a las 11:52:32 UTC). El modelo simplificado de
 `astro.ts` sigue siendo lo que comparan los golden.
 
-La esfera del botón **UTC** lleva el 00 arriba (antimeridiano), el 12 en
-Greenwich y la aguja en la hora UTC. Sin fecha en la URL, la app abre en el
+La esfera del botón **UTC** numera cada meridiano con las horas que se suman al
+UTC (0 en Greenwich, hacia el este) y la aguja marca dónde es mediodía. Sin fecha en la URL, la app abre en el
 momento actual.
 
 La tarjeta de datos da el mediodía solar en Greenwich, salta al próximo eclipse
