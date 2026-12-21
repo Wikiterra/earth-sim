@@ -359,3 +359,15 @@ export function apparentRefraction(elevationDeg: number): number {
   const arcmin = 1.02 / Math.tan(((h + 10.3 / (h + 5.11)) * Math.PI) / 180);
   return Math.max(arcmin, 0) / 60;
 }
+
+/**
+ * Alto/ancho aparente del Sol o la Luna: la refracción levanta más el borde de
+ * abajo que el de arriba, así que cerca del horizonte se ven achatados (~0,83).
+ */
+export function flattening(elevationDeg: number): number {
+  const radius = 0.266; // semidiámetro aparente, grados
+  const top = elevationDeg + radius;
+  const bottom = elevationDeg - radius;
+  const height = top + apparentRefraction(top) - bottom - apparentRefraction(bottom);
+  return Math.min(height / (2 * radius), 1);
+}

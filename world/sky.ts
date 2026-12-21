@@ -419,6 +419,7 @@ export function createLuminary(kindOf: "sun" | "moon", pixels = 11): Points {
       color: { value: new Color(kindOf === "sun" ? "#fff6dc" : "#e6ecf7") },
       halo: { value: new Color(kindOf === "sun" ? "#ffd27a" : "#c9d6ee") },
       px: { value: pixels * Math.min(window.devicePixelRatio, 2) },
+      squash: { value: 1 },
     },
     vertexShader: /* glsl */ `
       uniform float px;
@@ -430,8 +431,9 @@ export function createLuminary(kindOf: "sun" | "moon", pixels = 11): Points {
     fragmentShader: /* glsl */ `
       uniform vec3 color;
       uniform vec3 halo;
+      uniform float squash;
       void main() {
-        float d = length(gl_PointCoord - vec2(0.5));
+        float d = length((gl_PointCoord - vec2(0.5)) * vec2(1.0, 1.0 / squash));
         float core = smoothstep(0.5, 0.36, d);
         float glow = smoothstep(0.5, 0.0, d) * 0.45;
         vec3 c = mix(halo, color, core);

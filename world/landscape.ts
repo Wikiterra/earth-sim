@@ -78,7 +78,7 @@ import {
   FLAT_RADIUS_M,
 } from "../core/relief";
 import { EYE_HEIGHT_M } from "../core/walker";
-import { apparentRefraction } from "../core/physics";
+import { apparentRefraction, flattening } from "../core/physics";
 import type { SimState } from "../sim/state";
 import { groundAt, offsetPoint } from "../core/local-terrain";
 import { createLuminary, currentTerrain, isWaterAt, terrainVersion } from "./sky";
@@ -637,6 +637,7 @@ export class Landscape {
       const eyePos = this.camera.position;
       // Sin prueba de profundidad: bajo el horizonte se oculta aquí.
       point.visible = shown && el > -this.data.refractedDip;
+      (point.material as ShaderMaterial).uniforms.squash!.value = flattening(elevation);
       point.position.set(
         eyePos.x + far * Math.cos(el) * Math.sin(az),
         eyePos.y + far * Math.sin(el),

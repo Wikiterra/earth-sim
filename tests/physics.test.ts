@@ -1,3 +1,4 @@
+import { flattening } from "../core/physics";
 // Oráculo de física del horizonte (tests/golden/physics.json): el mismo fichero
 // que consume la suite de Godot, con su misma tolerancia relativa.
 
@@ -122,5 +123,14 @@ describe("física del horizonte (oráculo physics.json)", () => {
     expect(apparentRefraction(45)).toBeGreaterThan(0.008);
     expect(apparentRefraction(45)).toBeLessThan(0.03);
     expect(apparentRefraction(90)).toBe(0);
+  });
+});
+
+describe("achatamiento del Sol y la Luna", () => {
+  it("se nota en el horizonte y desaparece en lo alto", () => {
+    expect(flattening(0)).toBeGreaterThan(0.75);
+    expect(flattening(0)).toBeLessThan(0.9);
+    expect(flattening(10)).toBeGreaterThan(flattening(0));
+    expect(flattening(45)).toBeGreaterThan(0.99);
   });
 });
