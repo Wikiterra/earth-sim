@@ -50,6 +50,15 @@ describe("vuelo", () => {
     expect(run(5, { throttle: -1 })).toBe(-40);
   });
 
+  it("al soltar el avance, con menos aire se planea más", () => {
+    const coast = (altitude: number) => {
+      let v = 300;
+      for (let i = 0; i < 120; i += 1) v = flightStep(v, { throttle: 0, turbo: false, pitch: 0, altitude }, 1 / 60);
+      return v;
+    };
+    expect(coast(30_000)).toBeGreaterThan(coast(0) + 100);
+  });
+
   it("la caída no pasa de la velocidad límite", () => {
     let vy = 0;
     for (let i = 0; i < 1800; i += 1) vy = fallStep(vy, 1 / 60);

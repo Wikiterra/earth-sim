@@ -24,6 +24,8 @@ const CRUISE = { thrust: 60, top: 250 };
 const TURBO = { thrust: 350, top: 1500 };
 /** Freno en el aire al soltar el avance (m/s²), hasta quedar flotando. */
 const BRAKE_MPS2 = 80;
+/** Parte del freno que queda sin aire. */
+const THIN_AIR_BRAKE = 0.2;
 const REVERSE_MPS = 40;
 const MAX_SPEED_MPS = 200_000;
 /** Cada tantos metros de altura el héroe puede ir otra vez su velocidad de base. */
@@ -76,7 +78,9 @@ export function flightStep(speed: number, { throttle, turbo, pitch, altitude }: 
     return Math.min(pushed / (1 + drag * Math.abs(speed) * dt), engine.top * 1.5, MAX_SPEED_MPS);
   }
   if (throttle < -0.05 && speed <= 0) return Math.max(speed + engine.thrust * throttle * dt, -REVERSE_MPS);
-  const slowed = Math.max(0, Math.abs(speed) - (BRAKE_MPS2 + drag * speed * speed) * dt);
+  // Con menos aire hay menos que frene: arriba se planea mucho más antes de quedar flotando.
+  const brake = BRAKE_MPS2 * (THIN_AIR_BRAKE + (1 - THIN_AIR_BRAKE) * airRatio(altitude));
+  const slowed = Math.max(0, Math.abs(speed) - (brake + drag * speed * speed) * dt);
   return Math.sign(speed) * slowed;
 }
 
