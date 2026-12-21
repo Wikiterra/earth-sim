@@ -157,7 +157,6 @@ hud = createHud(hudRoot, state, {
   chartOpen: () => panel?.isOpen() ?? false,
   onOpenTutorial: () => tutorial.toggle(),
   onZoom: (factor) => scene.zoomBy(factor),
-  zoomMm: () => scene.zoomMm(),
   onDrop: (x, y) => scene.dropWalker(x, y),
 });
 measureChrome(hud.topBar, hud.footer);

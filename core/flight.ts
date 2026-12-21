@@ -25,7 +25,14 @@ const TURBO = { thrust: 350, top: 1500 };
 /** Freno en el aire al soltar el avance (m/s²), hasta quedar flotando. */
 const BRAKE_MPS2 = 80;
 const REVERSE_MPS = 40;
-const MAX_SPEED_MPS = 12_000;
+const MAX_SPEED_MPS = 3_000_000;
+/** Cada tantos metros de altura el héroe puede ir otra vez su velocidad de base. */
+const BOOST_EVERY_M = 3000;
+
+/** Cuánto multiplica la altura el empuje y la velocidad punta. */
+export function altitudeBoost(altitude: number): number {
+  return 1 + Math.max(altitude, 0) / BOOST_EVERY_M;
+}
 /** Subida del despegue mirando al frente (m/s). */
 const LIFT_MPS = 35;
 const SEA_DENSITY = 1.225;
@@ -55,13 +62,16 @@ export interface Thrust {
  * Negativa = retrocediendo.
  */
 export function flightStep(speed: number, { throttle, turbo, pitch, altitude }: Thrust, dt: number): number {
-  const engine = turbo && throttle > 0 ? TURBO : CRUISE;
+  const base = turbo && throttle > 0 ? TURBO : CRUISE;
+  const boost = altitudeBoost(altitude);
+  const engine = { thrust: base.thrust * boost, top: base.top * boost };
   const drag = (engine.thrust / engine.top ** 2) * airRatio(altitude);
   if (throttle > 0.05) {
     const gravity = GRAVITY_MPS2 * Math.sin((pitch * Math.PI) / 180);
     const pushed = speed + (engine.thrust * throttle - gravity) * dt;
     // Arrastre implícito: estable aunque se suelte el turbo a mucha velocidad.
-    return Math.min(pushed / (1 + drag * Math.abs(speed) * dt), MAX_SPEED_MPS);
+    // Al bajar, la punta baja con la altura: no se llega al suelo a velocidad orbital.
+    return Math.min(pushed / (1 + drag * Math.abs(speed) * dt), engine.top * 1.5, MAX_SPEED_MPS);
   }
   if (throttle < -0.05 && speed <= 0) return Math.max(speed + engine.thrust * throttle * dt, -REVERSE_MPS);
   const slowed = Math.max(0, Math.abs(speed) - (BRAKE_MPS2 + drag * speed * speed) * dt);
@@ -84,10 +94,16 @@ export function moveMode(altitude: number): MoveMode {
 }
 
 /** Un paso de vuelo libre: nueva altura y velocidad sobre el suelo, según el cabeceo (grados). */
-export function fly(altitude: number, pitch: number, speed: number, dt: number): { altitude: number; ground: number } {
+export function fly(
+  altitude: number,
+  pitch: number,
+  speed: number,
+  dt: number,
+  ceiling = MAX_ALTITUDE_M,
+): { altitude: number; ground: number } {
   const angle = (pitch * Math.PI) / 180;
   let next = altitude + speed * Math.sin(angle) * dt;
   // Despegue: mirando al frente desde el suelo se sube hasta librarlo.
   if (speed > 0 && pitch > -5 && next < TAKEOFF_M) next = Math.min(TAKEOFF_M, Math.max(next, altitude + LIFT_MPS * dt));
-  return { altitude: Math.min(Math.max(next, Math.min(altitude, EYE_HEIGHT_M), MIN_ALTITUDE_M), MAX_ALTITUDE_M), ground: speed * Math.cos(angle) };
+  return { altitude: Math.min(Math.max(next, Math.min(altitude, EYE_HEIGHT_M), MIN_ALTITUDE_M), ceiling), ground: speed * Math.cos(angle) };
 }

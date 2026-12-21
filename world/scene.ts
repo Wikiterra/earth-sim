@@ -57,6 +57,7 @@ import { createSound, isMuted, setMuted } from "./sound";
 import { createFlightHud, type FlightHud } from "./flight-hud";
 import { DiagramLayers } from "./diagram-layers";
 import {
+  ceilingAltitude,
   EYE_HEIGHT_M,
   walkSpeed,
   WALK_FOV,
@@ -64,7 +65,6 @@ import {
   step,
 } from "../core/walker";
 import {
-  focalFromVerticalFov,
   FOCAL_FRAME_MM,
   FOCAL_MIN_MM,
   FOCAL_FIRST_PERSON_MM,
@@ -167,7 +167,6 @@ export class OrbitalScene {
   /** Poderes del héroe: los cambia la barra de la interfaz. */
   readonly powers = { laser: false };
   /** Destino del vuelo en curso tras un doble clic. */
-  private flight: Partial<Record<"ViewX" | "ViewZ" | "CameraDirection" | "CameraHeight", number>> | null = null;
 
   constructor(
     private readonly container: HTMLElement,
@@ -451,6 +450,7 @@ export class OrbitalScene {
           });
         }
         this.landscape.laserOn = this.powers.laser;
+        if (this.mesh) this.landscape.setSurface(this.mesh.geometry, this.mesh.material as ShaderMaterial);
         this.landscape.refresh();
       }
     } else if (this.landscape) {
@@ -609,64 +609,46 @@ export class OrbitalScene {
     const e = this.state;
     e.resetView();
     Object.assign(e, { CameraDirection: 30, CameraHeight: 25, Zoom: 1.4 });
-    this.flight = null;
     e.update();
   }
 
-  /** Vuela hasta el punto del mapa que está bajo el puntero. */
-  private flyTo(clientX: number, clientY: number): void {
-    if (!this.mesh) return;
+  /** Latitud y longitud del punto del mapa bajo el puntero, o null si no lo toca. */
+  private pickLatLng(clientX: number, clientY: number): { lat: number; lng: number } | null {
+    if (!this.mesh) return null;
     const r = this.renderer.domElement.getBoundingClientRect();
     const ray = new Raycaster();
     ray.setFromCamera(new Vector2(((clientX - r.left) / r.width) * 2 - 1, 1 - ((clientY - r.top) / r.height) * 2), this.camera);
     const hit = ray.intersectObject(this.mesh)[0];
-    if (!hit) return;
-    const p = hit.point.clone().divideScalar(UNITS_PER_KM);
-    const e = this.state;
-    if (e.WorldShape === "sphere") {
-      const direction = Math.atan2(-p.z, p.x) / toRadians(1);
-      // Por el camino corto.
-      const turn = ((direction - e.CameraDirection + 540) % 360) - 180;
-      this.flight = { CameraDirection: e.CameraDirection + turn, CameraHeight: Math.asin(p.y / p.length()) / toRadians(1) };
-    } else this.flight = { ViewX: p.x, ViewZ: p.z };
+    if (!hit) return null;
+    const p = hit.point;
+    // Inversa de la proyección de cada forma (modelo x = X, y = −Z).
+    const x = p.x / UNITS_PER_KM;
+    const y = -p.z / UNITS_PER_KM;
+    const shape = this.state.WorldShape;
+    if (shape === "sphere") return { lat: Math.asin(p.y / p.length()) / toRadians(1), lng: Math.atan2(y, x) / toRadians(1) };
+    if (shape === "rect") return { lat: (-x * 180) / RADIUS_FE, lng: (y * 180) / RADIUS_FE };
+    return { lat: 90 - (Math.hypot(x, y) * 180) / RADIUS_FE, lng: Math.atan2(y, x) / toRadians(1) };
+  }
+
+  /** Lleva al observador, y con él su domo, al punto pulsado; la cámara no se mueve. */
+  private moveObserver(clientX: number, clientY: number): void {
+    const at = this.pickLatLng(clientX, clientY);
+    if (!at) return;
+    this.state.ObserverLat = at.lat;
+    this.state.ObserverLong = at.lng;
+    this.state.update();
   }
 
   /** Suelta al personaje en el punto del mapa bajo el puntero. */
   dropWalker(clientX: number, clientY: number): void {
-    if (!this.mesh) return;
-    const r = this.renderer.domElement.getBoundingClientRect();
-    const ray = new Raycaster();
-    ray.setFromCamera(new Vector2(((clientX - r.left) / r.width) * 2 - 1, 1 - ((clientY - r.top) / r.height) * 2), this.camera);
-    const hit = ray.intersectObject(this.mesh)[0];
-    if (!hit) return;
-    const p = hit.point;
-    const e = this.state;
-    // Inversa de la proyección de cada forma (modelo x = X, y = −Z).
-    const x = p.x / UNITS_PER_KM;
-    const y = -p.z / UNITS_PER_KM;
-    if (e.WorldShape === "sphere") e.explore(Math.asin(p.y / p.length()) / toRadians(1), Math.atan2(y, x) / toRadians(1));
-    else if (e.WorldShape === "rect") e.explore((-x * 180) / RADIUS_FE, (y * 180) / RADIUS_FE);
-    else e.explore(90 - (Math.hypot(x, y) * 180) / RADIUS_FE, Math.atan2(y, x) / toRadians(1));
+    const at = this.pickLatLng(clientX, clientY);
+    if (at) this.state.explore(at.lat, at.lng);
   }
 
   /** Avanza el vuelo y las flechas mantenidas. */
   private steerCamera(dt: number): void {
     const e = this.state;
-    if (e.WalkMode) {
-      this.flight = null;
-      return;
-    }
-    if (this.flight) {
-      const k = Math.min(1, dt * 6);
-      let left = 0;
-      for (const [key, goal] of Object.entries(this.flight) as Array<["ViewX" | "ViewZ" | "CameraDirection" | "CameraHeight", number]>) {
-        e[key] += (goal - e[key]) * k;
-        left = Math.max(left, Math.abs(goal - e[key]) / (key.startsWith("View") ? RADIUS_FE / 90 : 1));
-      }
-      if (left < 0.05) this.flight = null;
-      e.update();
-      return;
-    }
+    if (e.WalkMode) return;
     const t = this.pressedKeys;
     // En órbita, subir la cámara es alejarse.
     const rise = (t.has("PageUp") || t.has("Minus") ? 1 : 0) - (t.has("PageDown") || t.has("Plus") ? 1 : 0);
@@ -716,17 +698,6 @@ export class OrbitalScene {
 
   push(forward: number, strafe: number): void {
     this.thrust = { forward, strafe };
-  }
-
-  /** Focal equivalente (mm, 35 mm) de la vista actual: indicador de zoom. */
-  zoomMm(): number {
-    const e = this.state;
-    const width = this.renderer.domElement.clientWidth || 1;
-    const high = this.renderer.domElement.clientHeight || 1;
-    const aspect = width / high;
-    if (e.WalkMode) return e.HorizonMode ? e.FocalMm : focalFromVerticalFov(e.WalkFov, aspect);
-    const view = orbitalView(e.CameraDistance, effectiveZoom(e.Zoom, aspect));
-    return focalFromVerticalFov(view.fov, aspect);
   }
 
   /** Acción del héroe: salta si está en el suelo; si ya está en el aire, despega y vuela. */
@@ -809,11 +780,16 @@ export class OrbitalScene {
     canvasHost.addEventListener("contextmenu", (ev) => ev.preventDefault());
     const locked = () => document.pointerLockElement === canvasHost;
     let pointerKind = "mouse";
-    canvasHost.addEventListener("dblclick", (ev) => {
-      if (!this.state.WalkMode) this.flyTo(ev.clientX, ev.clientY);
+    // En el mapa, un clic (sin arrastrar) lleva al observador y su domo a ese punto.
+    let pressed: { x: number; y: number } | null = null;
+    canvasHost.addEventListener("pointerdown", (ev) => {
+      pressed = ev.isPrimary && ev.button === 0 && !ev.ctrlKey && !ev.shiftKey && !ev.metaKey ? { x: ev.clientX, y: ev.clientY } : null;
     });
     // A pie, como en un videojuego: un clic captura el cursor y el ratón es la cámara.
-    canvasHost.addEventListener("click", () => {
+    canvasHost.addEventListener("click", (ev) => {
+      if (!this.state.WalkMode && pressed && Math.hypot(ev.clientX - pressed.x, ev.clientY - pressed.y) < 6) {
+        this.moveObserver(ev.clientX, ev.clientY);
+      }
       if (!this.state.WalkMode || pointerKind !== "mouse") return;
       // El primer clic solo captura el cursor; con él capturado, dispara el láser.
       if (!locked()) this.captureMouse();
@@ -844,7 +820,6 @@ export class OrbitalScene {
     };
     canvasHost.addEventListener("pointerdown", (ev) => {
       if (this.state.WalkMode) this.sound.unlock();
-      this.flight = null;
       pointerKind = ev.pointerType;
       if (locked()) return;
       pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
@@ -1143,7 +1118,8 @@ export class OrbitalScene {
       }
       ahead = 0;
       if (Math.abs(this.airspeed) > 0.05) {
-        const next = fly(e.WalkAltitude, e.WalkPitch, this.airspeed, dt);
+        const ceiling = ceilingAltitude(e.WorldShape, e.ObserverLat, e.DomeSize, e.DomeHeight, RADIUS_FE);
+        const next = fly(e.WalkAltitude, e.WalkPitch, this.airspeed, dt, ceiling);
         const sink = (e.WalkAltitude - next.altitude) / dt;
         e.WalkAltitude = next.altitude;
         speed = Math.abs(next.ground);

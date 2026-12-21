@@ -29,6 +29,12 @@
 }
 
 /* --- zoom (mm) y entrada/salida de Explorar, abajo a la derecha --- */
+.zoom-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
 .floating-zoom {
   position: absolute;
   right: var(--space-4);
@@ -50,15 +56,6 @@
   min-height: 34px;
   padding: 0;
   border-radius: 50%;
-}
-
-.zoom-value {
-  align-self: center;
-  min-width: 52px;
-  text-align: center;
-  font-size: var(--font-md);
-  font-variant-numeric: tabular-nums;
-  color: var(--text-muted);
 }
 
 /* Entrar/salir de Explorar: icono de superhéroe o de puerta; la tecla E solo en escritorio. */

@@ -30,7 +30,7 @@ pnpm bench        # medidas de rendimiento en Chromium
 | Mundo (`world/`) | esfera/disco/rectángulo con textura equirectangular, terminador suave, halo atmosférico, rejilla, domos, estrellas, sol y luna |
 | Disc Earth | domo general y **cúpula inferior (infierno)** con el toro electromagnético animado; el domo es azimutal y está centrado en el polo norte |
 | Profundidad | los mundos planos tienen **canto** (pared vertical de 350 km), no son una hoja de papel; las estrellas solo se dibujan en el hemisferio superior |
-| A pie | un solo paisaje curvo (radio efectivo R′) para la tercera persona y los prismáticos; de 0 a 100 km de altura; héroe humano realista de Character-Studio (`public/hero/hero.glb`, con esqueleto, animado en la app); vuelo automático (2D en el suelo, 3D en el aire); láser que apunta en cualquier dirección; sombra y gnomon; objetivos y fórmulas del horizonte |
+| A pie | un solo paisaje curvo (radio efectivo R′) para la tercera persona y los prismáticos; de 0 hasta el techo del domo (desde 20 km se ve el planeta entero bajo el héroe); héroe humano realista de Character-Studio (`public/hero/hero.glb`, con esqueleto, animado en la app); vuelo automático (2D en el suelo, 3D en el aire); láser que apunta en cualquier dirección; sombra y gnomon; objetivos y fórmulas del horizonte |
 | Interfaz (`ui/`) | reloj UTC, deslizador de un día o un año que se reproduce por día, semana, mes o año; unidades métricas o imperiales; K, °C o °F; temas claro/oscuro con contraste AA |
 | Demos | Las seis de Godot (Intro, Eclipses, Equinox, DayNight, Poles, Stars) con su reproductor y textos del CSV |
 | Carta natal | Rueda, posiciones, aspectos, elementos y gematría; 48 precargados y perfiles propios; **viaja a la fecha del nacimiento** y restaura al salir; efemérides por partes (solo el año necesario) |
@@ -81,7 +81,7 @@ deprisa salen cono de vapor, anillos de pulso supersónicos y vórtices
 laterales. La vista periscópica dibuja solo el horizonte geométrico teselado
 (estilo cyberwave), sin línea del ojo ni refractada, y el horizonte óptico se
 recorta con la visibilidad del medio. El mapa orbital se dibuja al 62 %, con el
-norte fijo sobre el mapa, solo zoom en mm y sin atribución de teselas. El héroe
+norte fijo sobre el mapa, zoom con botones `+`/`−` y sin atribución de teselas. El héroe
 es un **humano realista** del maestro MPFB2 de Character-Studio (AI-Creative),
 horneado en `public/hero/hero.glb` con su esqueleto (animado por la app), piel
 1024, ojos, pelo y cejas CC0 y micro-relieve de tejido; se descarga solo al
@@ -162,7 +162,7 @@ El estado (fecha, lugar, forma, capas) queda escrito en la URL: copiarla compart
 
 | Dónde | Cómo |
 |---|---|
-| Mapa | arrastrar gira la vista; Ctrl/Cmd desplaza la superficie; Mayús inclina; dos dedos desplazan; doble clic vuela; `N` norte arriba; `R` inicio; flechas mueven; rueda, `+`/`−` o `RePág`/`AvPág` acercan y alejan (indicador en mm; norte fijo en el mapa) |
+| Mapa | arrastrar gira la vista; Ctrl/Cmd desplaza la superficie; Mayús inclina; dos dedos desplazan; clic mueve el observador y su domo; `N` norte arriba; `R` inicio; flechas mueven; rueda, `+`/`−` o `RePág`/`AvPág` acercan y alejan (botones `+`/`−`; norte fijo en el mapa) |
 | A pie | `E` entra y `Esc` sale; ratón mira (clic lo captura), clic con el cursor capturado dispara el láser; `WASD` mueve, `Espacio` salta y despega, `Mayús` corre o turbo, `B` prismáticos, `V` sus ojos; móvil: palanca (doble toque salta), A láser, B turbo |
 | Tiempo | espacio reproduce; `,` `.` ±1 día (Mayús ±1 hora) |
 

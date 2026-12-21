@@ -63,9 +63,9 @@ describe("vuelo", () => {
     expect(moveMode(50_000)).toBe("air");
   });
 
-  it("el techo de vuelo son 100 km", () => {
-    expect(MAX_ALTITUDE_M).toBe(100_000);
-    expect(fly(99_000, 60, 5000, 5).altitude).toBe(MAX_ALTITUDE_M);
+  it("el techo sin más datos es el máximo del domo", () => {
+    expect(MAX_ALTITUDE_M).toBe(20_015_000);
+    expect(fly(MAX_ALTITUDE_M - 1000, 60, 5000, 5).altitude).toBe(MAX_ALTITUDE_M);
     expect(fly(MAX_ALTITUDE_M, 60, 100, 1).altitude).toBe(MAX_ALTITUDE_M);
   });
 

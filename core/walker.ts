@@ -19,9 +19,28 @@ export const EYE_HEIGHT_M = 1.7;
 export const WALK_FOV = 62;
 export const WALK_FOV_MIN = 40;
 export const WALK_FOV_MAX = 70;
-/** Altura del ojo: del nivel del suelo a la línea de Kármán (100 km). */
+/** Altura del ojo: del suelo al techo más alto posible del domo. */
 export const MIN_ALTITUDE_M = 0;
-export const MAX_ALTITUDE_M = 100_000;
+export const MAX_ALTITUDE_M = 20_015_000;
+
+/**
+ * Techo de vuelo (m): la superficie del domo sobre el observador. En el globo es
+ * una esfera a `domeHeight` km del suelo y en el rectángulo un techo plano; en el
+ * disco es una semiesfera achatada, más baja cerca del borde.
+ */
+export function ceilingAltitude(
+  shape: "disc" | "rect" | "sphere",
+  lat: number,
+  domeSize: number,
+  domeHeightKm: number,
+  radiusKm: number,
+): number {
+  const height = domeHeightKm * 1000;
+  if (shape !== "disc") return height;
+  const radius = domeSize * radiusKm;
+  const reach = ((90 - lat) / 180) * radiusKm;
+  return Math.max(1000, (height * Math.sqrt(Math.max(radius * radius - reach * reach, 0))) / radius);
+}
 /** Velocidad vertical mínima al volar. */
 export const ASCENT_MPS = 5;
 /** Codo de la escala de altura: por debajo es casi lineal, por encima logarítmica. */

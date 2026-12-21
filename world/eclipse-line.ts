@@ -3,26 +3,29 @@
  * donde está la sombra ahora. Se ve desde unas horas antes hasta unas después.
  */
 
-import { BufferGeometry, Float32BufferAttribute, Group, Line, LineBasicMaterial, Mesh, MeshBasicMaterial, SphereGeometry } from "three";
+import { BufferGeometry, CircleGeometry, Float32BufferAttribute, Group, Line, LineBasicMaterial, Mesh, MeshBasicMaterial } from "three";
 import { shadowPath, shadowPoint } from "../core/eclipse-path";
 import { nextEclipse, type Eclipse } from "../core/solar";
 import { latLngToScene, raisePoint, type Shape } from "../core/world-geometry";
 import { aThree } from "./space";
 
-const LIFT_KM = 200;
+const LIFT_KM = 60;
 const WINDOW_DAYS = 4 / 24;
 
 export class EclipseLine {
   readonly group = new Group();
-  private readonly spot = new Mesh(new SphereGeometry(0.22, 16, 12), new MeshBasicMaterial({ color: 0x000000 }));
-  private readonly ring = new Mesh(new SphereGeometry(0.3, 16, 12), new MeshBasicMaterial({ color: 0xff3b6b, wireframe: true }));
+  /** La sombra de la Luna: un disco oscuro tumbado sobre el suelo, no un astro. */
+  private readonly spot = new Mesh(
+    new CircleGeometry(0.45, 32),
+    new MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.55, depthWrite: false, side: 2 }),
+  );
   private line: Line | null = null;
   private drawn = "";
   private eclipse: Eclipse | null = null;
   private searched = Number.NaN;
 
   constructor(private readonly radius: number) {
-    this.group.add(this.spot, this.ring);
+    this.group.add(this.spot);
     this.group.visible = false;
   }
 
@@ -54,15 +57,17 @@ export class EclipseLine {
       });
       const geometry = new BufferGeometry();
       geometry.setAttribute("position", new Float32BufferAttribute(flat, 3));
-      this.line = new Line(geometry, new LineBasicMaterial({ color: 0xff3b6b }));
+      this.line = new Line(geometry, new LineBasicMaterial({ color: 0xaab4c4, transparent: true, opacity: 0.7 }));
       this.line.frustumCulled = false;
       this.group.add(this.line);
     }
     const now = shadowPoint(dateTime);
-    this.spot.visible = this.ring.visible = now !== null;
+    this.spot.visible = now !== null;
     if (now) {
       this.spot.position.copy(at(now));
-      this.ring.position.copy(this.spot.position);
+      // Tumbado en el suelo: horizontal en los mundos planos, tangente en el globo.
+      if (shape === "sphere") this.spot.lookAt(this.spot.position.x * 2, this.spot.position.y * 2, this.spot.position.z * 2);
+      else this.spot.rotation.set(-Math.PI / 2, 0, 0);
     }
   }
 }

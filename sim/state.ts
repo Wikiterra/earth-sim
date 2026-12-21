@@ -13,7 +13,7 @@
 import { compute, RADIUS_FE, useSky, type Derived } from "../core/astro";
 import { REAL_SKY } from "../core/solar";
 import {
-  MAX_ALTITUDE_M,
+  ceilingAltitude,
   MIN_ALTITUDE_M,
   PITCH_LIMIT,
   WALK_FOV,
@@ -239,7 +239,11 @@ export class SimState {
     // Se puede alejar por debajo de 1 para ver el mundo entero con aire alrededor.
     this.Zoom = clamp(this.Zoom, this.WorldShape === "sphere" ? 0.3 : 0.55, 100);
 
-    this.WalkAltitude = clamp(this.WalkAltitude, MIN_ALTITUDE_M, MAX_ALTITUDE_M);
+    this.WalkAltitude = clamp(
+      this.WalkAltitude,
+      MIN_ALTITUDE_M,
+      ceilingAltitude(this.WorldShape, this.ObserverLat, this.DomeSize, this.DomeHeight, RADIUS_FE),
+    );
     this.Visibility = clamp(this.Visibility, 100, 1_000_000);
     this.WalkPitch = clamp(this.WalkPitch, -PITCH_LIMIT, PITCH_LIMIT);
     this.WalkFov = clamp(this.WalkFov, WALK_FOV_MIN, WALK_FOV_MAX);

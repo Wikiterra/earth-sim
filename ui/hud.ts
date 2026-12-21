@@ -124,7 +124,6 @@ export interface HudOptions {
   /** Zoom con los botones +/−: telescopio a pie u orbital según el modo. */
   onZoom?: (factor: number) => void;
   /** Focal equivalente (mm, 35 mm) de la vista actual, para el indicador de zoom. */
-  zoomMm?: () => number;
   onDrop?: (x: number, y: number) => void;
 }
 
@@ -346,8 +345,6 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
   bindLabel(zoomOutButton, null, "zoom_out");
   const zoomInButton = button("+", "");
   bindLabel(zoomInButton, null, "zoom_in");
-  const zoomValue = document.createElement("span");
-  zoomValue.className = "zoom-value";
   const changeZoom = (factor: number) => {
     if (options.onZoom) options.onZoom(factor);
     else {
@@ -364,8 +361,11 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
   const walkButton = button("", "");
   walkButton.className = "street-view";
   walkButton.innerHTML = `<span class="ic">${WALKER_SVG}</span><kbd class="key"></kbd>`;
-  // Solo control de zoom (mm): sin brújula ni botones de prismáticos.
-  floatingZoom.append(walkButton, zoomOutButton, zoomValue, zoomInButton);
+  // Zoom en vertical, «+» arriba y «−» abajo: sin brújula ni botones de prismáticos.
+  const zoomStack = document.createElement("div");
+  zoomStack.className = "zoom-stack";
+  zoomStack.append(zoomInButton, zoomOutButton);
+  floatingZoom.append(walkButton, zoomStack);
 
   const paramsButton = dockButton("⚙", "params", "params_tip", bindLabel);
   const paramsMenu = createMenu(paramsButton);
@@ -509,7 +509,6 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
     const shapeIconSpan = shapeButton.querySelector(".ic");
     if (shapeIconSpan) shapeIconSpan.textContent = shapeIcon(state.WorldShape);
     // Indicador de zoom en milímetros (focal equivalente de 35 mm).
-    zoomValue.textContent = `${Math.round(options.zoomMm?.() ?? 35)} mm`;
     const other = state.MapStyle === "real" ? "carto" : "real";
     document.body.classList.toggle("walking", state.WalkMode);
     styleButton.hidden = state.WalkMode;

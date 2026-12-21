@@ -19,6 +19,8 @@ import { soundSpeed } from "../core/flight";
 import { impactShake, restFeel, speedFov, stepFeel } from "../core/flight-feel";
 import { turnHero } from "../core/hero-turn";
 import { createClouds } from "./clouds";
+import { LOCAL_GROUND_TO_M, Planet, PLANET_FROM_M } from "./planet";
+import { RADIUS_FE } from "../core/astro";
 import { createDust } from "./dust";
 import { createSpray } from "./spray";
 import { HAZE_EXTINCTION, KELVIN_TAN, wake } from "../core/water";
@@ -309,6 +311,8 @@ void main() {
 `;
 
 export class Landscape {
+  private readonly planet = new Planet(RADIUS_FE);
+  private surfaceSource: { geometry: BufferGeometry; material: ShaderMaterial } | null = null;
   readonly scene = new Scene();
   readonly camera = new PerspectiveCamera(50, 1, 1, 100_000);
   /** Lo que está a unos metros: personaje, gnomon y su sombra. */
@@ -422,7 +426,7 @@ export class Landscape {
     this.ground.frustumCulled = false;
 
     this.sunLight.position.set(-0.5, 0.8, 0.6);
-    this.scene.add(this.sky, this.ground, this.sunLight, this.ambient, ...this.targetGroups, this.sunDirection, this.moonValue, this.rocks, this.impact, this.clouds.group);
+    this.scene.add(this.planet.group, this.sky, this.ground, this.sunLight, this.ambient, ...this.targetGroups, this.sunDirection, this.moonValue, this.rocks, this.impact, this.clouds.group);
 
     const shadowSettings = this.nearSun.shadow;
     this.nearSun.castShadow = true;
@@ -464,6 +468,11 @@ export class Landscape {
       const y = ((1 - p.y) / 2) * high;
       return { x, y, angle: (Math.atan2(ty - y, tx - x) * 180) / Math.PI };
     });
+  }
+
+  /** La malla y el material del mapa general, para dibujar el planeta desde el aire. */
+  setSurface(geometry: BufferGeometry, material: ShaderMaterial): void {
+    this.surfaceSource = { geometry, material };
   }
 
   /** Avisa del objetivo apuntado (o de que el láser se apagó). */
@@ -511,11 +520,20 @@ export class Landscape {
     ground.snowline!.value = Math.max(300, 5200 - 60 * Math.abs(this.state.ObserverLat));
     ground.reach!.value = this.data.distance;
     this.overWater = water;
-    ground.visibility!.value = this.state.Visibility;
+    // La bruma es del aire: por encima de la atmósfera deja de tapar el suelo.
+    ground.visibility!.value = this.state.Visibility * Math.exp(Math.min(this.state.WalkAltitude / 8000, 30));
+    // Y el cielo se vuelve negro.
+    const space = Math.min(Math.max((this.state.WalkAltitude - PLANET_FROM_M) / 100_000, 0), 1);
+    (sky.zenith!.value as Color).lerp(new Color("#000000"), space);
+    (sky.horizonColor!.value as Color).lerp(new Color("#05070d"), space);
+    if (this.surfaceSource) this.planet.update(this.state, this.surfaceSource.geometry, this.surfaceSource.material);
+    this.ground.visible = this.state.WalkAltitude < LOCAL_GROUND_TO_M;
     (ground.skyColor!.value as Color).copy(sky.horizonColor!.value as Color);
 
-    this.buildGround();
-    this.applyRelief(water);
+    if (this.ground.visible) {
+      this.buildGround();
+      this.applyRelief(water);
+    } else this.rocks.visible = false;
     this.buildTargets();
     this.placeCamera(point);
     this.placeBodies();
@@ -541,7 +559,10 @@ export class Landscape {
     const e = this.state;
     if (e.HorizonMode) return new Vector3(0, e.WalkAltitude, 0);
     const h = (e.WalkHeading * Math.PI) / 180;
-    const p = (e.WalkPitch * Math.PI) / 180;
+    // Muy alto, la cámara sube y mira hacia abajo para que el mundo quede bajo el héroe.
+    const high = Math.min(Math.max((e.WalkAltitude - 50_000) / 2_000_000, 0), 1);
+    const lookDown = high * high * (3 - 2 * high) * 65;
+    const p = (Math.max(e.WalkPitch - lookDown, -89) * Math.PI) / 180;
     const forward = new Vector3(Math.sin(h) * Math.cos(p), Math.sin(p), -Math.cos(h) * Math.cos(p));
     const eye = this.cameraTarget().addScaledVector(forward, -CAMERA_DISTANCE);
     eye.y = Math.max(eye.y, 0.35);
@@ -958,6 +979,11 @@ export class Landscape {
       near = Math.min(near, distance * 0.5);
       far = Math.max(far, distance + high * 2);
     }
+    if (this.planet.farthest > 0) {
+      far = Math.max(far, this.planet.farthest);
+      // La profundidad no da para metros y millones de metros a la vez.
+      near = Math.max(near, e.WalkAltitude * 0.02);
+    }
     this.camera.near = Math.max(near, 0.2);
     this.camera.far = far * 1.2;
     this.camera.updateProjectionMatrix();
@@ -1223,6 +1249,7 @@ export class Landscape {
     this.pending?.geometry.dispose();
     // Texturas y mapas de sombra no se liberan solos.
     this.clouds.dispose();
+    this.planet.dispose();
     this.spray.dispose();
     this.nearSun.shadow.dispose();
     this.scene.clear();
