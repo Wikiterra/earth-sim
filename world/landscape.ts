@@ -267,8 +267,6 @@ float noise(vec2 p) {
 }
 
 void main() {
-  // Fundido punteado: sin transparencias ni problemas de orden.
-  if (fade > 0.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < fade) discard;
   // Manchas y motas ancladas al mundo: sin ellas, andar sobre llano no se ve.
   float specks = (noise(vWorld * 1.7) - 0.5) * (1.0 - smoothstep(10.0, 60.0, vDistance));
   float patches = (noise(vWorld * 0.11) - 0.5) * (1.0 - smoothstep(80.0, 600.0, vDistance));
@@ -314,7 +312,8 @@ void main() {
   }
   // Bruma de Koschmieder según la visibilidad del medio.
   float haze = 1.0 - exp(-${glsl(HAZE_EXTINCTION)} * vDistance / max(visibility, 1.0));
-  gl_FragColor = vec4(mix(color, skyColor, haze), 1.0);
+  // Se desvanece sobre el planeta de debajo; un punteado se ve como motas.
+  gl_FragColor = vec4(mix(color, skyColor, haze), 1.0 - fade);
   #include <colorspace_fragment>
 }
 `;
@@ -540,6 +539,7 @@ export class Landscape {
       (uniform.value as Color).lerp(new Color(map), toMap);
     }
     ground.fade!.value = smooth(GROUND_FADE_FROM_M, LOCAL_GROUND_TO_M, this.state.WalkAltitude);
+    this.ground.material.transparent = ground.fade!.value > 0;
     ground.daylight!.value = light;
     ground.aloft!.value = smooth(500, GROUND_FADE_FROM_M, this.state.WalkAltitude);
     ground.snowline!.value = Math.max(300, 5200 - 60 * Math.abs(this.state.ObserverLat));
