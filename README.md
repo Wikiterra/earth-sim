@@ -46,7 +46,7 @@ Greenwich a las 12:00 exactas: la ecuación del tiempo lo adelanta o atrasa hast
 
 El reloj del botón **UTC** rotula cada meridiano con la hora UTC a la que el Sol pasa por él
 (12 en Greenwich, 0 en el antimeridiano, creciendo hacia el oeste: en el disco, en sentido horario, como
-el reloj del mapa de Gleason) y la aguja señala la hora UTC actual. Sin fecha en la URL, la app abre en el
+el reloj del mapa de Gleason) y la aguja señala la hora UTC actual. El selector de zona junto a la hora (UTC, local del navegador, UTC±N o zonas con horario de verano) cambia la hora de la barra y añade una segunda aguja azul con la hora local en el meridiano de la zona; el tiempo interno y la URL siguen en UTC. Sin fecha en la URL, la app abre en el
 momento actual.
 
 La tarjeta de datos da el mediodía solar en Greenwich, salta al próximo eclipse

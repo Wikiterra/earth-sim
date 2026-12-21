@@ -73,8 +73,30 @@
 .date-zone {
   display: none;
   margin-left: 4px;
+  max-width: 9.5rem;
+  padding: 1px 2px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
   color: var(--text-muted);
+  font: inherit;
   font-size: 0.6875rem;
+  cursor: pointer;
+}
+
+.date-zone:hover,
+.date-zone:focus-visible {
+  background: var(--brand-soft);
+  color: var(--text);
+}
+
+/* Hora de pared en el meridiano de la zona elegida (segunda aguja del reloj). */
+.utc-local {
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(6, 10, 20, 0.7);
+  color: #4dd2ff;
+  font-weight: 700;
 }
 
 @media (pointer: coarse) {
@@ -87,6 +109,6 @@
 
 @media (min-width: 381px) {
   .date-zone {
-    display: inline;
+    display: inline-block;
   }
 }

@@ -23,13 +23,23 @@ export class UtcDial {
   private shape: Shape | null = null;
   private readonly labels: CSS2DObject[] = [];
   private readonly hand = new Line(new BufferGeometry(), new LineBasicMaterial({ color: 0xff9a4d }));
+  /** Segunda aguja: el meridiano de la zona elegida, con su hora local. */
+  private readonly localHand = new Line(new BufferGeometry(), new LineBasicMaterial({ color: 0x4dd2ff }));
+  private readonly localText = document.createElement("span");
+  private readonly localLabel = new CSS2DObject(this.localText);
 
   constructor(private readonly radius: number) {
     this.group.visible = false;
     this.hand.frustumCulled = false;
+    this.localHand.frustumCulled = false;
+    this.localText.className = "utc-hour utc-local";
   }
 
-  show(on: boolean, shape: Shape, hours: number): void {
+  /**
+   * `local`: meridiano central de la zona elegida y su hora de pared; `null` en UTC,
+   * donde la aguja naranja ya dice todo.
+   */
+  show(on: boolean, shape: Shape, hours: number, local: { lng: number; text: string } | null = null): void {
     this.group.visible = on;
     if (on && shape !== this.shape) this.build(shape);
     for (const label of this.labels) label.visible = on;
@@ -39,12 +49,20 @@ export class UtcDial {
     this.labels.forEach((label, hour) => label.element.classList.toggle("now", hour === now));
     // Un pelo por encima de las líneas fijas, para que no se confundan.
     this.hand.geometry.setAttribute("position", new Float32BufferAttribute(this.meridian(shape, noonLng(hours), 1.3), 3));
+    this.localHand.visible = local !== null;
+    this.localLabel.visible = local !== null;
+    if (local) {
+      this.localHand.geometry.setAttribute("position", new Float32BufferAttribute(this.meridian(shape, local.lng, 1.3), 3));
+      this.localText.textContent = local.text;
+      this.localLabel.position.copy(this.point(shape, LABEL_LAT[shape] + 15, local.lng, 1.6));
+    }
   }
 
   /** En el globo, los rótulos de la cara oculta no se ven. */
   face(camera: Vector3): void {
     if (!this.group.visible || this.shape !== "sphere") return;
     for (const label of this.labels) label.visible = label.position.dot(camera) > label.position.lengthSq();
+    if (this.localHand.visible) this.localLabel.visible = this.localLabel.position.dot(camera) > this.localLabel.position.lengthSq();
   }
 
   private point(shape: Shape, lat: number, lng: number, lift: number): Vector3 {
@@ -90,6 +108,6 @@ export class UtcDial {
     }
     const geometry = new BufferGeometry();
     geometry.setAttribute("position", new Float32BufferAttribute(segments, 3));
-    this.group.add(new LineSegments(geometry, new LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 })), this.hand);
+    this.group.add(new LineSegments(geometry, new LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 })), this.hand, this.localHand, this.localLabel);
   }
 }

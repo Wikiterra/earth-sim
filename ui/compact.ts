@@ -6,7 +6,9 @@
  */
 
 import { toParts } from "../core/dates";
+import { toZoneDate, zoneLabel } from "../core/zones";
 import type { SimState } from "../sim/state";
+import { zone } from "../sim/zone";
 import { button, node, panelHeader } from "./dom";
 import type { I18n } from "./i18n";
 import { createSheet } from "./panels";
@@ -57,12 +59,13 @@ export function createCompactLayout(root: HTMLElement, state: SimState, i18n: I1
   });
 
   const paint = () => {
-    const p = toParts(state.DateTime);
+    const p = toParts(toZoneDate(state.DateTime, zone.id));
     const day = new Intl.DateTimeFormat(i18n.language, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
     const clock = `${String(p.hour).padStart(2, "0")}:${String(p.minute).padStart(2, "0")}`;
-    summary.textContent = `${day.format(Date.UTC(p.year, p.month - 1, p.day))} · ${clock} UTC ▾`;
+    summary.textContent = `${day.format(Date.UTC(p.year, p.month - 1, p.day))} · ${clock} ${zoneLabel(zone.id, state.DateTime)} ▾`;
   };
   state.on(paint);
+  zone.on(paint);
   i18n.paint(() => {
     paint();
     menuButton.setAttribute("aria-label", i18n.t("web.menu"));
