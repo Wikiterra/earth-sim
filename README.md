@@ -156,7 +156,7 @@ queda con los datos del repo.
 Se puede instalar como app (menú «Preferencias» → «Instalar app»; en iPhone, «Añadir a
 pantalla de inicio») y abre sin conexión con lo ya visitado.
 
-El estado (fecha, lugar, forma, capas) queda escrito en la URL: copiarla comparte la vista.
+La URL lleva fecha, lugar, forma y, a pie, rumbo y altura (`?shape=sphere&date=2027-02-06T15:56&at=-35,-60&walk=90,1200`); «Preferencias › Copiar enlace» la copia. Cámara, capas y atmósfera se guardan en el navegador. Los enlaces largos de antes se siguen leyendo.
 
 ## Controles
 

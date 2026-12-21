@@ -119,6 +119,7 @@ export interface HudOptions {
   chartName?: () => string;
   demoText?: (key: string) => string;
   laserOn?: () => boolean;
+  shareLink?: () => string;
   onOpenChart?: () => void;
   chartOpen?: () => boolean;
   onOpenTutorial?: () => void;
@@ -393,6 +394,30 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
     close: moreMenu.close,
   });
   createInstallEntry(moreMenu.panel, i18n);
+  const share = options.shareLink;
+  if (share) {
+    const copy = button("", "");
+    copy.className = "copy-link";
+    let copied = false;
+    const label = () => (copy.textContent = `🔗 ${t(copied ? "link_copied" : "copy_link")}`);
+    i18n.paint(label);
+    copy.addEventListener("click", () => {
+      const link = share();
+      // Sin portapapeles (http o permiso denegado) se enseña para copiarlo a mano.
+      Promise.resolve(navigator.clipboard?.writeText(link) ?? Promise.reject(new Error("sin portapapeles"))).then(
+        () => {
+          copied = true;
+          label();
+          window.setTimeout(() => {
+            copied = false;
+            label();
+          }, 2000);
+        },
+        () => window.prompt(t("copy_link"), link),
+      );
+    });
+    moreMenu.panel.append(copy);
+  }
 
   dock.append(layersMenu.box, shapeMenu.box, paramsMenu.box, shortcutsMenu.box, moreMenu.box);
 

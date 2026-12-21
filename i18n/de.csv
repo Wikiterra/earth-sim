@@ -449,3 +449,5 @@ web.layer_clouds_tip,"Wolken auf der Karte und beim Erkunden (nur zur Anschauung
 "web.key_click","Klick"
 "web.mouse_tip","Ziehen zum Umsehen · Rechte Taste: Laser"
 "web.laser_on","Laser an · Rechte Taste zum Ausschalten"
+"web.copy_link","Link kopieren"
+"web.link_copied","Link kopiert"

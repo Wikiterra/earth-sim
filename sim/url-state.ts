@@ -1,6 +1,7 @@
 /**
- * url-state.ts — el estado guardable en la URL: solo lo que difiere del de
- * partida, con nombres cortos para fecha, forma y observador.
+ * url-state.ts — la URL lleva solo lo que se comparte (forma, fecha, observador y,
+ * a pie, rumbo y altura). Cámara, capas y atmósfera se guardan en el navegador.
+ * Los enlaces largos de antes se siguen leyendo.
  */
 
 import { fromParts, toParts } from "../core/dates";
@@ -28,31 +29,66 @@ function dateValue(text: string): number | undefined {
   return text !== "" && Number.isFinite(days) ? days : undefined;
 }
 
-/** La consulta nueva, conservando lo que no es estado (idioma, por ejemplo). */
+/** Lo que va en la URL; el resto es de cada navegador. */
+const SHARED: readonly SavableKey[] = ["DateTime", "WorldShape", "ObserverLat", "ObserverLong", "WalkMode", "WalkHeading", "WalkAltitude"];
+
+const short = (n: number) => String(Number(n.toFixed(4)));
+
+function differs(key: SavableKey, value: SavedState[SavableKey], base: SavedState[SavableKey]): boolean {
+  if (typeof value !== "number") return value !== base;
+  return !(Math.abs(value - (base as number)) < (key === "DateTime" ? 1 / 1440 : 1e-4));
+}
+
+/** La consulta corta, conservando lo que no es estado (idioma, por ejemplo). */
 export function toQuery(current: SavedState, initial: SavedState, previous = ""): string {
   const params = new URLSearchParams(previous);
-  for (const name of ONE_OFF) params.delete(name);
-  for (const key of SAVABLE) {
-    const name = SHORT[key] ?? key;
-    params.delete(name);
-    if (SKIPPED.includes(key)) continue;
-    const value = current[key];
-    const text =
-      key === "DateTime"
-        ? dateText(value as number)
-        : typeof value === "number"
-          ? String(Number(value.toFixed(4)))
-          : typeof value === "boolean"
-            ? value
-              ? "1"
-              : "0"
-            : value;
-    const base = initial[key];
-    const same = typeof value === "number" ? Math.abs(value - (base as number)) < (key === "DateTime" ? 1 / 1440 : 1e-4) : value === base;
-    if (!same) params.set(name, text);
+  for (const name of [...ONE_OFF, "at", "walk", ...SAVABLE.map((key) => SHORT[key] ?? key)]) params.delete(name);
+  const changed = (key: SavableKey) => differs(key, current[key], initial[key]);
+  if (changed("WorldShape")) params.set("shape", String(current.WorldShape));
+  if (changed("DateTime")) params.set("date", dateText(current.DateTime as number));
+  if (changed("ObserverLat") || changed("ObserverLong")) {
+    params.set("at", `${short(current.ObserverLat as number)},${short(current.ObserverLong as number)}`);
   }
-  const query = params.toString().replace(/%3A/g, ":");
+  if (current.WalkMode === true) {
+    params.set("walk", `${short(current.WalkHeading as number)},${short(current.WalkAltitude as number)}`);
+  }
+  const query = params.toString().replace(/%3A/g, ":").replace(/%2C/g, ",");
   return query ? `?${query}` : "";
+}
+
+/** Lo que se guarda en el navegador: lo cambiado que no va en la URL. */
+export function toStored(current: SavedState, initial: SavedState): Partial<SavedState> {
+  const out: Partial<SavedState> = {};
+  for (const key of SAVABLE) {
+    if (SHARED.includes(key) || SKIPPED.includes(key)) continue;
+    if (differs(key, current[key], initial[key])) out[key] = current[key];
+  }
+  return out;
+}
+
+/** Lo guardado, descartando lo que ya no exista o no sea de su tipo. */
+export function fromStored(text: string | null, initial: SavedState): Partial<SavedState> {
+  const out: Partial<SavedState> = {};
+  let data: unknown;
+  try {
+    data = JSON.parse(text ?? "null");
+  } catch {
+    return out;
+  }
+  if (typeof data !== "object" || data === null) return out;
+  for (const key of SAVABLE) {
+    if (SHARED.includes(key) || SKIPPED.includes(key)) continue;
+    const value = (data as Record<string, unknown>)[key];
+    if (typeof value === typeof initial[key]) out[key] = value as SavedState[SavableKey];
+  }
+  return out;
+}
+
+/** `a,b` como dos números, o null. */
+function pair(text: string | null): [number, number] | null {
+  const parts = (text ?? "").split(",");
+  if (parts.length !== 2 || parts.some((p) => p === "" || !Number.isFinite(Number(p)))) return null;
+  return [Number(parts[0]), Number(parts[1])];
 }
 
 /** Las claves de estado que trae la consulta, con el tipo de su valor de partida. */
@@ -70,6 +106,13 @@ export function fromQuery(search: string, initial: SavedState): Partial<SavedSta
       if (text !== "" && Number.isFinite(Number(text))) out[key] = Number(text);
     } else if (type === "boolean") out[key] = text === "1" || text === "true";
     else out[key] = text;
+  }
+  const at = pair(params.get("at"));
+  if (at) [out.ObserverLat, out.ObserverLong] = at;
+  const walk = pair(params.get("walk"));
+  if (walk) {
+    out.WalkMode = true;
+    [out.WalkHeading, out.WalkAltitude] = walk;
   }
   return out;
 }

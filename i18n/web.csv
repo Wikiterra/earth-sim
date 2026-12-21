@@ -278,3 +278,5 @@ web.layer_clouds_tip,"Nubes en el mapa y en Explorar (ilustrativas, no es el tie
 "web.key_click","Clic","Click"
 "web.mouse_tip","Arrastra para mirar · Botón derecho: láser","Drag to look · Right button: laser"
 "web.laser_on","Láser activado · Botón derecho para apagar","Laser on · Right button to turn it off"
+"web.copy_link","Copiar enlace","Copy link"
+"web.link_copied","Enlace copiado","Link copied"

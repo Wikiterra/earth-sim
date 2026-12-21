@@ -33,7 +33,7 @@ import type { FixedStar } from "../core/natal";
 import { SimState, type SavedState } from "../sim/state";
 import { DemoPlayer, type Demo } from "../sim/demo-player";
 import { ChartSession, type Preset } from "../sim/chart-session";
-import { fromQuery, toQuery } from "../sim/url-state";
+import { fromQuery, fromStored, toQuery, toStored } from "../sim/url-state";
 import { OrbitalScene } from "../world/scene";
 import "./chart.css";
 import "./styles/index.css";
@@ -56,6 +56,16 @@ import { applyTokens, savedTheme } from "./tokens";
 
 const startTime = Date.now() / 86_400_000 - UNIX_DAYS_TO_EPOCH;
 
+const VIEW_KEY = "earthsim:view";
+
+function readView(): string | null {
+  try {
+    return localStorage.getItem(VIEW_KEY);
+  } catch {
+    return null;
+  }
+}
+
 function stateFromUrl(): SimState {
   const params = new URLSearchParams(window.location.search);
 
@@ -69,7 +79,9 @@ function stateFromUrl(): SimState {
     }
   }
 
-  const initial: Partial<SavedState> = fromQuery(window.location.search, new SimState().toJSON());
+  // Primero lo guardado en este navegador y encima lo que diga el enlace.
+  const defaults = new SimState().toJSON();
+  const initial: Partial<SavedState> = { ...fromStored(readView(), defaults), ...fromQuery(window.location.search, defaults) };
 
   // Atajos y nombres antiguos que siguen entrando.
   const date = params.get("fecha");
@@ -135,6 +147,9 @@ const chartSession = new ChartSession({
   toParts: async () => ({ ephemeris: shardedEphemeris, deltaTDays: (jd: number) => deltaTFromTable(deltaT, jd) }),
 });
 
+// La hora de apertura no se escribe en la URL: recargar vuelve a «ahora».
+const initialState = { ...new SimState().toJSON(), DateTime: startTime };
+
 let hud: Hud | null = null;
 let panel: ChartPanel | null = null;
 const preferences = createPreferences(() => i18n.repaint());
@@ -154,6 +169,11 @@ hud = createHud(hudRoot, state, {
   demoText,
   chartName: () => panel?.label() ?? "",
   laserOn: () => scene.powers.laser,
+  // El enlace para compartir lleva siempre la fecha: quien lo abre ve el mismo instante.
+  shareLink: () => {
+    const query = toQuery(state.toJSON(), { ...initialState, DateTime: Number.NaN });
+    return `${window.location.origin}${window.location.pathname}${query}`;
+  },
   onOpenChart: () => panel?.toggle(),
   chartOpen: () => panel?.isOpen() ?? false,
   onOpenTutorial: () => tutorial.toggle(),
@@ -199,14 +219,17 @@ requestAnimationFrame(() =>
 );
 
 // La URL sigue al estado, cuando deja de cambiar.
-// La hora de apertura no se escribe en la URL: recargar vuelve a «ahora».
-const initialState = { ...new SimState().toJSON(), DateTime: startTime };
 let urlTimer = 0;
 state.on(() => {
   window.clearTimeout(urlTimer);
   urlTimer = window.setTimeout(() => {
     const query = toQuery(state.toJSON(), initialState, window.location.search);
     window.history.replaceState(null, "", `${window.location.pathname}${query}`);
+    try {
+      localStorage.setItem(VIEW_KEY, JSON.stringify(toStored(state.toJSON(), initialState)));
+    } catch {
+      /* sin almacenamiento: la vista no se recuerda */
+    }
   }, 400);
 });
 
