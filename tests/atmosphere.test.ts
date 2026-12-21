@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { airAt, horizonAt, refractionAt, standardAtmosphere } from "../core/atmosphere";
+import { airAt, horizonAt, refractionAt, standardAtmosphere, twilight } from "../core/atmosphere";
 import { refractionCoefficient } from "../core/horizon-view";
 
 describe("atmósfera estándar (ISA)", () => {
@@ -69,5 +69,14 @@ describe("atmósfera estándar (ISA)", () => {
     expect(horizonAt(0, "pt", 1013.25, 288.15).k).toBeCloseTo(oracle, 12);
     expect(ground.k).toBeCloseTo(oracle, 4);
     expect(ground.k).toBeLessThan(oracle);
+  });
+});
+
+describe("atardecer", () => {
+  it("es pleno con el Sol en el horizonte y no lo hay de día alto ni de noche", () => {
+    expect(twilight(0)).toBe(1);
+    expect(twilight(20)).toBe(0);
+    expect(twilight(-15)).toBe(0);
+    expect(twilight(6)).toBeGreaterThan(0);
   });
 });

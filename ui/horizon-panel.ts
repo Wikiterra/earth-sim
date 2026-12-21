@@ -92,7 +92,7 @@ export function createHorizonPanel(
     const option = node("option");
     option.value = value;
     i18n.paint(() => {
-      option.textContent = value === "pt" ? t("hz_refr_pt") : value === "0" ? t("hz_refr_off") : `k = ${value}`;
+      option.textContent = value === "pt" ? t("hz_refr_pt") : value === "0" ? t("hz_refr_off") : value === "0.5" ? t("hz_refr_cold") : value === "-0.2" ? t("hz_refr_hot") : `k = ${value}`;
     });
     refraction.append(option);
   }

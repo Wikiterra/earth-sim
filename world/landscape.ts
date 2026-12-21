@@ -57,6 +57,7 @@ import {
   Vector4,
   type WebGLRenderer,
 } from "three";
+import { twilight } from "../core/atmosphere";
 import { groundHeight, intersectGround, pickAim, pointAt, type AimInfo } from "../core/aim";
 import { refractionAt } from "../core/atmosphere";
 import { shapeView } from "../core/shape-horizon";
@@ -154,9 +155,18 @@ const SKY_FRAGMENT = /* glsl */ `
 varying vec3 vDir;
 uniform vec3 zenith;
 uniform vec3 horizonColor;
+/** Atardecer 0..1 y rumbo (x, z) del Sol: el naranja se concentra por su lado. */
+uniform float dusk;
+uniform vec2 sunSide;
 void main() {
-  float h = clamp(normalize(vDir).y, 0.0, 1.0);
-  gl_FragColor = vec4(mix(horizonColor, zenith, pow(h, 0.45)), 1.0);
+  vec3 dir = normalize(vDir);
+  float h = clamp(dir.y, 0.0, 1.0);
+  vec3 color = mix(horizonColor, zenith, pow(h, 0.45));
+  float toward = max(dot(dir.xz / max(length(dir.xz), 0.001), sunSide), 0.0);
+  float low = pow(1.0 - h, 5.0);
+  color = mix(color, vec3(0.95, 0.19, 0.035), dusk * low * (0.25 + 0.6 * pow(toward, 3.0)));
+  color += vec3(0.9, 0.42, 0.08) * dusk * pow(toward, 24.0) * pow(1.0 - h, 14.0) * 0.6;
+  gl_FragColor = vec4(color, 1.0);
   #include <colorspace_fragment>
 }
 `;
@@ -396,7 +406,7 @@ export class Landscape {
     this.sky = new Mesh(
       new SphereGeometry(1, 48, 24),
       new ShaderMaterial({
-        uniforms: { zenith: { value: new Color() }, horizonColor: { value: new Color() } },
+        uniforms: { zenith: { value: new Color() }, horizonColor: { value: new Color() }, dusk: { value: 0 }, sunSide: { value: new Vector2(0, 1) } },
         vertexShader: SKY_VERTEX,
         fragmentShader: SKY_FRAGMENT,
         side: BackSide,
@@ -516,6 +526,13 @@ export class Landscape {
     const sky = this.sky.material.uniforms;
     (sky.zenith!.value as Color).lerpColors(new Color("#040814"), new Color("#2a63a8"), 0.08 + day * 0.92);
     (sky.horizonColor!.value as Color).lerpColors(new Color("#1b2741"), new Color("#cfe0f2"), 0.12 + day * 0.88);
+    // Atardecer: la bruma del suelo toma el color del horizonte, así que se tiñe con él.
+    const dusk = twilight(sunDirection);
+    (sky.horizonColor!.value as Color).lerp(new Color("#e89466"), dusk * 0.7);
+    (sky.zenith!.value as Color).lerp(new Color("#3b3566"), dusk * 0.4);
+    const sunAzimuth = ((this.state.derived.SunAnglesGlobe as { azimuth: number }).azimuth * Math.PI) / 180;
+    (sky.sunSide!.value as Vector2).set(Math.sin(sunAzimuth), -Math.cos(sunAzimuth));
+    sky.dusk!.value = dusk;
     const ground = this.ground.material.uniforms;
     // Cada vértice sabe si es tierra o agua; aquí van los colores de las dos.
     const water = isWaterAt(this.state.ObserverLat, this.state.ObserverLong);
@@ -551,6 +568,7 @@ export class Landscape {
     const space = Math.min(Math.max((this.state.WalkAltitude - SPACE_FROM_M) / 100_000, 0), 1);
     (sky.zenith!.value as Color).lerp(new Color("#000000"), space);
     (sky.horizonColor!.value as Color).lerp(new Color("#05070d"), space);
+    sky.dusk!.value = dusk * (1 - space);
     const terrain = currentTerrain();
     const elevation = terrain ? groundAt(terrain, this.state.ObserverLat, this.state.ObserverLong).height : 0;
     if (this.surfaceSource) this.planet.update(this.state, this.surfaceSource, elevation);
@@ -992,6 +1010,9 @@ export class Landscape {
     const sunIntensity = e.ShowSun && el > 0 ? 0.4 + Math.sin(el) * 2.6 : 0;
     this.nearSun.position.copy(toSun).multiplyScalar(30);
     this.nearSun.intensity = sunIntensity;
+    // Con el Sol bajo, la luz directa llega anaranjada.
+    this.nearSun.color.set("#ffffff").lerp(new Color("#ff9a55"), twilight(elevation));
+    this.sunLight.color.copy(this.nearSun.color);
     this.nearAmbient.intensity = 0.35 + day * 0.8;
     this.nearFill.intensity = 0.22 + day * 0.55;
     this.sunLight.position.copy(toSun);

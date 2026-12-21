@@ -4,6 +4,7 @@ import {
   focalFromVerticalFov,
   opticalHorizon,
   visibilityAt,
+  REFRACTIONS,
   refractionCoefficient,
   targetData,
   viewData,
@@ -77,5 +78,16 @@ describe("visibilidad con la altura", () => {
     expect(visibilityAt(100_000, 0)).toBe(100_000);
     expect(visibilityAt(100_000, 12_000)).toBeGreaterThan(1_000_000);
     expect(visibilityAt(100_000, 400_000)).toBe(20_000_000);
+  });
+});
+
+describe("refracción extrema", () => {
+  it("sobre agua fría asoma lo oculto y sobre suelo caliente se esconde más", () => {
+    const hidden = (k: number) => targetData(30_000, 100, viewData(2, k)).objHidden;
+    expect(REFRACTIONS).toContain("0.5");
+    expect(REFRACTIONS).toContain("-0.2");
+    expect(hidden(0.5)).toBeLessThan(hidden(0.13));
+    expect(hidden(-0.2)).toBeGreaterThan(hidden(0.13));
+    expect(Number.isFinite(viewData(2, -0.2).refractedDip)).toBe(true);
   });
 });

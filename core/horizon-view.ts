@@ -18,7 +18,8 @@ import {
 } from "./physics";
 
 /** Cómo se elige k: de la presión y temperatura, o un valor fijo. */
-export const REFRACTIONS = ["pt", "0", "0.13", "0.17"] as const;
+// 0.5: aire sobre agua fría, asoma lo oculto. -0.2: sobre suelo caliente, se esconde más.
+export const REFRACTIONS = ["pt", "0", "0.13", "0.17", "0.5", "-0.2"] as const;
 export type Refraction = (typeof REFRACTIONS)[number];
 
 /** Focal del telescopio, en mm equivalentes a 35 mm. */

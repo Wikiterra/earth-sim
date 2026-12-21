@@ -164,3 +164,13 @@ export function horizonAt(
 }
 
 export { RHO0 };
+
+/**
+ * Cuánto de atardecer hay (0..1) según la altura del Sol en grados: empieza a
+ * 12°, es pleno con el Sol en el horizonte y se apaga a -10° (crepúsculo náutico).
+ */
+export function twilight(sunElevation: number): number {
+  const t = sunElevation >= 0 ? 1 - sunElevation / 12 : 1 + sunElevation / 10;
+  const x = Math.min(Math.max(t, 0), 1);
+  return x * x * (3 - 2 * x);
+}

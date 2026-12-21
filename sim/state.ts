@@ -168,7 +168,7 @@ export class SimState {
   WalkFov = WALK_FOV;
   /** Primera persona a pie: suelo curvado del globo, objetivos y prismáticos. */
   HorizonMode = false;
-  /** "pt" (presión y temperatura) o un k fijo: "0", "0.13", "0.17". */
+  /** "pt" (presión y temperatura) o un k fijo de `REFRACTIONS`. */
   Refraction = "pt";
   /** Focal del telescopio, mm equivalentes. */
   FocalMm = 35;
