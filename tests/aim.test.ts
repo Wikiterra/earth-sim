@@ -49,9 +49,7 @@ describe("apuntado láser", () => {
   });
 
   it("el objetivo más cercano gana al suelo; si no hay suelo, el rayo es cielo", () => {
-    expect(pickAim({ distance: 900 }, { distance: 120, index: 1 }, 3000)).toEqual({ kind: "target", target: 1, distance: 120, height: 0 });
-    expect(pickAim({ distance: 120 }, { distance: 900, index: 0 }, 3000)).toEqual({ kind: "ground", target: null, distance: 120, height: 0 });
-    expect(pickAim(null, null, 3000)).toEqual({ kind: "sky", target: null, distance: 3000, height: 0 });
-    expect(pickAim({ distance: 80 }, null, 3000).target).toBeNull();
+    expect(pickAim({ distance: 120 }, 3000)).toEqual({ kind: "ground", distance: 120, height: 0 });
+    expect(pickAim(null, 3000)).toEqual({ kind: "sky", distance: 3000, height: 0 });
   });
 });

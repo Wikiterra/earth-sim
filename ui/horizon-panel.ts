@@ -167,9 +167,7 @@ export function createHorizonPanel(
     // Blanco del láser: distancia y altura sobre su suelo, y parte oculta si es un objeto.
     if (aim && aim.kind !== "sky") {
       const label = (
-        aim.kind === "target"
-          ? t("aim_target").replace("%d", String((aim.target ?? 0) + 1)).replace("%s", "")
-          : t("aim_ground").replace("%s", "")
+        t("aim_ground").replace("%s", "")
       )
         .replace(/[·\-–—]\s*$/, "")
         .trim();

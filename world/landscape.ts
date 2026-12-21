@@ -19,7 +19,7 @@ import { soundSpeed } from "../core/flight";
 import { impactShake, restFeel, speedFov, stepFeel } from "../core/flight-feel";
 import { turnHero } from "../core/hero-turn";
 import { createClouds } from "./clouds";
-import { LOCAL_GROUND_TO_M, Planet, PLANET_FROM_M } from "./planet";
+import { LOCAL_GROUND_TO_M, Planet } from "./planet";
 import { RADIUS_FE } from "../core/astro";
 import { createDust } from "./dust";
 import { createSpray } from "./spray";
@@ -28,12 +28,10 @@ import { createHero, createLaser, HERO_EYES, HERO_PIVOT, loadRealHero, poseHero,
 import {
   AmbientLight,
   BackSide,
-  BoxGeometry,
   BufferAttribute,
   BufferGeometry,
   CircleGeometry,
   Color,
-  ConeGeometry,
   DirectionalLight,
   DoubleSide,
   Group,
@@ -43,9 +41,10 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
-  MeshStandardMaterial,
+  type MeshStandardMaterial,
   PCFSoftShadowMap,
   PerspectiveCamera,
+  Plane,
   Raycaster,
   RingGeometry,
   Scene,
@@ -87,9 +86,13 @@ import { drawHorizon } from "./horizon";
 const RINGS = 220;
 const SECTORS = 360;
 /** Acimut de cada objetivo (grados): separados para que no se tapen. */
-export const TARGET_AZIMUTH = [0, 3] as const;
-/** A partir de esta altura el objetivo se dibuja como montaña, no como mira. */
-const MOUNTAIN_HEIGHT = 150;
+/** El cielo empieza a oscurecerse aquí (m) y el suelo local a fundirse aquí. */
+const SPACE_FROM_M = 20_000;
+const GROUND_FADE_FROM_M = 10_000;
+const smooth = (from: number, to: number, x: number) => {
+  const t = Math.min(Math.max((x - from) / (to - from), 0), 1);
+  return t * t * (3 - 2 * t);
+};
 const M_PER_DEGREE = 111_320;
 /** Lado de la celda de piedras (m) y celdas a cada lado del observador. */
 const CELL_M = 11;
@@ -239,6 +242,8 @@ uniform float time;
 uniform vec3 sunDir;
 uniform vec3 skyColor;
 uniform float visibility;
+/** Parte del suelo local que ya deja ver el planeta, 0..1. */
+uniform float fade;
 /** Rumbo (x, z), fuerza y largo de la estela. */
 uniform vec4 wake;
 varying vec2 vRel;
@@ -260,6 +265,8 @@ float noise(vec2 p) {
 }
 
 void main() {
+  // Fundido punteado: sin transparencias ni problemas de orden.
+  if (fade > 0.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < fade) discard;
   // Manchas y motas ancladas al mundo: sin ellas, andar sobre llano no se ve.
   float specks = (noise(vWorld * 1.7) - 0.5) * (1.0 - smoothstep(10.0, 60.0, vDistance));
   float patches = (noise(vWorld * 0.11) - 0.5) * (1.0 - smoothstep(80.0, 600.0, vDistance));
@@ -310,12 +317,15 @@ void main() {
 }
 `;
 
+/** La superficie del agua bajo el héroe: se conserva lo que queda por encima. */
+const WATERLINE = new Plane(new Vector3(0, 1, 0), 0);
+
 export class Landscape {
   private readonly planet = new Planet(RADIUS_FE);
-  private surfaceSource: { geometry: BufferGeometry; material: ShaderMaterial } | null = null;
+  private surfaceSource: ShaderMaterial | null = null;
   readonly scene = new Scene();
   readonly camera = new PerspectiveCamera(50, 1, 1, 100_000);
-  /** Lo que está a unos metros: personaje, gnomon y su sombra. */
+  /** Lo que está a unos metros: el personaje y su sombra. */
   private readonly foreground = new Scene();
   private readonly nearCamera = new PerspectiveCamera(50, 1, 0.1, 600);
   private readonly avatar = createHero();
@@ -323,6 +333,9 @@ export class Landscape {
   private readonly laser = createLaser();
   /** Lo enciende la escena. */
   laserOn = false;
+  /** Metros de los pies bajo el agua; lo pone la escena. */
+  submerged = 0;
+  private splashLeft = 0;
   /** Segundos desde el disparo, para la animación. */
   private shot = 0;
   private clock = 0;
@@ -337,7 +350,6 @@ export class Landscape {
   private readonly flash = new Mesh(new SphereGeometry(0.09, 12, 8), new MeshBasicMaterial({ color: 0xffd0c0, transparent: true, depthWrite: false }));
   /** Fogonazo y anillo en el punto alcanzado por el láser. */
   private readonly impact = createImpact();
-  private readonly gnomon = new Mesh(new BoxGeometry(0.07, 2, 0.07), new MeshStandardMaterial({ color: 0xd9d4c8, roughness: 0.9 }));
   private readonly shadow = new Mesh(new CircleGeometry(FLAT_RADIUS_M, 48), new ShadowMaterial({ opacity: 0.45 }));
   private readonly nearSun = new DirectionalLight(0xfff4e0, 1);
   private readonly nearAmbient = new AmbientLight(0x8899bb, 0.9);
@@ -345,7 +357,6 @@ export class Landscape {
   private readonly nearFill = new DirectionalLight(0xbcd6ff, 0.6);
   private readonly sky: Mesh<SphereGeometry, ShaderMaterial>;
   private readonly ground: Mesh<BufferGeometry, ShaderMaterial>;
-  private readonly targetGroups = [new Group(), new Group()] as const;
   private readonly sunDirection = createLuminary("sun", 16);
   private readonly moonValue = createLuminary("moon", 12);
   private readonly sunLight = new DirectionalLight(0xfff4e0, 1.6);
@@ -360,7 +371,6 @@ export class Landscape {
   private sampling: Generator<void, void> | null = null;
   /** Dónde estaba el personaje al muestrear el terreno (m, este y sur). */
   private sampledAt = { x: 0, z: 0 };
-  private targetsKey = "";
   private farthest = 0;
   private readonly rocks = new InstancedMesh(
     new IcosahedronGeometry(1, 0),
@@ -410,6 +420,7 @@ export class Landscape {
           sunDir: { value: new Vector3(0, 1, 0) },
           skyColor: { value: new Color() },
           visibility: { value: 100_000 },
+          fade: { value: 0 },
           wake: { value: new Vector4() },
           shift: { value: new Vector2() },
           reach: { value: 1 },
@@ -426,7 +437,7 @@ export class Landscape {
     this.ground.frustumCulled = false;
 
     this.sunLight.position.set(-0.5, 0.8, 0.6);
-    this.scene.add(this.planet.group, this.sky, this.ground, this.sunLight, this.ambient, ...this.targetGroups, this.sunDirection, this.moonValue, this.rocks, this.impact, this.clouds.group);
+    this.scene.add(this.planet.group, this.sky, this.ground, this.sunLight, this.ambient, this.sunDirection, this.moonValue, this.rocks, this.impact, this.clouds.group);
 
     const shadowSettings = this.nearSun.shadow;
     this.nearSun.castShadow = true;
@@ -435,13 +446,12 @@ export class Landscape {
     shadowSettings.bias = -0.0005;
     this.shadow.rotation.x = -Math.PI / 2;
     this.shadow.receiveShadow = true;
-    this.gnomon.castShadow = true;
     const body = this.avatar.getObjectByName("body")!;
     body.add(this.laser, this.flash, this.speedFx.group);
     this.flash.position.set(0, HERO_EYES.y - HERO_PIVOT, HERO_EYES.z - 0.04);
     this.flash.visible = false;
     this.nearFill.position.set(0.4, 1.4, 2.2);
-    this.foreground.add(this.nearSun, this.nearAmbient, this.nearFill, this.avatar, this.gnomon, this.shadow, this.dust.mesh, this.spray.points);
+    this.foreground.add(this.nearSun, this.nearAmbient, this.nearFill, this.avatar, this.shadow, this.dust.mesh, this.spray.points);
     // El humano realista de Character-Studio llega aparte: hasta entonces se
     // ve la figura procedural de reserva.
     void loadRealHero(this.avatar).then((loaded) => {
@@ -470,18 +480,18 @@ export class Landscape {
     });
   }
 
-  /** La malla y el material del mapa general, para dibujar el planeta desde el aire. */
-  setSurface(geometry: BufferGeometry, material: ShaderMaterial): void {
-    this.surfaceSource = { geometry, material };
+  /** El material del mapa general, para dibujar el planeta desde el aire. */
+  setSurface(material: ShaderMaterial): void {
+    this.surfaceSource = material;
   }
 
-  /** Avisa del objetivo apuntado (o de que el láser se apagó). */
+  /** Avisa de lo apuntado (o de que el láser se apagó). */
   setAimListener(listener: (info: AimInfo | null) => void): void {
     this.aimListener = listener;
   }
 
   private publishAim(info: AimInfo | null): void {
-    const key = info ? `${info.kind}|${info.target}|${info.distance.toFixed(1)}|${info.height.toFixed(1)}` : "";
+    const key = info ? `${info.kind}|${info.distance.toFixed(1)}|${info.height.toFixed(1)}` : "";
     if (key === this.aimKey) return;
     this.aimKey = key;
     this.aimListener?.(info);
@@ -516,6 +526,17 @@ export class Landscape {
     ] as const) {
       (uniform.value as Color).lerpColors(new Color(dark), new Color(bright), light);
     }
+    // Al subir, los colores se acercan a los del mapa antes de fundirse con él.
+    const toMap = smooth(2_000, 20_000, this.state.WalkAltitude) * light;
+    for (const [uniform, map] of [
+      [ground.nearColor!, "#5d7a3f"],
+      [ground.farColor!, "#6f8a58"],
+      [ground.seaNear!, "#1d4f80"],
+      [ground.seaFar!, "#2c5f8c"],
+    ] as const) {
+      (uniform.value as Color).lerp(new Color(map), toMap);
+    }
+    ground.fade!.value = smooth(GROUND_FADE_FROM_M, LOCAL_GROUND_TO_M, this.state.WalkAltitude);
     ground.daylight!.value = light;
     ground.snowline!.value = Math.max(300, 5200 - 60 * Math.abs(this.state.ObserverLat));
     ground.reach!.value = this.data.distance;
@@ -523,10 +544,12 @@ export class Landscape {
     // La bruma es del aire: por encima de la atmósfera deja de tapar el suelo.
     ground.visibility!.value = this.state.Visibility * Math.exp(Math.min(this.state.WalkAltitude / 8000, 30));
     // Y el cielo se vuelve negro.
-    const space = Math.min(Math.max((this.state.WalkAltitude - PLANET_FROM_M) / 100_000, 0), 1);
+    const space = Math.min(Math.max((this.state.WalkAltitude - SPACE_FROM_M) / 100_000, 0), 1);
     (sky.zenith!.value as Color).lerp(new Color("#000000"), space);
     (sky.horizonColor!.value as Color).lerp(new Color("#05070d"), space);
-    if (this.surfaceSource) this.planet.update(this.state, this.surfaceSource.geometry, this.surfaceSource.material);
+    const terrain = currentTerrain();
+    const elevation = terrain ? groundAt(terrain, this.state.ObserverLat, this.state.ObserverLong).height : 0;
+    if (this.surfaceSource) this.planet.update(this.state, this.surfaceSource, elevation);
     this.ground.visible = this.state.WalkAltitude < LOCAL_GROUND_TO_M;
     (ground.skyColor!.value as Color).copy(sky.horizonColor!.value as Color);
 
@@ -534,7 +557,6 @@ export class Landscape {
       this.buildGround();
       this.applyRelief(water);
     } else this.rocks.visible = false;
-    this.buildTargets();
     this.placeCamera(point);
     this.placeBodies();
     this.placeForeground(day);
@@ -542,7 +564,17 @@ export class Landscape {
 
   /** Altura de los pies del personaje: 0 en el suelo, la del vuelo si sube. */
   private feetHeight(): number {
-    return Math.max(0, this.state.WalkAltitude - EYE_HEIGHT_M);
+    return Math.max(0, this.state.WalkAltitude - EYE_HEIGHT_M) - this.depth();
+  }
+
+  /** Hundimiento con el cabeceo de quien flota. */
+  private depth(): number {
+    return this.submerged > 0 ? this.submerged + Math.sin(this.clock * 2.1) * 0.06 * Math.min(this.submerged, 1) : 0;
+  }
+
+  /** Chapuzón: agua que salta alrededor, más cuanto más fuerte se cae. */
+  splash(speed: number): void {
+    this.splashLeft = Math.min(0.15 + speed * 0.02, 0.6);
   }
 
   /** Punto al que mira la cámara en tercera persona: el centro del héroe. */
@@ -557,7 +589,7 @@ export class Landscape {
    */
   private viewpoint(): Vector3 {
     const e = this.state;
-    if (e.HorizonMode) return new Vector3(0, e.WalkAltitude, 0);
+    if (e.HorizonMode) return new Vector3(0, e.WalkAltitude - this.depth(), 0);
     const h = (e.WalkHeading * Math.PI) / 180;
     // Muy alto, la cámara sube y mira hacia abajo para que el mundo quede bajo el héroe.
     const high = Math.min(Math.max((e.WalkAltitude - 50_000) / 2_000_000, 0), 1);
@@ -844,54 +876,6 @@ export class Landscape {
     this.rocks.instanceMatrix.needsUpdate = true;
   }
 
-  private targetList(): Array<{ distance: number; high: number }> {
-    const e = this.state;
-    return [
-      { distance: e.TargetDistance, high: e.TargetHeight },
-      { distance: e.Target2Distance, high: e.Target2Height },
-    ];
-  }
-
-  /** Cada objetivo se planta en la superficie curva, inclinado con la vertical local. */
-  private buildTargets(): void {
-    const { radius } = this.data;
-    const list = this.targetList();
-    const key = `${radius.toFixed(0)}|${list.map((o) => `${o.distance}:${o.high}`).join("|")}`;
-    if (key === this.targetsKey) return;
-    this.targetsKey = key;
-
-    list.forEach(({ distance, high }, i) => {
-      const group = this.targetGroups[i]!;
-      clearGroup(group);
-      group.visible = distance > 0;
-      if (distance <= 0) return;
-
-      if (high >= MOUNTAIN_HEIGHT) {
-        const mountain = new Mesh(new ConeGeometry(high * 1.5, high, 48), new MeshLambertMaterial({ color: 0x7a6a52 }));
-        mountain.position.y = high / 2;
-        group.add(mountain);
-      } else {
-        // Mira de diez tramos rojos y blancos: cada uno es un décimo de la altura.
-        const segment = high / 10;
-        for (let t = 0; t < 10; t += 1) {
-          const box = new Mesh(
-            new BoxGeometry(high * 0.08, segment, high * 0.08),
-            new MeshLambertMaterial({ color: t % 2 === 0 ? 0xd8432f : 0xf4f4f4 }),
-          );
-          box.position.y = segment * (t + 0.5);
-          group.add(box);
-        }
-      }
-
-      const az = (TARGET_AZIMUTH[i]! * Math.PI) / 180;
-      const p = surfacePoint(distance, radius);
-      group.position.set(p.ahead * Math.sin(az), -p.drop, -p.ahead * Math.cos(az));
-      const tilt = Math.sin(p.angle);
-      const up = new Vector3(Math.sin(az) * tilt, Math.cos(p.angle), -Math.cos(az) * tilt);
-      group.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), up);
-    });
-  }
-
   /** Niebla por estar dentro de una nube, 0..1. */
   veil = 0;
   private feel = restFeel();
@@ -974,11 +958,6 @@ export class Landscape {
     // El relieve sube como mucho media altura del ojo.
     let near = (0.35 * height * Math.max(Math.cos(halfAngle), 0.2)) / Math.sin(downAngle);
     let far = this.farthest;
-    for (const { distance, high } of this.targetList()) {
-      if (distance <= 0) continue;
-      near = Math.min(near, distance * 0.5);
-      far = Math.max(far, distance + high * 2);
-    }
     if (this.planet.farthest > 0) {
       far = Math.max(far, this.planet.farthest);
       // La profundidad no da para metros y millones de metros a la vez.
@@ -999,7 +978,7 @@ export class Landscape {
     return Math.asin(Math.min(Math.max(dir.y, -1), 1));
   }
 
-  /** Personaje, gnomon y luz cercana. */
+  /** Personaje y luz cercana. */
   private placeForeground(day: number): void {
     const e = this.state;
     const { azimuth, elevation } = e.derived.SunAnglesGlobe as { azimuth: number; elevation: number };
@@ -1019,10 +998,7 @@ export class Landscape {
     this.avatar.position.set(0, this.feetHeight(), 0);
     this.avatar.rotation.y = (-this.heroYaw * Math.PI) / 180;
     this.laser.visible = this.laserOn;
-    // El gnomon (2 m) está clavado en el mundo: al andar se queda atrás.
-    this.gnomon.position.set(1.6 - this.walked.x, 1, -5 - this.walked.z);
-    this.gnomon.visible = !e.HorizonMode;
-    this.shadow.visible = !e.HorizonMode;
+    this.shadow.visible = !e.HorizonMode && this.submerged === 0;
 
     this.daylight = day;
     (this.ground.material.uniforms.sunDir!.value as Vector3).copy(toSun);
@@ -1046,6 +1022,8 @@ export class Landscape {
     );
     this.heroYaw = turn.yaw;
     this.frameCamera(dt, speed, turn.rate);
+    // El cabeceo de quien flota se ve en la figura, fotograma a fotograma.
+    if (this.submerged > 0) this.avatar.position.y = this.feetHeight();
     this.dust.update(dt);
     if (this.stepSampling(SAMPLING_BUDGET_MS)) {
       // La altura pudo cambiar mientras tanto: si toca otra malla, se encarga ya.
@@ -1058,7 +1036,9 @@ export class Landscape {
     const trail = pose.phase === "fly" && !e.HorizonMode ? wake(Math.abs(speed), e.WalkAltitude) : { strength: 0, length: 0 };
     const course = (e.WalkHeading * Math.PI) / 180;
     (water.wake!.value as Vector4).set(Math.sin(course), -Math.cos(course), trail.strength, trail.length);
-    this.spray.update(dt, course, this.overWater ? trail.strength : 0);
+    this.splashLeft = Math.max(0, this.splashLeft - dt);
+    if (this.splashLeft > 0) this.spray.update(dt, course, 1, true);
+    else this.spray.update(dt, course, this.overWater ? trail.strength : 0);
     this.clouds.group.visible = !e.HorizonMode && e.ShowClouds;
     this.veil = this.clouds.group.visible ? this.clouds.update(e.ObserverLat, e.ObserverLong, this.camera.position.y, this.daylight) : 0;
     poseHero(this.avatar, { ...pose, pitch: e.WalkPitch, firing: this.laserOn, speed, bank: this.feel.bank * 1.4 + (pose.phase === "fly" ? pose.strafe * 0.35 : 0) }, dt, this.clock);
@@ -1075,28 +1055,13 @@ export class Landscape {
 
   /**
    * Rayo del centro de la cámara (a donde mira el ratón o el joystick derecho)
-   * contra los objetivos y el suelo curvo. El láser va siempre recto desde los
+   * contra el suelo curvo. El láser va siempre recto desde los
    * ojos del héroe hasta ese punto; si no toca nada, sigue hacia el cielo.
    */
   private computeAim(): { point: Vector3; info: AimInfo } | null {
     const ray = new Raycaster();
     this.camera.updateMatrixWorld();
     ray.setFromCamera(new Vector2(0, 0), this.camera);
-    const visible = this.targetGroups.filter((group) => group.visible);
-    let target: { distance: number; index: number } | null = null;
-    let targetPoint: Vector3 | null = null;
-    if (visible.length > 0) {
-      const hit = ray.intersectObjects(visible, true)[0];
-      if (hit) {
-        const index = this.targetGroups.findIndex(
-          (group) => group === hit.object || group.children.some((child) => child === hit.object),
-        );
-        if (index >= 0) {
-          target = { distance: hit.distance, index };
-          targetPoint = hit.point.clone();
-        }
-      }
-    }
     const { origin, direction } = ray.ray;
     const ground = intersectGround(
       { x: origin.x, y: origin.y, z: origin.z },
@@ -1105,11 +1070,9 @@ export class Landscape {
       Math.min(AIM_MAX_M, this.camera.far * 0.92),
     );
     const sky = Math.min(AIM_SKY_M, this.camera.far * 0.5);
-    const info = pickAim(ground, target, sky);
+    const info = pickAim(ground, sky);
     let point: Vector3;
-    if (info.kind === "target" && targetPoint) {
-      point = targetPoint;
-    } else if (info.kind === "ground" && ground) {
+    if (info.kind === "ground" && ground) {
       point = new Vector3(ground.point.x, ground.point.y, ground.point.z);
     } else {
       const far = pointAt(
@@ -1177,7 +1140,10 @@ export class Landscape {
     if (this.state.HorizonMode) return;
     renderer.autoClear = false;
     renderer.clearDepth();
+    // El héroe va en otra pasada: lo que está bajo el agua se recorta aquí.
+    if (this.submerged > 0) renderer.clippingPlanes = [WATERLINE];
     renderer.render(this.foreground, this.nearCamera);
+    renderer.clippingPlanes = [];
     renderer.autoClear = true;
   }
 
@@ -1218,7 +1184,6 @@ export class Landscape {
 
   dispose(): void {
     this.disposed = true;
-    for (const group of this.targetGroups) clearGroup(group);
     this.foreground.traverse((object) => {
       const mesh = object as Partial<Mesh<BufferGeometry, MeshStandardMaterial>> & { userData?: { shared?: boolean } };
       // El esqueleto es de este clon, con su textura de huesos.
@@ -1275,11 +1240,3 @@ function createImpact(): Group {
   return group;
 }
 
-function clearGroup(group: Group): void {
-  for (const child of [...group.children]) {
-    const mesh = child as Mesh<BufferGeometry, MeshLambertMaterial>;
-    mesh.geometry.dispose();
-    mesh.material.dispose();
-    group.remove(mesh);
-  }
-}

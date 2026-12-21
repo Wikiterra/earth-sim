@@ -25,9 +25,11 @@ const TURBO = { thrust: 350, top: 1500 };
 /** Freno en el aire al soltar el avance (m/s²), hasta quedar flotando. */
 const BRAKE_MPS2 = 80;
 const REVERSE_MPS = 40;
-const MAX_SPEED_MPS = 3_000_000;
+const MAX_SPEED_MPS = 200_000;
 /** Cada tantos metros de altura el héroe puede ir otra vez su velocidad de base. */
-const BOOST_EVERY_M = 3000;
+const BOOST_EVERY_M = 37_000;
+/** El empuje crece menos que la punta: la aceleración se nota más suave. */
+const THRUST_GROWTH = 0.85;
 
 /** Cuánto multiplica la altura el empuje y la velocidad punta. */
 export function altitudeBoost(altitude: number): number {
@@ -64,7 +66,7 @@ export interface Thrust {
 export function flightStep(speed: number, { throttle, turbo, pitch, altitude }: Thrust, dt: number): number {
   const base = turbo && throttle > 0 ? TURBO : CRUISE;
   const boost = altitudeBoost(altitude);
-  const engine = { thrust: base.thrust * boost, top: base.top * boost };
+  const engine = { thrust: base.thrust * boost ** THRUST_GROWTH, top: base.top * boost };
   const drag = (engine.thrust / engine.top ** 2) * airRatio(altitude);
   if (throttle > 0.05) {
     const gravity = GRAVITY_MPS2 * Math.sin((pitch * Math.PI) / 180);

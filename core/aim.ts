@@ -1,15 +1,13 @@
 /**
  * aim.ts — apuntado láser en 3D: corte del rayo de la vista con el suelo curvo
- * (o plano) y con los objetivos. Matemática pura en metros y coordenadas de la
+ * (o plano). Matemática pura en metros y coordenadas de la
  * escena a pie (x este, y arriba, z sur), sin three, para poder probarla.
  */
 
-export type AimKind = "ground" | "target" | "sky";
+export type AimKind = "ground" | "sky";
 
 export interface AimInfo {
   kind: AimKind;
-  /** Número del objetivo alcanzado (0 o 1), si lo es. */
-  target: number | null;
   /** Distancia sobre el terreno desde el observador al punto de impacto (m). */
   distance: number;
   /** Altura del punto de impacto sobre el suelo que tiene debajo (m); 0 en el suelo. */
@@ -82,15 +80,8 @@ export function intersectGround(
   return null;
 }
 
-/** Decide qué alcanza el rayo: el objetivo más cercano o el suelo; si nada, el cielo. */
-export function pickAim(
-  ground: { distance: number } | null,
-  target: { distance: number; index: number } | null,
-  skyDistance: number,
-): AimInfo {
-  if (target && (!ground || target.distance <= ground.distance)) {
-    return { kind: "target", target: target.index, distance: target.distance, height: 0 };
-  }
-  if (ground) return { kind: "ground", target: null, distance: ground.distance, height: 0 };
-  return { kind: "sky", target: null, distance: skyDistance, height: 0 };
+/** Decide qué alcanza el rayo: el suelo o, si nada, el cielo. */
+export function pickAim(ground: { distance: number } | null, skyDistance: number): AimInfo {
+  if (ground) return { kind: "ground", distance: ground.distance, height: 0 };
+  return { kind: "sky", distance: skyDistance, height: 0 };
 }

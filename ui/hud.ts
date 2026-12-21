@@ -236,6 +236,10 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
   const aimReadout = legendRow("laser", "◈", "laser").value;
   aimReadout.hidden = true;
 
+  // Qué modelo y qué proyección es la geometría elegida.
+  const worldNote = document.createElement("p");
+  worldNote.className = "legend-note world-note";
+
   const rangeReadout = document.createElement("span");
   rangeReadout.className = "legend-note range-note";
   rangeReadout.hidden = true;
@@ -267,14 +271,11 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
     if (!aim) return;
     const distance = formatDistance(aim.distance, options.preferences.units);
     aimReadout.textContent =
-      aim.kind === "target"
-        ? t("aim_target").replace("%d", String((aim.target ?? 0) + 1)).replace("%s", distance)
-        : aim.kind === "ground"
+      aim.kind === "ground"
           ? t("aim_ground").replace("%s", distance)
           : t("aim_sky");
-    aimReadout.classList.toggle("aim-lock", aim.kind === "target");
   };
-  legendBody.append(rangeReadout, legendHint, eclipsePills);
+  legendBody.append(rangeReadout, legendHint, eclipsePills, worldNote);
 
   const chartReadout = button();
   chartReadout.className = "chart-chip";
@@ -552,6 +553,7 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
 
     timelineBar.refresh();
 
+    worldNote.textContent = t(`world_${state.WorldShape}`);
     SHAPES.forEach((forma, i) => shapeButtons[i]?.setAttribute("aria-pressed", String(state.WorldShape === forma)));
     const shapeText = shapeButton.querySelector(".txt");
     // En estrecho se esconde el rótulo y queda el nombre de la forma.

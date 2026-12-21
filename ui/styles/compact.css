@@ -200,7 +200,7 @@
     display: flex;
   }
 
-  .readout:not(.open) :is(.legend-row.flat, .legend-row.noon, .legend-row.horizon, .legend-pills, .range-note) {
+  .readout:not(.open) :is(.legend-row.flat, .legend-row.noon, .legend-row.horizon, .legend-pills, .range-note, .world-note) {
     display: none;
   }
 }

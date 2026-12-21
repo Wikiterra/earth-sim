@@ -52,6 +52,7 @@ import { AIRBORNE_M, airRatio, fallStep, flightStep, fly, JUMP_MPS, soundSpeed }
 import type { AimInfo } from "../core/aim";
 import { ChartLayers } from "./chart-layers";
 import { isWaterAt } from "./sky";
+import { floatStep, type Dive } from "../core/water";
 import { strideRate } from "../core/hero-blend";
 import { createSound, isMuted, setMuted } from "./sound";
 import { createFlightHud, type FlightHud } from "./flight-hud";
@@ -80,6 +81,8 @@ const DETAIL_KM_PER_PIXEL = 5;
 /** Grados por píxel de ratón capturado. */
 
 /** Hay un panel o un menú que Esc debe cerrar antes que salir. */
+/** Velocidad máxima con la que se entra en el agua (m/s): lo demás lo frena el golpe. */
+const MAX_DIVE_MPS = 9;
 const overlayOpen = () => document.querySelector(".sheet:not([hidden]), .menu-panel:not([hidden])") !== null;
 
 const ROTATE_DEG = 200;
@@ -134,6 +137,8 @@ export class OrbitalScene {
   private aimListener: ((info: AimInfo | null) => void) | null = null;
   /** Velocidad vertical del salto a pie (m/s). */
   private jumpVy = 0;
+  /** Cuánto se ha hundido el héroe en el agua. */
+  private dive: Dive = { depth: 0, velocity: 0 };
   /** Velocidad de vuelo a lo largo de la mirada (m/s); negativa, hacia atrás. */
   private airspeed = 0;
   private readonly flightHud: FlightHud;
@@ -426,6 +431,7 @@ export class OrbitalScene {
       this.powers.laser = false;
       this.jumpVy = 0;
       this.airspeed = 0;
+      this.dive = { depth: 0, velocity: 0 };
       this.flightHud.show(0, 0);
       this.flightHud.veil(0);
       this.sound.silence();
@@ -446,7 +452,7 @@ export class OrbitalScene {
           });
         }
         this.landscape.laserOn = this.powers.laser;
-        if (this.mesh) this.landscape.setSurface(this.mesh.geometry, this.mesh.material as ShaderMaterial);
+        if (this.mesh) this.landscape.setSurface(this.mesh.material as ShaderMaterial);
         this.landscape.refresh();
       }
     } else if (this.landscape) {
@@ -702,7 +708,8 @@ export class OrbitalScene {
     if (!e.WalkMode) return;
     if (e.HeroPhase === "walk") {
       e.HeroPhase = "jump";
-      this.jumpVy = JUMP_MPS;
+      // Desde el agua se salta la mitad.
+      this.jumpVy = this.dive.depth > 0.3 ? JUMP_MPS / 2 : JUMP_MPS;
       e.update();
     } else if (e.HeroPhase === "jump") {
       e.HeroPhase = "fly";
@@ -970,6 +977,28 @@ export class OrbitalScene {
     }
   };
 
+  /** Golpe contra el suelo o chapuzón, según dónde se caiga. */
+  private touchDown(speed: number, water: boolean): void {
+    if (water) {
+      this.dive = { depth: 0, velocity: Math.min(speed, MAX_DIVE_MPS) };
+      this.landscape?.splash(speed);
+      this.sound.step(true);
+      return;
+    }
+    this.landscape?.land(speed);
+    this.sound.thud(speed);
+  }
+
+  /** En el agua manda la flotación; fuera, se sale enseguida. */
+  private float(dt: number, swimming: boolean): void {
+    const before = this.dive.depth;
+    if (swimming) this.dive = floatStep(this.dive, dt);
+    else this.dive = { depth: this.dive.depth * Math.max(0, 1 - dt * 8), velocity: 0 };
+    if (this.landscape) this.landscape.submerged = this.dive.depth > 0.01 ? this.dive.depth : 0;
+    // Mientras se hunde o emerge cambian la cámara y el horizonte; ya flotando, nada.
+    if (Math.abs(this.dive.depth - before) > 0.002) this.state.update();
+  }
+
   private playSounds(dt: number, move: number, turbo: boolean): void {
     const e = this.state;
     const water = isWaterAt(e.ObserverLat, e.ObserverLong);
@@ -1055,7 +1084,10 @@ export class OrbitalScene {
 
     // Solo se anda sobre el suelo: en el aire se flota o se vuela.
     if (e.HeroPhase === "walk" && e.WalkAltitude > AIRBORNE_M) e.HeroPhase = "fly";
+    const onWater = isWaterAt(e.ObserverLat, e.ObserverLong);
     let speed = walkSpeed(e.WalkAltitude, e.HeroPhase === "walk" ? turbo : false);
+    // Nadando se avanza a un tercio.
+    if (onWater && e.HeroPhase === "walk") speed /= 3;
     let ahead = forward;
     // Solo Espacio despega; el turbo en el suelo es correr.
     if (e.HeroPhase === "jump") {
@@ -1064,8 +1096,7 @@ export class OrbitalScene {
       speed = walkSpeed(EYE_HEIGHT_M, turbo) * 1.15;
       if (e.WalkAltitude <= EYE_HEIGHT_M && this.jumpVy <= 0) {
         // Aterrizaje: vuelve al suelo y frena el salto.
-        this.landscape?.land(-this.jumpVy);
-        this.sound.thud(-this.jumpVy);
+        this.touchDown(-this.jumpVy, onWater);
         e.WalkAltitude = EYE_HEIGHT_M;
         e.HeroPhase = "walk";
         this.jumpVy = 0;
@@ -1090,8 +1121,7 @@ export class OrbitalScene {
         speed = Math.abs(next.ground);
         ahead = Math.sign(next.ground);
         if (next.altitude <= EYE_HEIGHT_M + 1e-4 && sink > 0) {
-          this.landscape?.land(sink);
-          this.sound.thud(sink);
+          this.touchDown(sink, onWater);
           e.HeroPhase = "walk";
           this.airspeed = 0;
         }
@@ -1100,6 +1130,7 @@ export class OrbitalScene {
       this.airspeed = 0;
     }
     this.flightHud.show(e.HeroPhase === "fly" ? Math.abs(this.airspeed) : 0, e.WalkAltitude);
+    this.float(dt, onWater && e.HeroPhase === "walk");
 
     // Movimiento horizontal relativo a la cámara (2D en el suelo; en el aire,
     // la componente horizontal del vuelo). La cámara no gira al moverse.

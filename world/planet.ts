@@ -1,6 +1,6 @@
 /**
- * planet.ts — el mundo entero visto desde el aire, en Explorar. Reutiliza la malla y el material
- * del mapa general (mismos colores, día y noche y escala) y lo coloca, en metros, con el punto del
+ * planet.ts — el mundo entero visto desde el aire, en Explorar. Usa el material
+ * del mapa general, sobre una malla sin el relieve exagerado del mapa (mismos colores, día y noche y escala) y lo coloca, en metros, con el punto del
  * observador justo debajo del héroe. Lleva el domo como límite del cielo.
  */
 
@@ -21,10 +21,11 @@ import {
 } from "three";
 import { latLngToScene, type Shape } from "../core/world-geometry";
 import { aThree, UNITS_PER_KM } from "./space";
+import { buildGeometry } from "./surface";
 
 /** A partir de esta altura (m) se ve el planeta; el paisaje local se apaga más arriba. */
-export const PLANET_FROM_M = 20_000;
-export const LOCAL_GROUND_TO_M = 150_000;
+export const PLANET_FROM_M = 5_000;
+export const LOCAL_GROUND_TO_M = 40_000;
 /** Metros por unidad de la escena del mapa. */
 const METERS_PER_UNIT = 1000 / UNITS_PER_KM;
 
@@ -46,6 +47,7 @@ export class Planet {
   );
   private source: ShaderMaterial | null = null;
   private domeKey = "";
+  private shape: Shape | null = null;
   private reach = 0;
 
   constructor(private readonly radiusKm: number) {
@@ -61,11 +63,16 @@ export class Planet {
     return this.group.visible ? this.reach : 0;
   }
 
-  update(state: PlanetState, geometry: BufferGeometry, material: ShaderMaterial): void {
+  /** `elevation`: metros del suelo del observador sobre el mar. */
+  update(state: PlanetState, material: ShaderMaterial, elevation: number): void {
     const altitude = state.WalkAltitude;
     this.group.visible = altitude > PLANET_FROM_M;
     if (!this.group.visible) return;
-    this.surface.geometry = geometry;
+    if (this.shape !== state.WorldShape) {
+      this.shape = state.WorldShape;
+      this.surface.geometry.dispose();
+      this.surface.geometry = buildGeometry(state.WorldShape, this.radiusKm);
+    }
     if (material !== this.source) {
       this.source = material;
       // Mismos uniformes (sol, luna, textura), sin el hueco del parche de detalle del mapa.
@@ -90,7 +97,8 @@ export class Planet {
     const east = new Vector3().crossVectors(north, up);
     // En el paisaje: este = +x, arriba = +y, norte = −z.
     const turn = new Matrix4().makeBasis(east, up, north.clone().negate()).transpose();
-    const sink = Math.max(200, altitude * 0.003);
+    // Algo hundido: el suelo local, mientras dura, va por delante.
+    const sink = Math.max(800 + Math.max(elevation, 0), altitude * 0.004);
     this.group.matrix
       .makeTranslation(0, -sink, 0)
       .multiply(new Matrix4().makeScale(METERS_PER_UNIT, METERS_PER_UNIT, METERS_PER_UNIT))
@@ -121,7 +129,8 @@ export class Planet {
   }
 
   dispose(): void {
-    // La geometría y los uniformes del suelo son del mapa: aquí solo lo propio.
+    // Los uniformes son del mapa: aquí solo lo propio.
+    this.surface.geometry.dispose();
     if (this.source) (this.surface.material as Material).dispose();
     this.dome.geometry.dispose();
     (this.dome.material as Material).dispose();

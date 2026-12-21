@@ -7,8 +7,8 @@ const DROPS = 360;
 
 export interface Spray {
   points: Points;
-  /** `course` en radianes; `strength` 0..1 (0: no sale agua nueva). */
-  update(dt: number, course: number, strength: number): void;
+  /** `course` en radianes; `strength` 0..1 (0: no sale agua nueva); `splash`, chapuzón en el sitio. */
+  update(dt: number, course: number, strength: number, splash?: boolean): void;
   dispose(): void;
 }
 
@@ -44,7 +44,7 @@ export function createSpray(): Spray {
     dispose() {
       (points.material as PointsMaterial).map?.dispose();
     },
-    update(dt, course, strength) {
+    update(dt, course, strength, splash = false) {
       if (strength > 0) alive = 1.5;
       else alive -= dt;
       points.visible = alive > 0;
@@ -55,15 +55,15 @@ export function createSpray(): Spray {
         const i = next * 3;
         next = (next + 1) % DROPS;
         const side = Math.random() < 0.5 ? -1 : 1;
-        const out = 0.8 + Math.random() * 1.4;
-        const along = 8 - Math.random() * 10;
+        const out = splash ? 0.2 + Math.random() * 0.8 : 0.8 + Math.random() * 1.4;
+        const along = splash ? Math.random() * 1.6 - 0.8 : 8 - Math.random() * 10;
         positions[i] = -ahead.z * side * out + ahead.x * along;
         positions[i + 1] = 0;
         positions[i + 2] = ahead.x * side * out + ahead.z * along;
         const push = 1.5 + Math.random() * 3;
-        const drag = 4 + Math.random() * 8;
+        const drag = splash ? 0 : 4 + Math.random() * 8;
         velocities[i] = -ahead.z * side * push - ahead.x * drag;
-        velocities[i + 1] = 4 + Math.random() * 9 * strength;
+        velocities[i + 1] = splash ? 2 + Math.random() * 4 : 4 + Math.random() * 9 * strength;
         velocities[i + 2] = ahead.x * side * push - ahead.z * drag;
       }
       for (let i = 0; i < DROPS * 3; i += 3) {
