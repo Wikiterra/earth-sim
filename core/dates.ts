@@ -79,11 +79,12 @@ export function utcHours(dateTime: number): number {
 const dialWrap = (lng: number) => posMod(lng + 180, 360) - 180;
 
 /**
- * Meridiano de cada número de la esfera horaria: las horas que se suman al UTC
- * (0 en Greenwich, creciendo hacia el este; el 12 en el antimeridiano).
+ * Meridiano de cada número del reloj: la hora UTC a la que el Sol pasa por él
+ * (12 en Greenwich, 0 en el antimeridiano). Crece hacia el oeste, como el Sol: en
+ * el disco, en sentido horario, igual que el reloj del mapa de Gleason (1892).
  */
 export function dialLng(hour: number): number {
-  return dialWrap(15 * hour);
+  return dialWrap(15 * (12 - hour));
 }
 
 /** Meridiano donde es mediodía a esa hora UTC: por ahí va la aguja, siguiendo al Sol. */

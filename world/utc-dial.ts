@@ -1,7 +1,8 @@
 /**
- * utc-dial.ts — las 24 horas sobre el mapa: cada meridiano dice cuántas horas
- * sumar al UTC (0 en Greenwich, hacia el este), con el borde y una aguja en el
- * meridiano donde ahora es mediodía.
+ * utc-dial.ts — las 24 horas sobre el mapa: cada meridiano lleva la hora UTC a la
+ * que el Sol pasa por él (12 en Greenwich, crece hacia el oeste = sentido horario
+ * en el disco), con el borde y una aguja en el meridiano donde ahora es mediodía.
+ * La aguja señala, por tanto, el número de la hora UTC actual.
  */
 
 import { BufferGeometry, Float32BufferAttribute, Group, Line, LineBasicMaterial, LineSegments, type Vector3 } from "three";
@@ -34,7 +35,7 @@ export class UtcDial {
     for (const label of this.labels) label.visible = on;
     if (!on) return;
     // Resalta el número bajo la aguja.
-    const now = (Math.round(12 - hours) + 24) % 24;
+    const now = Math.round(hours) % 24;
     this.labels.forEach((label, hour) => label.element.classList.toggle("now", hour === now));
     // Un pelo por encima de las líneas fijas, para que no se confundan.
     this.hand.geometry.setAttribute("position", new Float32BufferAttribute(this.meridian(shape, noonLng(hours), 1.3), 3));

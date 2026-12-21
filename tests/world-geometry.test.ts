@@ -115,3 +115,17 @@ describe("formas del mundo", () => {
     expect(node).toEqual(latLngToScene("sphere", RADIUS, 90 - (j * 180) / GRID_LAT, -180 + (i * 360) / GRID_LNG));
   });
 });
+
+describe("medidas del disco (mapa de Gleason)", () => {
+  const radial = (lat: number) => {
+    const [x, y] = latLngToScene("disc", 20015, lat, 0);
+    return Math.hypot(x, y);
+  };
+  it("del polo norte al borde hay media circunferencia: π × 6.371 km = 20.015 km", () => {
+    expect(radial(90)).toBe(0);
+    expect(Math.abs(radial(-90) - Math.PI * 6371)).toBeLessThan(1);
+    expect(Math.abs(radial(0) - (Math.PI * 6371) / 2)).toBeLessThan(1);
+    // Equidistante: cada grado de latitud mide lo mismo que en la esfera real (111,19 km).
+    expect(Math.abs(radial(10) - radial(11) - (Math.PI * 6371) / 180)).toBeLessThan(0.01);
+  });
+});

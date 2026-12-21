@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { terrarium, tileBlock, tileLat, tileLng, tileX, tileY, zoomFor } from "../core/tiles";
+import { latLngToScene } from "../core/world-geometry";
 import { dialLng, noonLng, utcHours } from "../core/dates";
 import { paintPatch } from "../core/map-paint";
 import { walkSpeed } from "../core/walker";
@@ -50,15 +51,30 @@ describe("velocidad a pie", () => {
 });
 
 describe("esfera horaria", () => {
-  it("pone el 0 en Greenwich y el 12 en el antimeridiano; la aguja va donde es mediodía", () => {
-    expect(dialLng(0)).toBe(0);
-    expect(dialLng(1)).toBe(15);
-    expect(dialLng(12)).toBe(-180);
-    expect(dialLng(13)).toBe(-165);
-    expect(dialLng(23)).toBe(-15);
+  it("pone el 12 en Greenwich y el 0 en el antimeridiano; crece hacia el oeste", () => {
+    expect(dialLng(12)).toBe(0);
+    expect(dialLng(13)).toBe(-15);
+    expect(dialLng(11)).toBe(15);
+    expect(dialLng(0)).toBe(-180);
+    expect(dialLng(23)).toBe(-165);
+    for (let hour = 0; hour < 24; hour += 1) expect(dialLng(hour)).toBe(noonLng(hour));
     expect(noonLng(12)).toBe(0);
-    expect(noonLng(13)).toBe(-15);
     expect(noonLng(0)).toBe(-180);
+  });
+
+  it("en el disco los números crecen en sentido horario visto desde arriba", () => {
+    // Visto desde arriba (x a la derecha, y arriba), el ángulo de cada meridiano
+    // debe bajar al subir la hora: eso es el sentido de las agujas.
+    const angle = (hour: number) => {
+      const [x, y] = latLngToScene("disc", 20015, 30, dialLng(hour));
+      return Math.atan2(y, x);
+    };
+    for (let hour = 1; hour < 12; hour += 1) {
+      let step = angle(hour) - angle(hour - 1);
+      if (step > Math.PI) step -= 2 * Math.PI;
+      if (step < -Math.PI) step += 2 * Math.PI;
+      expect(step).toBeLessThan(0);
+    }
   });
 
   it("a las 00:00 UTC es mediodía en el antimeridiano", () => {

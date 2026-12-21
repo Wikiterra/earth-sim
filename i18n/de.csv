@@ -452,6 +452,6 @@ web.layer_clouds_tip,"Wolken auf der Karte und beim Erkunden (nur zur Anschauung
 "web.laser_on","Laser an · Rechte Taste zum Ausschalten"
 "web.copy_link","Link kopieren"
 "web.link_copied","Link kopiert"
-"web.world_sphere","Kugel mit mittlerem Radius 6.371 km. WGS 84: äquatorial 6.378,137 km, polar 6.356,752 km (das Ellipsoid wird hier nicht verwendet)."
-"web.world_disc","Polständige mittabstandstreue Azimutalprojektion (Nordpol), wie Gleasons Karte (1892). Radius 20.015 km."
+"web.world_sphere","Kugel mit mittlerem Radius 6.371 km. WGS 84: äquatorial 6.378,137 km, polar 6.356,752 km (das Ellipsoid wird hier nicht verwendet). Sie wird π-mal größer gezeichnet, damit sie dem Scheibenrand entspricht."
+"web.world_disc","Polständige mittabstandstreue Azimutalprojektion (Nordpol), wie Gleasons Karte (1892). Vom Zentrum (Nordpol) bis zum Rand (Antarktis): 20.015 km = π × 6.371 km; der Äquator liegt 10.008 km entfernt."
 "web.world_rect","Plattkarte (abstandstreue Zylinderprojektion). 40.030 × 20.015 km."
