@@ -36,10 +36,6 @@ body.walking .dock {
   pointer-events: auto;
 }
 
-.chrome-top > .dock {
-  margin-top: var(--space-2);
-}
-
 .dock [hidden] {
   display: none !important;
 }
@@ -276,7 +272,7 @@ body.walking .dock {
 }
 
 /* Compartiendo franja con el tiempo, el dock se queda en iconos. */
-@media (min-width: 721px) and (max-width: 1100px) and (min-height: 501px) {
+@media (min-width: 721px) and (max-width: 1200px) and (min-height: 501px) {
   .dock > button .txt,
   .dock > .menu > button:not(.geometry) .txt {
     position: absolute;

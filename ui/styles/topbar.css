@@ -1,6 +1,8 @@
 /* Barra superior. En estrecho, dos filas: marca y fecha; debajo, las demos. */
 
 .topbar {
+  position: relative;
+  z-index: var(--z-dock);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -88,8 +90,38 @@
   opacity: 0.55;
 }
 
-body.walking .demos {
+body.walking .demos-menu {
   display: none;
+}
+
+.demos-menu .menu-panel[hidden] {
+  display: none;
+}
+
+.demos-button {
+  min-width: var(--control-size);
+  min-height: var(--control-size);
+  border: 0;
+  background: transparent;
+  font-size: 1.15rem;
+}
+
+.demos-menu .demos {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  align-items: stretch;
+}
+
+.demos-menu .demos button {
+  min-height: 36px;
+  text-align: left;
+}
+
+@media (max-width: 720px), (max-height: 500px) {
+  .demos-menu {
+    display: none;
+  }
 }
 
 @media (min-width: 381px) {
@@ -114,37 +146,24 @@ body.walking .demos {
   }
 }
 
+/* Una sola fila: marca, demos y dock a la izquierda; carta y fecha a la derecha. */
 @media (min-width: 721px) and (min-height: 501px) {
-  .topbar {
-    padding-inline: var(--space-3);
-  }
-
-  .demos {
-    justify-content: center;
-    gap: var(--space-3);
-  }
-}
-
-/* Una sola fila: las demos se desplazan entre la marca y la fecha. */
-@media (min-width: 901px) {
   .topbar {
     flex-wrap: nowrap;
     justify-content: flex-start;
     gap: var(--space-3);
-    padding-inline: var(--space-4);
+    padding-inline: var(--space-3);
   }
 
   .topbar-center {
     display: flex;
     align-items: center;
-    gap: var(--space-3);
+    gap: var(--space-2);
     flex: 1 1 auto;
     min-width: 0;
-    overflow: hidden;
   }
 
   .brand,
-  .demos,
   .topbar-side.right {
     order: 0;
   }
@@ -156,15 +175,13 @@ body.walking .demos {
     background: var(--border);
   }
 
-  .demos {
-    flex: 0 1 auto;
-    justify-content: flex-start;
-    /* Si no caben, el degradado avisa de que hay más a la derecha. */
-    mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent);
-    padding-right: 18px;
-  }
-
-  .demos button {
-    padding: 0 var(--space-3);
+  .topbar .dock {
+    align-self: center;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }

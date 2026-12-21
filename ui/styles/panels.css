@@ -48,6 +48,7 @@
 }
 
 .chart-chip {
+  align-self: center;
   min-height: 28px;
   max-width: 11rem;
   overflow: hidden;

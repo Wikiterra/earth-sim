@@ -1,8 +1,8 @@
 /**
  * hud.ts — la interfaz, con la disposición de Godot.
  *
- * Arriba: marca, pestañas de demo y reloj. Abajo: la barra de tiempo
- * (`timeline-bar.ts`) y un dock con las capas, la geometría de la Tierra,
+ * Arriba: marca, menú de demos, dock, carta natal y reloj. Abajo: la barra de tiempo
+ * (`timeline-bar.ts`). El dock lleva las capas, la geometría de la Tierra,
  * «Parámetros» y «Más» (`settings.ts`). Sobre el mapa, el muñeco de Street View,
  * los prismáticos, la brújula y el zoom. La carta va en la tarjeta de datos.
  */
@@ -165,7 +165,14 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
       demos.append(b);
     });
   }
-  middle.append(demos);
+  // Las demos caben en un menú: la barra queda para la herramienta.
+  const demosButton = button("☰", "Demos");
+  demosButton.className = "demos-button";
+  const demosMenu = createMenu(demosButton);
+  demosMenu.box.classList.add("demos-menu");
+  demosMenu.panel.append(demos);
+  demos.addEventListener("click", demosMenu.close);
+  middle.append(demosMenu.box);
 
   const rightSide = document.createElement("div");
   rightSide.className = "topbar-side right";
@@ -361,11 +368,8 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
   const walkButton = button("", "");
   walkButton.className = "street-view";
   walkButton.innerHTML = `<span class="ic">${WALKER_SVG}</span><kbd class="key"></kbd>`;
-  // Zoom en vertical, «+» arriba y «−» abajo: sin brújula ni botones de prismáticos.
-  const zoomStack = document.createElement("div");
-  zoomStack.className = "zoom-stack";
-  zoomStack.append(zoomInButton, zoomOutButton);
-  floatingZoom.append(walkButton, zoomStack);
+  // Una sola línea, «−» Explorar «+»: sin brújula ni botones de prismáticos.
+  floatingZoom.append(zoomOutButton, walkButton, zoomInButton);
 
   const paramsButton = dockButton("⚙", "params", "params_tip", bindLabel);
   const paramsMenu = createMenu(paramsButton);
@@ -405,10 +409,11 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
 
   // El zoom va colgado del pie: así nunca lo pisa, mida lo que mida.
   footer.append(styleButton, floatingZoom, timelineBar.box, description);
-  // Barra superior y dock forman un bloque: el dock queda justo debajo y no tapa la línea de tiempo.
+  // El dock vive dentro de la barra superior: el mapa queda despejado.
+  middle.append(dock);
   const top = document.createElement("div");
   top.className = "chrome-top";
-  top.append(topBar, dock);
+  top.append(topBar);
   root.append(top, readout, footer);
 
   // --- acciones ---

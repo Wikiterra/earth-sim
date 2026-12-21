@@ -28,16 +28,10 @@
   font-size: var(--font-base);
 }
 
-/* --- zoom (mm) y entrada/salida de Explorar, abajo a la derecha --- */
-.zoom-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
+/* --- zoom y entrada/salida de Explorar, abajo a la derecha --- */
 .floating-zoom {
   position: absolute;
-  right: var(--space-4);
+  right: var(--space-2);
   bottom: calc(100% + var(--space-1));
   z-index: var(--z-float);
   display: flex;
@@ -208,25 +202,28 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
-  align-self: flex-end;
-  justify-self: end;
+  justify-content: space-between;
+  align-self: stretch;
   gap: 2px var(--space-3);
-  padding: 2px var(--space-3);
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--surface) 82%, transparent);
   color: var(--text-muted);
   font-size: var(--font-sm);
   font-variant-numeric: tabular-nums;
 }
 
-.camera-bar .camera-text {
+/* Escala a la izquierda, datos de la vista a la derecha, cada uno en su píldora. */
+.camera-bar > * {
   min-height: 24px;
-  padding: 0;
+  padding: 2px var(--space-3);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+}
+
+.camera-bar .camera-text {
+  margin-left: auto;
   border: 0;
-  background: transparent;
   color: inherit;
-  font-size: inherit;
+  font: inherit;
+  letter-spacing: 0.01em;
   white-space: normal;
 }
 
@@ -244,10 +241,11 @@
 
 .camera-ruler {
   display: inline-block;
-  height: 8px;
-  border: solid var(--text);
-  border-width: 0 1px;
-  background: linear-gradient(var(--text), var(--text)) center / 100% 1px no-repeat;
+  box-sizing: border-box;
+  height: 7px;
+  border: 1px solid var(--text);
+  /* Regla de mapa: cuatro tramos alternos; el ancho sigue a la escala. */
+  background: linear-gradient(90deg, var(--text) 25%, transparent 25% 50%, var(--text) 50% 75%, transparent 75%);
 }
 
 /* --- a pie manda el paisaje: fuera línea de tiempo y barra inferior --- */
@@ -372,8 +370,8 @@ body.walking .minimap canvas {
 
   .footer > .map-style {
     left: var(--space-4);
-    width: 72px;
-    height: 72px;
+    width: 88px;
+    height: 88px;
   }
 
   .street-view .key {

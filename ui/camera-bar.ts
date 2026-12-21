@@ -43,9 +43,9 @@ export function createCameraBar(
   const scaleText = node("span");
   const ruler = node("span", "camera-ruler");
   ruler.setAttribute("aria-hidden", "true");
-  scale.append(scaleText, ruler);
+  scale.append(ruler, scaleText);
 
-  box.append(text, scale);
+  box.append(scale, text);
 
   const length = (meters: number) =>
     meters >= 100_000
@@ -75,7 +75,8 @@ export function createCameraBar(
     place.textContent = where;
     ground.textContent = `, ${length(c.surface)}`;
     text.title = i18n.t("web.camera_tip");
-    scaleText.textContent = `${i18n.t("web.scale")} ${length(bar.meters)}`;
+    scaleText.textContent = length(bar.meters);
+    scale.setAttribute("aria-label", `${i18n.t("web.scale")} ${length(bar.meters)}`);
     ruler.style.width = `${bar.px.toFixed(0)}px`;
     // A pie la escala depende de la distancia: es la del horizonte.
     scale.title = c.at ? i18n.t("web.scale_at").replace("%s", length(c.at)) : "";

@@ -14,7 +14,7 @@
 
 | Vista | Para qué | Qué se ve |
 |---|---|---|
-| Órbita | mirar el mundo entero | escena, fecha, demos, barra de tiempo, dock, botones de zoom `+`/`−`, miniatura de mapa, barra de cámara, norte fijo sobre el mapa, leyenda arriba a la derecha; sin brújula ni atribución |
+| Órbita | mirar el mundo entero | barra superior (menú de demos, dock, carta natal y fecha), escena, barra de tiempo, `−` Explorar `+`, miniatura de mapa, escala y barra de cámara, norte fijo sobre el mapa, tarjeta «Info» arriba a la derecha; sin brújula ni atribución |
 | Explorar, tercera persona | andar, saltar y volar | paisaje, héroe, mira, leyenda, «Info del horizonte» y minimapa (escritorio) |
 | Explorar, sus ojos | medir el horizonte | paisaje, panel Horizonte, horizonte geométrico, haces que convergen en la mira |
 | Prismáticos | ver lejos | marco de dos lentes, horizonte geométrico y zoom en mm (rueda, pellizco o deslizador) |

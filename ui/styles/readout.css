@@ -228,10 +228,6 @@
   max-width: calc(100vw - 2 * var(--space-2));
 }
 
-.chart-chip {
-  align-self: flex-start;
-}
-
 /* La carta, dentro de la propia leyenda. */
 .readout .chart-panel.sheet {
   position: static;
@@ -265,7 +261,7 @@
   .readout {
     position: absolute;
     top: calc(var(--topbar-height, 56px) + var(--space-2));
-    right: var(--space-4);
+    right: var(--space-2);
     width: 280px;
     max-width: 280px;
     margin: 0;
@@ -301,8 +297,8 @@
   body.walking .readout {
     width: 292px;
     max-width: 292px;
-    top: calc(var(--topbar-height, 56px) + var(--space-4));
-    right: var(--space-4);
+    top: calc(var(--topbar-height, 56px) + var(--space-2));
+    right: var(--space-2);
     max-height: calc(100vh - var(--topbar-height, 56px) - 2 * var(--space-4));
     max-height: calc(100dvh - var(--topbar-height, 56px) - 2 * var(--space-4));
     overflow-y: auto;
