@@ -3,6 +3,7 @@ import {
   DEFAULT_VISIBILITY_M,
   focalFromVerticalFov,
   opticalHorizon,
+  visibilityAt,
   refractionCoefficient,
   targetData,
   viewData,
@@ -68,5 +69,13 @@ describe("vista del horizonte", () => {
     // En un mundo plano el borde está a decenas de miles de km: siempre manda la visibilidad.
     const flatEdge = { ...low, distance: 20_015_000, refractedDip: 0 };
     expect(opticalHorizon(flatEdge, 100_606).limitedBy).toBe("visibility");
+  });
+});
+
+describe("visibilidad con la altura", () => {
+  it("a ras de suelo es la del medio y crece al subir, con tope", () => {
+    expect(visibilityAt(100_000, 0)).toBe(100_000);
+    expect(visibilityAt(100_000, 12_000)).toBeGreaterThan(1_000_000);
+    expect(visibilityAt(100_000, 400_000)).toBe(20_000_000);
   });
 });

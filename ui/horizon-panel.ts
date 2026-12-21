@@ -11,7 +11,7 @@
  * se controla con la rueda o los botones de zoom y la mirada con la cámara.
  */
 
-import { FOCAL_MAX_MM, FOCAL_MIN_MM, opticalHorizon, REFRACTIONS, targetData } from "../core/horizon-view";
+import { FOCAL_MAX_MM, FOCAL_MIN_MM, opticalHorizon, REFRACTIONS, targetData, visibilityAt } from "../core/horizon-view";
 import { airAt, refractionAt } from "../core/atmosphere";
 import { shapeView } from "../core/shape-horizon";
 import { formatDistance, formatHeight } from "../core/units";
@@ -144,7 +144,7 @@ export function createHorizonPanel(
     zoom.value = String(Math.log(state.FocalMm));
     zoomText.textContent = `${Math.round(state.FocalMm)} mm`;
     const v = currentView();
-    const optical = opticalHorizon(v, state.Visibility);
+    const optical = opticalHorizon(v, visibilityAt(state.Visibility, state.WalkAltitude));
     const isFlat = flat();
     refractionRow.hidden = isFlat;
     flatNote.hidden = !isFlat;

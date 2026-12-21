@@ -61,7 +61,7 @@ import { groundHeight, intersectGround, pickAim, pointAt, type AimInfo } from ".
 import { refractionAt } from "../core/atmosphere";
 import { shapeView } from "../core/shape-horizon";
 import { createSpeedEffects, type SpeedEffects } from "./speed-effects";
-import {
+import { visibilityAt,
   viewData,
   flatView,
   verticalFov,
@@ -244,6 +244,8 @@ uniform vec3 skyColor;
 uniform float visibility;
 /** Parte del suelo local que ya deja ver el planeta, 0..1. */
 uniform float fade;
+/** Cuánto se mira el mar desde el aire, 0..1: desde arriba apenas espeja el cielo. */
+uniform float aloft;
 /** Rumbo (x, z), fuerza y largo de la estela. */
 uniform vec4 wake;
 varying vec2 vRel;
@@ -296,7 +298,7 @@ void main() {
     vec3 ray = normalize(vView);
     // Fresnel: de canto el agua es un espejo del cielo; desde arriba, no.
     float fresnel = 0.02 + 0.98 * pow(1.0 - clamp(dot(-ray, normalW), 0.0, 1.0), 5.0);
-    color = mix(color, skyColor, fresnel * 0.85);
+    color = mix(color, skyColor, fresnel * 0.85 * (1.0 - 0.8 * aloft));
     float glint = pow(max(dot(reflect(ray, normalW), sunDir), 0.0), mix(60.0, 300.0, calm));
     color += vec3(1.0, 0.92, 0.75) * glint * step(0.0, sunDir.y) * daylight;
     // Estela en V con el ángulo de Kelvin.
@@ -421,6 +423,7 @@ export class Landscape {
           skyColor: { value: new Color() },
           visibility: { value: 100_000 },
           fade: { value: 0 },
+          aloft: { value: 0 },
           wake: { value: new Vector4() },
           shift: { value: new Vector2() },
           reach: { value: 1 },
@@ -538,11 +541,12 @@ export class Landscape {
     }
     ground.fade!.value = smooth(GROUND_FADE_FROM_M, LOCAL_GROUND_TO_M, this.state.WalkAltitude);
     ground.daylight!.value = light;
+    ground.aloft!.value = smooth(500, GROUND_FADE_FROM_M, this.state.WalkAltitude);
     ground.snowline!.value = Math.max(300, 5200 - 60 * Math.abs(this.state.ObserverLat));
     ground.reach!.value = this.data.distance;
     this.overWater = water;
     // La bruma es del aire: por encima de la atmósfera deja de tapar el suelo.
-    ground.visibility!.value = this.state.Visibility * Math.exp(Math.min(this.state.WalkAltitude / 8000, 30));
+    ground.visibility!.value = visibilityAt(this.state.Visibility, this.state.WalkAltitude);
     // Y el cielo se vuelve negro.
     const space = Math.min(Math.max((this.state.WalkAltitude - SPACE_FROM_M) / 100_000, 0), 1);
     (sky.zenith!.value as Color).lerp(new Color("#000000"), space);

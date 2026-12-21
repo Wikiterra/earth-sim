@@ -145,6 +145,17 @@ export interface OpticalHorizon {
  * meteorológica) corta la vista antes si no da para tanto. En los mundos
  * planos el borde está a decenas de miles de km: manda la visibilidad.
  */
+/** Cada tantos metros de subida la visibilidad se multiplica por e: la bruma está abajo. */
+const HAZE_HEIGHT_M = 4000;
+/** Tope: media vuelta al mundo. */
+const MAX_VISIBILITY_M = 20_000_000;
+
+/** Visibilidad desde una altura, a partir de la que hay a ras de suelo. La usan el dibujo y el panel. */
+export function visibilityAt(groundVisibilityM: number, altitudeM: number): number {
+  const clear = groundVisibilityM * Math.exp(Math.max(altitudeM, 0) / HAZE_HEIGHT_M);
+  return Math.min(clear, Math.max(MAX_VISIBILITY_M, groundVisibilityM));
+}
+
 export function opticalHorizon(view: ViewData, visibilityM: number): OpticalHorizon {
   const visibility = Math.max(visibilityM, 1);
   if (visibility >= view.distance) {
