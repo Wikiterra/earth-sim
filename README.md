@@ -70,9 +70,9 @@ En el móvil la pantalla queda en la fecha, el menú ☰, el icono de Explorar
 (escudo con «S») y el tiempo; todo lo demás está en el menú.
 
 A pie te acompaña el **Capitán Cénit**, héroe de traje amarillo y capa azul de
-tela simulada, con controles de videojuego: un clic captura el cursor y el ratón
-es la cámara, `WASD` mueve, `Espacio` salta y despega, `Mayús` corre (volando, turbo), un
-clic (con el cursor ya capturado) enciende el láser, `B` los prismáticos (zoom en mm)
+tela simulada, con controles de videojuego: se arrastra con el botón izquierdo para
+mirar, `WASD` mueve, `Espacio` salta y despega, `Mayús` corre (volando, turbo), un
+clic derecho enciende o apaga el láser, `B` los prismáticos (zoom en mm)
 `M` silencia el sonido, `G` cambia la geometría y `Esc` sale. En móvil, una palanca (dos toques saltan) y dos botones (A láser,
 B turbo). Para cambiar de sitio, se toca el minimapa. Tabla completa en [`docs/VISTAS.md`](docs/VISTAS.md).
 El láser mide el blanco (distancia y altura) en «Info del horizonte». El vuelo tiene inercia, arrastre según la densidad
@@ -163,7 +163,7 @@ El estado (fecha, lugar, forma, capas) queda escrito en la URL: copiarla compart
 | Dónde | Cómo |
 |---|---|
 | Mapa | arrastrar gira la vista; Ctrl/Cmd desplaza la superficie; Mayús inclina; dos dedos desplazan; clic mueve el observador y su domo; `N` norte arriba; `R` inicio; flechas mueven; rueda, `+`/`−` o `RePág`/`AvPág` acercan y alejan (botones `+`/`−`; norte fijo en el mapa) |
-| A pie | `E` entra y `Esc` sale; ratón mira (clic lo captura), clic con el cursor capturado dispara el láser; `WASD` mueve, `Espacio` salta y despega, `Mayús` corre o turbo, `B` prismáticos, `V` sus ojos; móvil: palanca (doble toque salta), A láser, B turbo |
+| A pie | `E` entra y `Esc` sale; arrastrar con el botón izquierdo mira, el derecho enciende y apaga el láser; `WASD` mueve, `Espacio` salta y despega, `Mayús` corre o turbo, `B` prismáticos, `V` sus ojos; móvil: palanca (doble toque salta), A láser, B turbo |
 | Tiempo | espacio reproduce; `,` `.` ±1 día (Mayús ±1 hora) |
 
 El relieve del mapa y del suelo sale de `public/terrain/` (ver su `README.md`).

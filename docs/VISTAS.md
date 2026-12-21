@@ -41,20 +41,20 @@
 ### Explorar en escritorio
 
 Marca y fecha arriba, «Info del horizonte» a la izquierda, leyenda a la derecha,
-minimapa abajo a la izquierda y la mira en el centro. Ningún botón de mando: el
-cursor está capturado.
+minimapa abajo a la izquierda y la mira en el centro. Ningún botón de mando; un
+rótulo dice unos segundos qué hace cada botón del ratón.
 
 ## Mandos a pie
 
 | Acción | Teclado y ratón | Táctil |
 |---|---|---|
 | Entrar / salir | `E` / `Esc` | muñeco / ☰ «Salir» |
-| Mirar | un clic captura el cursor; mover el ratón | arrastrar |
+| Mirar | arrastrar con el botón izquierdo | arrastrar |
 | Moverse | `WASD` o flechas | palanca |
 | Saltar y despegar | `Espacio` | dos toques en la palanca |
 | Correr / turbo | `Mayús` | B mantenido |
 | Cambiar de sitio | clic en el minimapa | tocar el minimapa |
-| Láser | clic (cursor capturado) | A |
+| Láser | botón derecho (enciende y apaga) | A |
 | Prismáticos y aumento | `B`, rueda (mm) | pellizco, deslizador en el panel |
 | Sus ojos | `V` | pellizco |
 | Sonido | `M`, o en «Preferencias» | en «Preferencias» |

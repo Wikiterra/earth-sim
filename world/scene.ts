@@ -78,7 +78,6 @@ import { buildGeometry, createMaterial, createRim } from "./surface";
 /** Por debajo de estos km por píxel el mapa general ya se ve borroso. */
 const DETAIL_KM_PER_PIXEL = 5;
 /** Grados por píxel de ratón capturado. */
-const MOUSE_DEG = 0.12;
 
 /** Hay un panel o un menú que Esc debe cerrar antes que salir. */
 const overlayOpen = () => document.querySelector(".sheet:not([hidden]), .menu-panel:not([hidden])") !== null;
@@ -162,8 +161,6 @@ export class OrbitalScene {
 
   private kmPerPixel = 1;
   /** Teletransporte en curso: un empujón corto hacia el punto elegido. */
-  /** Cuándo se capturó el cursor: el doble clic que lo captura no teletransporta. */
-  private lockedAt = -Infinity;
   /** Poderes del héroe: los cambia la barra de la interfaz. */
   readonly powers = { laser: false };
   /** Destino del vuelo en curso tras un doble clic. */
@@ -425,8 +422,7 @@ export class OrbitalScene {
     // Las etiquetas de la carta son de la vista orbital.
     this.labelList.domElement.hidden = e.WalkMode;
     if (!e.WalkMode) {
-      // Al salir se suelta el cursor y se guarda el láser.
-      if (document.pointerLockElement === this.renderer.domElement) document.exitPointerLock();
+      // Al salir se guarda el láser.
       this.powers.laser = false;
       this.jumpVy = 0;
       this.airspeed = 0;
@@ -738,13 +734,6 @@ export class OrbitalScene {
     e.update();
   }
 
-  private captureMouse(): void {
-    const canvasHost = this.renderer.domElement;
-    if (document.pointerLockElement === canvasHost || !window.matchMedia("(pointer: fine)").matches) return;
-    // Tras soltarlo, el navegador lo niega un instante: se volverá a pedir al clic.
-    void Promise.resolve(canvasHost.requestPointerLock()).catch(() => {});
-  }
-
   /** La rueda, el pellizco o los botones +/−: telescopio a pie, zoom orbital en el resto. */
   zoomBy(factor: number): void {
     const e = this.state;
@@ -778,41 +767,15 @@ export class OrbitalScene {
 
     // Ctrl + clic no abre menú: sirve para desplazar el mapa.
     canvasHost.addEventListener("contextmenu", (ev) => ev.preventDefault());
-    const locked = () => document.pointerLockElement === canvasHost;
-    let pointerKind = "mouse";
     // En el mapa, un clic (sin arrastrar) lleva al observador y su domo a ese punto.
     let pressed: { x: number; y: number } | null = null;
     canvasHost.addEventListener("pointerdown", (ev) => {
       pressed = ev.isPrimary && ev.button === 0 && !ev.ctrlKey && !ev.shiftKey && !ev.metaKey ? { x: ev.clientX, y: ev.clientY } : null;
     });
-    // A pie, como en un videojuego: un clic captura el cursor y el ratón es la cámara.
     canvasHost.addEventListener("click", (ev) => {
       if (!this.state.WalkMode && pressed && Math.hypot(ev.clientX - pressed.x, ev.clientY - pressed.y) < 6) {
         this.moveObserver(ev.clientX, ev.clientY);
       }
-      if (!this.state.WalkMode || pointerKind !== "mouse") return;
-      // El primer clic solo captura el cursor; con él capturado, dispara el láser.
-      if (!locked()) this.captureMouse();
-      else if (performance.now() - this.lockedAt > 300) this.toggleLaser();
-    });
-    document.addEventListener("mousemove", (ev) => {
-      if (!locked() || !this.state.WalkMode || !this.landscape) return;
-      // Con zoom, el mismo gesto gira menos.
-      const degrees = MOUSE_DEG * (this.landscape.camera.fov / WALK_FOV);
-      this.state.WalkHeading += ev.movementX * degrees;
-      this.state.WalkPitch -= ev.movementY * degrees;
-      this.state.update();
-    });
-    // El navegador se queda con Esc mientras el cursor está capturado: soltarlo es salir.
-    document.addEventListener("pointerlockchange", () => {
-      if (locked()) {
-        this.lockedAt = performance.now();
-        return;
-      }
-      // Cambiar de ventana también suelta el cursor, y eso no es salir.
-      window.setTimeout(() => {
-        if (this.state.WalkMode && document.hasFocus() && !overlayOpen()) this.state.leaveExplore();
-      }, 60);
     });
     const twist = () => {
       const [a, b] = [...pointers.values()];
@@ -820,8 +783,11 @@ export class OrbitalScene {
     };
     canvasHost.addEventListener("pointerdown", (ev) => {
       if (this.state.WalkMode) this.sound.unlock();
-      pointerKind = ev.pointerType;
-      if (locked()) return;
+      // A pie con ratón: el izquierdo arrastra la cámara y el derecho es el láser.
+      if (this.state.WalkMode && ev.pointerType === "mouse" && ev.button !== 0) {
+        if (ev.button === 2) this.toggleLaser();
+        return;
+      }
       pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
       canvasHost.setPointerCapture(ev.pointerId);
     });
@@ -905,7 +871,6 @@ export class OrbitalScene {
       if (ev.code === "KeyE" && !ev.repeat && plain && !this.state.WalkMode) {
         ev.preventDefault();
         this.state.explore();
-        this.captureMouse();
         return;
       }
       if (ev.code === "Escape" && this.state.WalkMode && !overlayOpen()) {

@@ -118,6 +118,7 @@ export interface HudOptions {
   /** Nombre de la carta abierta, para enseñarla en la lectura. */
   chartName?: () => string;
   demoText?: (key: string) => string;
+  laserOn?: () => boolean;
   onOpenChart?: () => void;
   chartOpen?: () => boolean;
   onOpenTutorial?: () => void;
@@ -126,6 +127,8 @@ export interface HudOptions {
   /** Focal equivalente (mm, 35 mm) de la vista actual, para el indicador de zoom. */
   onDrop?: (x: number, y: number) => void;
 }
+
+const TIP_MS = 6000;
 
 export function createHud(root: HTMLElement, state: SimState, options: HudOptions): Hud {
   root.innerHTML = "";
@@ -416,6 +419,27 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
   top.append(topBar);
   root.append(top, readout, footer);
 
+  // A pie con ratón: qué hace cada botón (unos segundos) y si el láser está encendido.
+  const walkTip = document.createElement("p");
+  walkTip.className = "walk-tip";
+  walkTip.setAttribute("role", "status");
+  walkTip.hidden = true;
+  root.append(walkTip);
+  let tipUntil = 0;
+  let walked = false;
+  const paintTip = () => {
+    if (state.WalkMode && !walked) {
+      tipUntil = performance.now() + TIP_MS;
+      window.setTimeout(paintTip, TIP_MS + 50);
+    }
+    walked = state.WalkMode;
+    const laser = options.laserOn?.() === true;
+    const intro = performance.now() < tipUntil;
+    walkTip.hidden = !state.WalkMode || !(laser || intro) || window.matchMedia("(pointer: coarse)").matches;
+    walkTip.classList.toggle("on", laser);
+    walkTip.textContent = t(laser ? "laser_on" : "mouse_tip");
+  };
+
   // --- acciones ---
   // Un toque entra o sale; arrastrarlo al mapa suelta allí al personaje.
   let dragFrom: { x: number; y: number } | null = null;
@@ -629,8 +653,10 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
   };
 
   state.on(refresh);
+  state.on(paintTip);
   i18n.paint(() => {
     refresh();
+    paintTip();
     paintAim();
   });
 

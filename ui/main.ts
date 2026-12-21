@@ -153,6 +153,7 @@ hud = createHud(hudRoot, state, {
   preferences,
   demoText,
   chartName: () => panel?.label() ?? "",
+  laserOn: () => scene.powers.laser,
   onOpenChart: () => panel?.toggle(),
   chartOpen: () => panel?.isOpen() ?? false,
   onOpenTutorial: () => tutorial.toggle(),
