@@ -73,6 +73,7 @@ import {
   verticalFov,
 } from "../core/horizon-view";
 import { toRadians, UNITS_PER_KM, orbitalView, effectiveZoom } from "./space";
+import { blendPositions, easeInOut, MORPH_MS } from "./morph";
 import { buildGeometry, createMaterial, createRim } from "./surface";
 
 /** Grados girados al arrastrar el ancho completo de la ventana (web: MouseViewRotationIncrement). */
@@ -114,6 +115,8 @@ export class OrbitalScene {
 
   private mesh: Mesh | null = null;
   private currentShape: Shape | null = null;
+  /** Transición en curso de una forma a otra (`held` la deja quieta en un punto). */
+  private morph: { to: Shape; start: Float32Array; end: Float32Array; t0: number; held: number | null } | null = null;
   private reliefKey = "";
   private paintedStyle = "";
   private grid: ReturnType<typeof createGrid> | null = null;
@@ -173,7 +176,7 @@ export class OrbitalScene {
   constructor(
     private readonly container: HTMLElement,
     state: SimState,
-    private readonly options: { onFrame?: (dt: number) => void } = {},
+    private readonly options: { onFrame?: (dt: number) => void; morphMs?: number } = {},
   ) {
     this.state = state;
 
@@ -269,6 +272,81 @@ export class OrbitalScene {
     return this.relief() ? String(this.state.MapRelief) : "";
   }
 
+  /** Solo se anima de una forma a otra en la vista orbital y con la superficie ya creada. */
+  private canMorph(): boolean {
+    if (!this.mesh || !this.currentShape || this.state.WalkMode) return false;
+    if (this.options.morphMs === 0) return false;
+    return !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  private startMorph(to: Shape): void {
+    const mesh = this.mesh;
+    const from = this.currentShape;
+    if (!mesh || !from) return;
+    const target = buildGeometry(to, RADIUS_FE, this.relief());
+    const source = mesh.geometry.getAttribute("position");
+    const end = target.getAttribute("position");
+    if (source.array.length !== end.array.length) {
+      // Rejillas distintas (el relieve cambió a la vez): sin transición.
+      target.dispose();
+      this.createMesh(to);
+      return;
+    }
+    this.morph = {
+      to,
+      start: Float32Array.from(source.array as Float32Array),
+      end: Float32Array.from(end.array as Float32Array),
+      t0: performance.now(),
+      held: null,
+    };
+    target.dispose();
+    // Canto, cúpulas y cuadrículas pertenecen a la forma de partida: se apartan.
+    for (const object of [this.grid, this.dome, this.underworld, this.torus, this.discHalo, this.atmosphere, this.rim]) {
+      if (object) object.visible = false;
+    }
+  }
+
+  private finishMorph(): void {
+    const to = this.morph?.to;
+    this.morph = null;
+    if (to) this.createMesh(to);
+  }
+
+  /** Avanza la transición en curso; la última vez recrea la forma con todos sus añadidos. */
+  private stepMorph(): void {
+    const m = this.morph;
+    if (!m || !this.mesh) return;
+    const duration = this.options.morphMs ?? MORPH_MS;
+    const raw = m.held ?? (performance.now() - m.t0) / duration;
+    if (raw >= 1 && m.held === null) {
+      this.finishMorph();
+      this.refresh();
+      return;
+    }
+    const attribute = this.mesh.geometry.getAttribute("position");
+    blendPositions(m.start, m.end, easeInOut(raw), attribute.array as Float32Array);
+    attribute.needsUpdate = true;
+    this.mesh.geometry.computeBoundingSphere();
+  }
+
+  /**
+   * Fija la transición en un punto (0 a 1) o la suelta (`null`). Sirve para
+   * grabar fotogramas exactos y para las pruebas.
+   */
+  holdMorph(progress: number | null): void {
+    if (!this.morph) return;
+    this.morph.held = progress;
+    if (progress === null) {
+      // Soltarla la remata: la forma llega a su sitio de una vez.
+      this.finishMorph();
+      this.refresh();
+    } else this.stepMorph();
+  }
+
+  get morphing(): boolean {
+    return this.morph !== null;
+  }
+
   private createMesh(forma: Shape): void {
     if (this.mesh) {
       this.surfaceGroup.remove(this.mesh);
@@ -342,8 +420,10 @@ export class OrbitalScene {
   refresh(): void {
     const e = this.state;
     this.restyle();
-    this.utc.show(e.ShowUtc && !e.WalkMode, e.WorldShape, utcHours(e.DateTime));
-    this.eclipseLine.show(!e.WalkMode, e.WorldShape, e.DateTime);
+    // Mientras una forma se convierte en otra, los husos y la línea de eclipse esperan.
+    const settled = !this.morph && this.currentShape === e.WorldShape;
+    this.utc.show(e.ShowUtc && !e.WalkMode && settled, e.WorldShape, utcHours(e.DateTime));
+    this.eclipseLine.show(!e.WalkMode && settled, e.WorldShape, e.DateTime);
     if (e.WalkMode) {
       void loadFine(e.ObserverLat, e.ObserverLong).then((added) => {
         if (added) this.refresh();
@@ -352,8 +432,11 @@ export class OrbitalScene {
         if (added) this.refresh();
       });
     }
-    if (this.currentShape !== e.WorldShape) this.createMesh(e.WorldShape);
-    else if (this.mesh && this.reliefKey !== this.reliefNow()) {
+    if (this.morph && this.morph.to !== e.WorldShape) this.finishMorph();
+    if (this.currentShape !== e.WorldShape && !this.morph) {
+      if (this.canMorph()) this.startMorph(e.WorldShape);
+      else this.createMesh(e.WorldShape);
+    } else if (!this.morph && this.mesh && this.reliefKey !== this.reliefNow()) {
       this.reliefKey = this.reliefNow();
       this.mesh.geometry.dispose();
       this.mesh.geometry = buildGeometry(e.WorldShape, RADIUS_FE, this.relief());
@@ -410,6 +493,12 @@ export class OrbitalScene {
       this.torus.visible = e.WorldShape === "disc";
       const radius = e.DomeSize * RADIUS_FE * UNITS_PER_KM;
       this.torus.scale.setScalar(radius / (RADIUS_FE * UNITS_PER_KM));
+    }
+
+    if (this.morph) {
+      for (const object of [this.grid, this.dome, this.underworld, this.torus, this.discHalo, this.atmosphere, this.rim]) {
+        if (object) object.visible = false;
+      }
     }
 
     this.diagramLayers.refresh(e);
@@ -928,6 +1017,7 @@ export class OrbitalScene {
     const dt = this.clock ? Math.min((now - this.clock) / 1000, 0.1) : 0;
     this.clock = now;
     this.options.onFrame?.(dt);
+    if (this.morph && this.morph.held === null) this.stepMorph();
     const goal = this.state.Zoom;
     this.smoothZoom += (goal - this.smoothZoom) * Math.min(1, dt * 9);
     if (Math.abs(goal - this.smoothZoom) > 0.001) this.placeCamera();
