@@ -41,8 +41,8 @@ import {
 } from "./sky";
 import { northDirection, orbitPose, panFlat } from "../core/camera";
 import { groundAt } from "../core/local-terrain";
-import { toParts, utcHours } from "../core/dates";
-import { offsetMinutes, toZoneDate, UTC_ZONE, zoneLng } from "../core/zones";
+import { utcHours } from "../core/dates";
+import { offsetMinutes } from "../core/zones";
 import { zone } from "../sim/zone";
 import { wrapLng } from "../core/world-geometry";
 import { DetailPatch } from "./detail-patch";
@@ -274,15 +274,6 @@ export class OrbitalScene {
     return this.relief() ? String(this.state.MapRelief) : "";
   }
 
-  /** La segunda aguja del reloj: meridiano central de la zona elegida y su hora; ninguna en UTC. */
-  private zoneHand(): { lng: number; text: string } | null {
-    if (zone.id === UTC_ZONE) return null;
-    const offset = offsetMinutes(zone.id, this.state.DateTime);
-    const wall = toParts(toZoneDate(this.state.DateTime, zone.id));
-    const two = (n: number) => String(n).padStart(2, "0");
-    return { lng: zoneLng(offset), text: `${two(wall.hour)}:${two(wall.minute)}` };
-  }
-
   /** Solo se anima de una forma a otra en la vista orbital y con la superficie ya creada. */
   private canMorph(): boolean {
     if (!this.mesh || !this.currentShape || this.state.WalkMode) return false;
@@ -433,7 +424,7 @@ export class OrbitalScene {
     this.restyle();
     // Mientras una forma se convierte en otra, los husos y la línea de eclipse esperan.
     const settled = !this.morph && this.currentShape === e.WorldShape;
-    this.utc.show(e.ShowUtc && !e.WalkMode && settled, e.WorldShape, utcHours(e.DateTime), this.zoneHand());
+    this.utc.show(e.ShowUtc && !e.WalkMode && settled, e.WorldShape, utcHours(e.DateTime), offsetMinutes(zone.id, e.DateTime));
     this.eclipseLine.show(!e.WalkMode && settled, e.WorldShape, e.DateTime);
     if (e.WalkMode) {
       void loadFine(e.ObserverLat, e.ObserverLong).then((added) => {

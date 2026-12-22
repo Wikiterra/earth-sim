@@ -8,11 +8,14 @@
 import { BufferGeometry, Float32BufferAttribute, Group, Line, LineBasicMaterial, LineSegments, type Vector3 } from "three";
 import { CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
 import { dialLng, noonLng } from "../core/dates";
+import { zoneLng } from "../core/zones";
 import { latLngToScene, raisePoint, type Shape } from "../core/world-geometry";
 import { aThree } from "./space";
 
 /** Latitud de los rótulos en cada forma, visible mirando desde arriba. */
 const LABEL_LAT: Record<Shape, number> = { sphere: 48, disc: 5, rect: 0 };
+/** Latitud de los indicativos de zona (UTC±N), más al sur que los números. */
+const ZONE_LAT: Record<Shape, number> = { sphere: 33, disc: -12, rect: -20 };
 /** Separación del suelo, para que las montañas no tapen las líneas (km). */
 const LIFT_KM = 180;
 const STEP_LAT = 5;
@@ -23,46 +26,43 @@ export class UtcDial {
   private shape: Shape | null = null;
   private readonly labels: CSS2DObject[] = [];
   private readonly hand = new Line(new BufferGeometry(), new LineBasicMaterial({ color: 0xff9a4d }));
-  /** Segunda aguja: el meridiano de la zona elegida, con su hora local. */
-  private readonly localHand = new Line(new BufferGeometry(), new LineBasicMaterial({ color: 0x4dd2ff }));
-  private readonly localText = document.createElement("span");
-  private readonly localLabel = new CSS2DObject(this.localText);
+  /** Indicativos de huso estándar (UTC−11 … UTC+12) en el meridiano de cada uno. */
+  private readonly zoneTags: CSS2DObject[] = [];
 
   constructor(private readonly radius: number) {
     this.group.visible = false;
     this.hand.frustumCulled = false;
-    this.localHand.frustumCulled = false;
-    this.localText.className = "utc-hour utc-local";
   }
 
   /**
-   * `local`: meridiano central de la zona elegida y su hora de pared; `null` en UTC,
-   * donde la aguja naranja ya dice todo.
+   * `zoneMinutes`: desfase de la zona elegida respecto a UTC. Los números son siempre
+   * la hora UTC del Sol; la zona solo resalta su indicativo `UTC±N`.
    */
-  show(on: boolean, shape: Shape, hours: number, local: { lng: number; text: string } | null = null): void {
+  show(on: boolean, shape: Shape, hours: number, zoneMinutes = 0): void {
     this.group.visible = on;
     if (on && shape !== this.shape) this.build(shape);
-    for (const label of this.labels) label.visible = on;
+    for (const label of [...this.labels, ...this.zoneTags]) label.visible = on;
     if (!on) return;
     // Resalta el número bajo la aguja.
     const now = Math.round(hours) % 24;
     this.labels.forEach((label, hour) => label.element.classList.toggle("now", hour === now));
+    // Y el indicativo de la zona elegida (el huso entero más cercano).
+    const active = Math.max(-11, Math.min(12, Math.round(zoneMinutes / 60)));
+    this.zoneTags.forEach((tag, i) => {
+      const on = i - 11 === active;
+      tag.element.classList.toggle("active", on);
+      // El resaltado siempre lleva el nombre completo: UTC+2.
+      if (on && tag.element.dataset.full) tag.element.textContent = tag.element.dataset.full;
+      else if (!on && tag.element.dataset.short) tag.element.textContent = tag.element.dataset.short;
+    });
     // Un pelo por encima de las líneas fijas, para que no se confundan.
     this.hand.geometry.setAttribute("position", new Float32BufferAttribute(this.meridian(shape, noonLng(hours), 1.3), 3));
-    this.localHand.visible = local !== null;
-    this.localLabel.visible = local !== null;
-    if (local) {
-      this.localHand.geometry.setAttribute("position", new Float32BufferAttribute(this.meridian(shape, local.lng, 1.3), 3));
-      this.localText.textContent = local.text;
-      this.localLabel.position.copy(this.point(shape, LABEL_LAT[shape] + 15, local.lng, 1.6));
-    }
   }
 
   /** En el globo, los rótulos de la cara oculta no se ven. */
   face(camera: Vector3): void {
     if (!this.group.visible || this.shape !== "sphere") return;
-    for (const label of this.labels) label.visible = label.position.dot(camera) > label.position.lengthSq();
-    if (this.localHand.visible) this.localLabel.visible = this.localLabel.position.dot(camera) > this.localLabel.position.lengthSq();
+    for (const label of [...this.labels, ...this.zoneTags]) label.visible = label.position.dot(camera) > label.position.lengthSq();
   }
 
   private point(shape: Shape, lat: number, lng: number, lift: number): Vector3 {
@@ -86,6 +86,7 @@ export class UtcDial {
       if (child instanceof LineSegments) child.geometry.dispose();
     }
     this.labels.length = 0;
+    this.zoneTags.length = 0;
     const segments: number[] = [];
     for (let hour = 0; hour < 24; hour += 1) {
       const lng = dialLng(hour);
@@ -99,6 +100,20 @@ export class UtcDial {
       this.labels.push(label);
       this.group.add(label);
     }
+    // Segunda fila: indicativos de zona estándar, en otra latitud para no pisar los números.
+    for (let n = -11; n <= 12; n += 1) {
+      const text = document.createElement("span");
+      text.className = "utc-zone";
+      // En el rectángulo los husos están muy juntos: sin «UTC» salvo en el cero.
+      const prefix = shape === "rect" ? "" : "UTC";
+      text.textContent = n === 0 ? "UTC" : n === 12 ? `${prefix}±12` : `${prefix}${n > 0 ? "+" : "−"}${Math.abs(n)}`;
+      text.dataset.short = text.textContent;
+      text.dataset.full = n === 0 ? "UTC" : n === 12 ? "UTC±12" : `UTC${n > 0 ? "+" : "−"}${Math.abs(n)}`;
+      const tag = new CSS2DObject(text);
+      tag.position.copy(this.point(shape, ZONE_LAT[shape], zoneLng(n * 60), 1.3));
+      this.zoneTags.push(tag);
+      this.group.add(tag);
+    }
     // El círculo exterior de la esfera (en el rectángulo, su borde sur).
     for (let lng = -180; lng < 180; lng += STEP_LAT) {
       for (const at of [lng, lng + STEP_LAT]) {
@@ -108,6 +123,6 @@ export class UtcDial {
     }
     const geometry = new BufferGeometry();
     geometry.setAttribute("position", new Float32BufferAttribute(segments, 3));
-    this.group.add(new LineSegments(geometry, new LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 })), this.hand, this.localHand, this.localLabel);
+    this.group.add(new LineSegments(geometry, new LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 })), this.hand);
   }
 }

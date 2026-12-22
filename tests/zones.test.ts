@@ -58,4 +58,9 @@ describe("zonas horarias", () => {
     expect(zoneLng(330)).toBeCloseTo(82.5, 9);
     expect(zoneLng(720)).toBe(-180);
   });
+
+  it("cada indicativo UTC±N cae en el meridiano 15°·N (UTC±12 en el antimeridiano)", () => {
+    for (let n = -11; n <= 11; n += 1) expect(zoneLng(n * 60)).toBe(15 * n);
+    expect(Math.abs(zoneLng(12 * 60))).toBe(180);
+  });
 });

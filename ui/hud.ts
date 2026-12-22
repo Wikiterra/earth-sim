@@ -561,7 +561,7 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
     const prefix = document.createElement("span");
     prefix.className = "prefix";
     prefix.textContent = before;
-    shapeText?.replaceChildren(prefix, `${t(`shape_${state.WorldShape}`)} ▾`);
+    shapeText?.replaceChildren(prefix, `${t(`shape_${state.WorldShape}_short`)} ▾`);
     const shapeIconSpan = shapeButton.querySelector(".ic");
     if (shapeIconSpan) shapeIconSpan.textContent = shapeIcon(state.WorldShape);
     // Indicador de zoom en milímetros (focal equivalente de 35 mm).

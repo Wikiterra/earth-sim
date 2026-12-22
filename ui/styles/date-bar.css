@@ -90,12 +90,20 @@
   color: var(--text);
 }
 
-/* Hora de pared en el meridiano de la zona elegida (segunda aguja del reloj). */
-.utc-local {
-  padding: 1px 5px;
+/* Indicativos de zona estándar (UTC±N) en el reloj del mapa; el de la zona elegida se resalta. */
+.utc-zone {
+  padding: 0 3px;
   border-radius: 3px;
-  background: rgba(6, 10, 20, 0.7);
+  background: rgba(6, 10, 20, 0.55);
+  color: var(--text-muted);
+  font-size: 0.6875rem;
+  white-space: nowrap;
+}
+
+.utc-zone.active {
+  background: rgba(6, 10, 20, 0.8);
   color: #4dd2ff;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 
