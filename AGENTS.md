@@ -12,6 +12,9 @@ independiente del arnés (OpenCode, Claude Code, Codex, lo que venga).
 > registro en `JOURNAL.md`, los tres en `AgenticHub/workspaces-panel/working/`.
 > Este repo no tiene handoff ni journal propios.
 
+Se sigue el [estándar de ingeniería](https://github.com/David7ce/AgenticHub/blob/main/STANDARDS.md)
+común a los proyectos; donde este fichero diga otra cosa, manda este fichero.
+
 ## Al empezar
 
 1. Lee este fichero.
