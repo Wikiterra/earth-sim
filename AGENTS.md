@@ -5,11 +5,11 @@ independiente del arnés (OpenCode, Claude Code, Codex, lo que venga).
 
 > **El repo es la fuente de verdad.** No ves la conversación del agente
 > anterior. Si algo no está en `git` ni en el ROADMAP central
-> (`AgenticHub/workspaces-panel/working/ROADMAP.md`), el siguiente no lo sabe.
+> (`AgenticHub/workspaces-dashboard/working/ROADMAP.md`), el siguiente no lo sabe.
 >
 > **Estado centralizado.** El trabajo abierto y su prioridad viven en
 > `ROADMAP.md`; el arranque (puertos, reglas, pendiente) en `HANDOFF.md` y el
-> registro en `JOURNAL.md`, los tres en `AgenticHub/workspaces-panel/working/`.
+> registro en `JOURNAL.md`, los tres en `AgenticHub/workspaces-dashboard/working/`.
 > Este repo no tiene handoff ni journal propios.
 
 Se sigue el [estándar de ingeniería](https://github.com/David7ce/AgenticHub/blob/main/STANDARDS.md)
