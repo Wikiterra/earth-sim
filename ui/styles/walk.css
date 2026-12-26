@@ -1,33 +1,56 @@
-/* A pie: dos botones táctiles, la mirada láser y los prismáticos. */
+/* A pie: tres botones táctiles, la mirada láser y los prismáticos. */
 
+/* El de saltar, el más usado, en la esquina y mayor; el turbo a su lado y el láser encima. */
 .flight-pad {
   position: fixed;
-  right: var(--space-3);
+  right: calc(var(--space-3) + env(safe-area-inset-right));
   bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
   z-index: var(--z-float);
   display: none;
-  align-items: flex-end;
+  grid-template-areas: ". laser" "turbo jump";
+  place-items: end center;
   gap: var(--space-3);
-  pointer-events: none;
+  /* El hueco entre botones sigue siendo escena: el dedo mira. */
+  pointer-events: none !important;
 }
 
 .flight-pad button {
-  width: 68px;
-  height: 68px;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
   padding: 0;
   border: 2px solid color-mix(in srgb, var(--brand) 70%, transparent);
   border-radius: 50%;
   background: color-mix(in srgb, var(--surface) 70%, transparent);
-  font: 700 1.25rem system-ui, sans-serif;
   pointer-events: auto;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
 }
 
-/* Como en una consola portátil: A arriba a la derecha, B abajo a la izquierda. */
-.flight-pad .pad-a {
-  margin-bottom: 34px;
+.flight-pad .ico {
+  width: 28px;
+  height: 28px;
+}
+
+.flight-pad .pad-laser {
+  grid-area: laser;
+}
+
+.flight-pad .pad-turbo {
+  grid-area: turbo;
+}
+
+.flight-pad .pad-jump {
+  grid-area: jump;
+  width: 80px;
+  height: 80px;
+}
+
+.flight-pad .pad-jump .ico {
+  width: 36px;
+  height: 36px;
 }
 
 .flight-pad button:active,
@@ -38,7 +61,14 @@
 
 @media (pointer: coarse) {
   .flight-pad:not([hidden]) {
-    display: flex;
+    display: grid;
+  }
+}
+
+/* Tableta apaisada: por encima del zoom y la salida, que van en esa esquina. */
+@media (min-width: 901px) and (min-height: 501px) and (pointer: coarse) {
+  .flight-pad {
+    bottom: calc(var(--space-4) + 64px + env(safe-area-inset-bottom));
   }
 }
 

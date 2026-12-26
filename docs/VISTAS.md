@@ -25,17 +25,21 @@
 ```
 Órbita                      Explorar
 ┌──────────────────────┐    ┌──────────────────────┐
-│ fecha ▾           ☰  │    │ fecha ▾           ☰  │
-│        mundo         │    │       paisaje        │
-│                [🛡]  │    │         ◎            │
-│                      │    │        héroe      (A)│
-│ ▶ ──●─────────── Día │    │ (palanca)     (B)    │
+│ fecha ▾           ☰  │    │ minimapa          ☰  │
+│                  (i) │    │       paisaje        │
+│        mundo         │    │         ◎            │
+│                [🛡]  │    │        héroe  (láser)│
+│ ▶ ──●─────────── Día │    │ (palanca)   (⚡) (↑) │
 └──────────────────────┘    └──────────────────────┘
 ```
 
-- En órbita, la fecha se toca para abrir sus campos, el reloj y «hoy»; ☰ guarda
-  demos, capas, geometría, simulación, atajos, «Preferencias», mapa, datos, carta y cámara.
-- En Explorar, ☰ hace de «Start» y ahí está «Salir».
+- Sin barra superior: la fecha y ☰ flotan sobre la escena.
+- En órbita, la fecha se toca para abrir sus campos, el reloj y «hoy»; «i» despliega
+  la leyenda; ☰ guarda «Instalar app», demos, capas, geometría, simulación,
+  «Preferencias», mapa y carta. Los atajos de teclado no salen con el dedo, y la
+  escala y la posición de la cámara son solo de pantallas grandes.
+- En Explorar solo quedan el minimapa, ☰ y los mandos. ☰ hace de «Start»: ahí
+  están «Salir», la fecha e «Info del horizonte».
 - `ui/compact.ts` mueve las mismas piezas al menú y las devuelve en tablet y PC.
 
 ### Explorar en escritorio
@@ -51,16 +55,17 @@ rótulo dice unos segundos qué hace cada botón del ratón.
 | Entrar / salir | `E` / `Esc` | muñeco / ☰ «Salir» |
 | Mirar | arrastrar con el botón izquierdo | arrastrar |
 | Moverse | `WASD` o flechas | palanca |
-| Saltar y despegar | `Espacio` | dos toques en la palanca |
-| Correr / turbo | `Mayús` | B mantenido |
+| Saltar y despegar | `Espacio` | botón de la flecha; otra vez en el aire, despega |
+| Correr / turbo | `Mayús` | botón del rayo (enciende y apaga) |
 | Cambiar de sitio | clic en el minimapa | tocar el minimapa |
-| Láser | botón derecho (enciende y apaga) | A |
+| Láser | botón derecho (enciende y apaga) | botón del láser (enciende y apaga) |
 | Prismáticos y aumento | `B`, rueda (mm) | pellizco, deslizador en el panel |
 | Sus ojos | `V` | pellizco |
 | Sonido | `M`, o en «Preferencias» | en «Preferencias» |
 | Geometría del mundo | `G` | ☰ |
 
-Sin botones en pantalla con teclado; con el dedo, una palanca y dos botones.
+Sin botones en pantalla con teclado; con el dedo, una palanca y tres botones de icono.
+Turbo y láser no se mantienen: así el pulgar queda libre para mirar.
 
 ## Vuelo
 

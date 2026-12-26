@@ -22,20 +22,57 @@
     justify-content: space-between;
   }
 
+  /* Sin barra: la fecha y el menú flotan y la escena llega arriba. */
+  .topbar {
+    border: 0;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  #hud .chrome-top,
+  .topbar {
+    pointer-events: none;
+  }
+
+  .topbar button,
+  .topbar .date-bar {
+    pointer-events: auto;
+  }
+
   .date-summary,
-  .menu-button {
+  .menu-button,
+  .readout:not(.open) .readout-toggle {
     display: inline-flex;
     align-items: center;
-    min-height: var(--control-size);
+    justify-content: center;
+    min-height: var(--touch-size);
     border: 0;
-    background: transparent;
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--surface) 80%, transparent);
     font-variant-numeric: tabular-nums;
   }
 
   .menu-button {
+    width: var(--touch-size);
+    margin-left: auto;
+    padding: 0;
     font-size: 1.25rem;
   }
 
+  /* En Explorar la fecha está en el menú. */
+  body.walking .date-summary {
+    display: none;
+  }
+
+  body.walking .minimap {
+    top: calc(var(--space-2) + env(safe-area-inset-top));
+  }
+
+  /* Escala y posición de la cámara: solo en pantallas grandes. */
+  .footer .camera-bar {
+    display: none;
+  }
 
   /* Los campos de la fecha cuelgan bajo la barra, sin moverla. */
   .topbar .date-bar {
@@ -93,8 +130,46 @@
     display: none;
   }
 
-  .compact-menu .leave-walk {
+  .compact-menu .leave-walk,
+  body.walking .compact-menu .chart-chip {
     display: none;
+  }
+
+  .compact-menu .install-entry[hidden] {
+    display: none;
+  }
+
+  .compact-menu .install {
+    min-height: var(--touch-size);
+    border-color: var(--brand);
+    background: var(--brand);
+    color: var(--brand-text);
+    font-weight: 600;
+  }
+
+  .compact-menu .chart-chip {
+    align-self: stretch;
+    max-width: none;
+    min-height: var(--touch-size);
+  }
+
+  .compact-menu .date-bar {
+    justify-content: center;
+  }
+
+  .compact-menu .date-bar .date-zone {
+    max-width: 4.5rem;
+  }
+
+  /* En el menú, la «Info del horizonte» es una sección más. */
+  .compact-menu .horizon-panel {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    background: none;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 
   body.walking .compact-menu .leave-walk {
@@ -183,24 +258,40 @@
     display: none;
   }
 
-  .compact-menu .camera-bar .camera-extra {
-    display: inline;
+  /* --- la leyenda: un botón «i» que se despliega al tocarlo --- */
+  .readout:not(.open):not(:has(.chart-panel:not([hidden]))) {
+    align-self: flex-end;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 
-  .compact-menu .camera-bar .camera-scale {
-    display: inline-flex;
+  .readout:not(.open):not(:has(.chart-panel:not([hidden]))) .legend-head {
+    display: none;
   }
 
-  /* En la vista de mapa, la leyenda básica: Sol, Luna y observador. */
-  .readout:not(.open) {
-    white-space: normal;
+  .readout:not(.open):not(:has(.chart-panel:not([hidden]))) .readout-toggle {
+    position: static;
+    width: var(--touch-size);
+    font: italic 700 1.125rem Georgia, serif;
   }
 
-  .readout:not(.open) .legend-body {
-    display: flex;
+  /* Con la carta abierta manda ella, a todo el ancho y con su propio cierre. */
+  .readout:has(.chart-panel:not([hidden])) {
+    width: auto;
   }
 
-  .readout:not(.open) :is(.legend-row.flat, .legend-row.noon, .legend-row.horizon, .legend-pills, .range-note, .world-note) {
+  .readout:has(.chart-panel:not([hidden])) .readout-toggle {
+    display: none;
+  }
+}
+
+/* Los atajos son de teclado: con el dedo sobran. */
+@media (max-width: 720px) and (pointer: coarse), (max-height: 500px) and (pointer: coarse) {
+  .compact-menu .keyboard-help {
     display: none;
   }
 }

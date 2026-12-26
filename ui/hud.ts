@@ -282,12 +282,12 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
   bindLabel(chartReadout, null, "chart_tip");
   chartReadout.addEventListener("click", () => options.onOpenChart?.());
 
-  // En pantallas pequeñas la leyenda se pliega en una línea hasta que se pide.
+  // En pantallas pequeñas la leyenda se pliega en un botón «i» hasta que se pide.
   const readoutToggle = button("", "");
   readoutToggle.className = "readout-toggle";
   const openReadout = (open: boolean) => {
     readout.classList.toggle("open", open);
-    readoutToggle.textContent = open ? "▴" : "▾";
+    readoutToggle.textContent = open ? "✕" : "i";
     readoutToggle.setAttribute("aria-expanded", String(open));
   };
   openReadout(false);
@@ -382,6 +382,7 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
 
   const shortcutsButton = dockButton("⌨", "shortcuts_short", "shortcuts", bindLabel);
   const shortcutsMenu = createMenu(shortcutsButton);
+  shortcutsMenu.box.classList.add("keyboard-help");
   shortcutsMenu.panel.classList.add("settings");
   createShortcutList(shortcutsMenu.panel, i18n);
 
@@ -576,7 +577,11 @@ export function createHud(root: HTMLElement, state: SimState, options: HudOption
     const chartOpen = options.chartOpen?.() === true;
     chartReadout.setAttribute("aria-expanded", String(chartOpen));
     const chartTitle = state.ChartMode ? (options.chartName?.() ?? t("chart")) : t("chart");
-    chartReadout.textContent = `✶ ${chartTitle} ${chartOpen ? "▴" : "▾"}`;
+    // En tableta vertical queda solo el símbolo.
+    const chartText = document.createElement("span");
+    chartText.className = "txt";
+    chartText.textContent = ` ${chartTitle} ${chartOpen ? "▴" : "▾"}`;
+    chartReadout.replaceChildren("✶", chartText);
 
     sunReadout.textContent = `${sunDirection.azimuth.toFixed(0)}° az · ${sunDirection.elevation.toFixed(0)}° alt`;
     moonReadout.textContent =
