@@ -185,3 +185,21 @@ body.walking .demos-menu {
     backdrop-filter: none;
   }
 }
+
+/* Tableta vertical: la marca y la zona horaria ceden ancho y la carta se queda en su símbolo. */
+@media (min-width: 721px) and (max-width: 1000px) and (min-height: 501px) {
+  .topbar .chart-chip .txt {
+    display: none;
+  }
+
+  .topbar .date-zone {
+    max-width: 4.5rem;
+  }
+}
+
+@media (min-width: 721px) and (max-width: 800px) and (min-height: 501px) {
+  .topbar .brand,
+  .topbar .divider {
+    display: none;
+  }
+}

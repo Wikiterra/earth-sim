@@ -408,7 +408,7 @@ body.walking .minimap canvas {
 }
 
 /* Escritorio con dedo (pantalla táctil grande): la palanca izquierda esquiva el minimapa. */
-@media (min-width: 901px) and (pointer: coarse) {
+@media (min-width: 901px) and (min-height: 501px) and (pointer: coarse) {
   body.walking .joystick.move-stick {
     left: calc(var(--space-4) + 176px);
     bottom: calc(100% + var(--space-3));

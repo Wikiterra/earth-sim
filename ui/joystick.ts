@@ -20,7 +20,6 @@ function stick(
   className: string,
   labelKey: string,
   push: (x: number, y: number) => void,
-  onDoubleTap?: () => void,
 ): void {
   const base = document.createElement("div");
   base.className = `joystick ${className}`;
@@ -44,18 +43,7 @@ function stick(
     knob.style.transform = `translate(${v.strafe * radius * 0.6}px, ${-v.forward * radius * 0.6}px)`;
     push(v.forward, v.strafe);
   };
-  let pressed = 0;
-  let tapped = -Infinity;
-  base.addEventListener("pointerup", () => {
-    // Un toque es corto; dos seguidos saltan.
-    if (performance.now() - pressed < 200) tapped = performance.now();
-  });
   base.addEventListener("pointerdown", (ev) => {
-    pressed = performance.now();
-    if (pressed - tapped < 300) {
-      tapped = -Infinity;
-      onDoubleTap?.();
-    }
     pointer = ev.pointerId;
     base.setPointerCapture(ev.pointerId);
     move(ev);
@@ -80,7 +68,6 @@ export function createJoystick(
   state: SimState,
   i18n: I18n,
   push: (forward: number, strafe: number) => void,
-  jump: () => void,
 ): void {
-  stick(root, state, i18n, "move-stick", "web.stick", push, jump);
+  stick(root, state, i18n, "move-stick", "web.stick", push);
 }

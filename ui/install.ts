@@ -1,6 +1,7 @@
 /**
  * install.ts — la app como aplicación instalable: registra el trabajador de
- * servicio y ofrece «Instalar» donde el navegador lo permite.
+ * servicio y ofrece «Instalar». Si el navegador no abre su propio aviso (iPhone,
+ * Firefox…), en táctil se dice cómo hacerlo a mano.
  */
 
 import { button, node } from "./dom";
@@ -44,25 +45,32 @@ export function registerServiceWorker(): void {
 }
 
 export function createInstallEntry(container: HTMLElement, i18n: I18n): void {
+  const box = node("div", "install-entry");
   const action = button("");
   action.className = "install";
-  // Safari no avisa: en iPhone y iPad se instala a mano y hay que decir cómo.
   const hint = node("p", "install-hint");
   hint.hidden = true;
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+  const touch = window.matchMedia("(pointer: coarse)").matches;
   const standalone = () => window.matchMedia("(display-mode: standalone)").matches;
 
   const paint = () => {
     action.textContent = `⤓ ${i18n.t("web.install")}`;
-    hint.textContent = i18n.t("web.install_ios");
-    action.hidden = standalone() || (!deferred && !ios);
+    hint.textContent = i18n.t(ios ? "web.install_ios" : "web.install_menu");
+    action.hidden = standalone() || (!deferred && !ios && !touch);
     if (action.hidden) hint.hidden = true;
+    box.hidden = action.hidden;
   };
   action.addEventListener("click", () => {
-    if (deferred) void deferred.prompt();
-    else hint.hidden = !hint.hidden;
+    if (deferred) {
+      // El aviso solo sirve una vez; si se rechaza, el navegador manda otro.
+      void deferred.prompt();
+      deferred = null;
+      paint();
+    } else hint.hidden = !hint.hidden;
   });
   listeners.push(paint);
   i18n.paint(paint);
-  container.append(action, hint);
+  box.append(action, hint);
+  container.append(box);
 }

@@ -8,7 +8,7 @@ rehacerla. Todavía no es una decisión cerrada: falta medirla en un móvil real
 
 | Opción | Qué implica | Veredicto |
 |---|---|---|
-| Web instalable (PWA) | ya tiene manifest, iconos y trabajador de servicio | ahora |
+| Web instalable (PWA) | manifest, iconos y trabajador de servicio; «Instalar app» arriba en ☰ | ahora |
 | Capacitor | la misma web dentro de una app: un código para Android e iOS | cuando se quieran tiendas |
 | Volver a Godot | rehacer lo añadido en la web; 24 MB frente a 1,4 MB | no |
 | Kotlin Multiplatform | sin motor 3D común: rehacer escena e interfaz | no |

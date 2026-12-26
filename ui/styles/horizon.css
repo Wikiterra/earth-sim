@@ -116,7 +116,7 @@
 }
 
 /* Escritorio y tableta apaisada: tarjeta fija arriba a la izquierda, siempre a la vista. */
-@media (min-width: 901px) {
+@media (min-width: 901px) and (min-height: 501px) {
   .horizon-panel {
     top: calc(var(--topbar-height, 56px) + var(--space-4));
     left: var(--space-4);

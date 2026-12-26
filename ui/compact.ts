@@ -1,8 +1,9 @@
 /**
- * compact.ts — la interfaz mínima del móvil (vertical y apaisado): arriba la
- * fecha en una línea y el menú; abajo reproducir, deslizador y ciclo. Lo demás
- * pasa al menú. No duplica nada: mueve las mismas piezas y las devuelve a su
- * sitio en pantallas grandes.
+ * compact.ts — la interfaz mínima del móvil (vertical y apaisado): arriba, sin
+ * barra, la fecha y el menú; abajo reproducir, deslizador y ciclo. En Explorar
+ * la fecha también pasa al menú y queda solo la escena con sus mandos. No
+ * duplica nada: mueve las mismas piezas y las devuelve a su sitio en pantallas
+ * grandes.
  */
 
 import { toParts } from "../core/dates";
@@ -80,16 +81,32 @@ export function createCompactLayout(root: HTMLElement, state: SimState, i18n: I1
   };
   // El orden de la lista es el orden dentro de su destino.
   const moves = [
+    movable(".install-entry", panel),
     movable(".demos", panel),
     movable(".dock", panel),
     movable(".map-style", panel),
-    movable(".camera-bar", panel),
+    movable(".chart-chip", panel),
     movable(".play", timeline),
     movable(".clock-toggle", dateBar),
     movable(".today", dateBar),
   ];
 
+  // Solo en Explorar: la fecha, y la «Info del horizonte» en tercera persona.
+  const moveDate = movable(".date-bar", panel);
+  const moveHorizon = movable(".horizon-panel", panel);
+
   const media = window.matchMedia(COMPACT);
+  let placed = "";
+  const placeWalkPieces = () => {
+    const date = media.matches && state.WalkMode;
+    const horizon = date && !state.HorizonMode;
+    if (placed === `${date} ${horizon}`) return;
+    placed = `${date} ${horizon}`;
+    moveDate(date);
+    moveHorizon(horizon);
+    // El panel decide si se ve según dónde está.
+    state.update();
+  };
   const apply = () => {
     if (!media.matches) {
       sheet.close();
@@ -97,6 +114,7 @@ export function createCompactLayout(root: HTMLElement, state: SimState, i18n: I1
     }
     // Al volver se recorre al revés: las marcas vecinas quedan como estaban.
     for (const move of media.matches ? moves : [...moves].reverse()) move(media.matches);
+    placeWalkPieces();
   };
   media.addEventListener("change", apply);
   if (media.matches) apply();
@@ -110,5 +128,7 @@ export function createCompactLayout(root: HTMLElement, state: SimState, i18n: I1
       sheet.close();
       openDate(false);
     }
+    placeWalkPieces();
   });
+  placeWalkPieces();
 }

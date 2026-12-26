@@ -184,10 +184,7 @@ measureChrome(hud.topBar, hud.footer);
 createParamsPanel(hud.params, state, i18n, preferences);
 createMinimap(hudRoot, state, i18n);
 // Una sola palanca; para mirar se arrastra la escena.
-createJoystick(hud.footer, state, i18n, (forward, strafe) =>
-  scene.push(forward, strafe),
-  () => scene.triggerAction(),
-);
+createJoystick(hud.footer, state, i18n, (forward, strafe) => scene.push(forward, strafe));
 createFlightPad(hudRoot, state, i18n, scene);
 const horizonPanel = createHorizonPanel(hudRoot, state, i18n, preferences);
 scene.onAim((info) => {

@@ -2,7 +2,8 @@
  * horizon-panel.ts — «Info del horizonte».
  *
  * Visible en escritorio durante Explorar y, en cualquier tamaño, en la vista
- * periscópica (sus ojos, prismáticos, telescopio). Muestra por defecto las
+ * periscópica (sus ojos, prismáticos, telescopio); en móvil, en tercera persona,
+ * vive en el menú. Muestra por defecto las
  * alturas (ojo/cámara y héroe), la distancia al horizonte óptico —el geométrico
  * recortado por la visibilidad del medio—, el borde del mundo y la caída en
  * disco/rectángulo, la línea de visión y el blanco que mide el láser. Las
@@ -23,7 +24,8 @@ import type { Preferences } from "./preferences";
 import type { I18n } from "./i18n";
 
 const SOURCE_URL = "https://walter.bislins.ch/bloge/index.asp?page=Advanced+Earth+Curvature+Calculator";
-const DESKTOP = "(min-width: 901px)";
+/** Un móvil apaisado también es ancho: hace falta alto. La misma consulta va en `horizon.css`. */
+const DESKTOP = "(min-width: 901px) and (min-height: 501px)";
 
 const degreesText = (rad: number) => `${((rad * 180) / Math.PI).toFixed(3)}°`;
 
@@ -136,8 +138,8 @@ export function createHorizonPanel(
     );
 
   const paint = () => {
-    // En escritorio, también en tercera persona; fuera de escritorio, solo en la vista periscópica.
-    const show = state.WalkMode && (state.HorizonMode || desktop.matches);
+    // En escritorio y dentro del menú del móvil, también en tercera persona; en tableta, solo en la vista periscópica.
+    const show = state.WalkMode && (state.HorizonMode || desktop.matches || panel.closest(".compact-menu") !== null);
     panel.hidden = !show;
     if (!show) return;
     zoomRow.hidden = !state.HorizonMode;
