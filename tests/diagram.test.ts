@@ -3,11 +3,14 @@ import { RADIUS_FE, coordToLatLng, earthRotAngle, rotZ } from "../core/astro";
 import {
   bezier,
   clipAboveGround,
+  clipInside,
   domeGrid,
   domeLatitude,
   earthRay,
   earthRays,
+  insideWorld,
   lifted,
+  personalDomeGrid,
   personalDomePoint,
   poleMark,
   sampleStars,
@@ -95,5 +98,22 @@ describe("diagrama", () => {
     const brand = poleMark("disc", 90);
     expect(brand).toHaveLength(2);
     expect(near(brand[0]?.[0]?.[2] ?? 0, 0)).toBe(true);
+  });
+});
+
+describe("domo personal en el borde del mundo", () => {
+  const cases = (["disc", "rect"] as const).flatMap((shape) =>
+    [[-78, 20], [-89, 100], [0, 179], [10, 0]].map(([lat, lng]) => ({ shape, lat: lat!, lng: lng! })),
+  );
+  it.each(cases)("no se sale de $shape en $lat, $lng", ({ shape, lat, lng }) => {
+    const obs = latLngToScene(shape, RADIUS_FE, lat, lng);
+    const inside = insideWorld(shape, 1, 9000);
+    const grid = personalDomeGrid(lat, lng, 30, obs, 3000);
+    const clipped = clipInside(grid, inside);
+    expect(clipped.length).toBeGreaterThan(0);
+    for (const p of clipped.flat()) expect(inside(p)).toBe(true);
+    // Lejos del borde no se toca nada.
+    if (lat === 10) expect(clipped).toEqual(grid);
+    else expect(grid.flat().some((p) => !inside(p))).toBe(lat < 0 || shape === "rect");
   });
 });

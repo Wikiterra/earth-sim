@@ -4,7 +4,7 @@
   position: fixed;
   left: var(--space-2);
   right: var(--space-2);
-  /* Por encima de las dos palancas táctiles (112 px + margen). */
+  /* Por encima de la palanca táctil (112 px + margen). */
   bottom: calc(var(--footer-height, 12px) + 132px);
   z-index: var(--z-horizon);
   max-height: 42vh;
@@ -158,4 +158,11 @@
   border-left: 1.5px solid currentColor;
   border-right: 1.5px solid currentColor;
   border-radius: 0.55em / 50%;
+}
+
+/* Tableta vertical: deja libre la columna de los botones táctiles. */
+@media (min-width: 721px) and (max-width: 900px) and (min-height: 501px) {
+  .horizon-panel {
+    right: 190px;
+  }
 }

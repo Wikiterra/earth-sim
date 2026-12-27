@@ -38,8 +38,11 @@
   la leyenda; ☰ guarda «Instalar app», demos, capas, geometría, simulación,
   «Preferencias», mapa y carta. Los atajos de teclado no salen con el dedo, y la
   escala y la posición de la cámara son solo de pantallas grandes.
-- En Explorar solo quedan el minimapa, ☰ y los mandos. ☰ hace de «Start»: ahí
-  están «Salir», la fecha e «Info del horizonte».
+- En Explorar solo quedan el minimapa, ☰ y los mandos. ☰ hace de «Start», en este
+  orden: «Salir» en la cabecera, fecha, «Info del horizonte», capas, geometría,
+  simulación, «Preferencias» e «Instalar app».
+- Con zoom, arriba, entre el minimapa y ☰: el deslizador y una «i» con la «Info
+  del horizonte».
 - `ui/compact.ts` mueve las mismas piezas al menú y las devuelve en tablet y PC.
 
 ### Explorar en escritorio
@@ -55,9 +58,9 @@ rótulo dice unos segundos qué hace cada botón del ratón.
 | Entrar / salir | `E` / `Esc` | muñeco / ☰ «Salir» |
 | Mirar | arrastrar con el botón izquierdo | arrastrar |
 | Moverse | `WASD` o flechas | palanca |
-| Saltar y despegar | `Espacio` | botón de la flecha; otra vez en el aire, despega |
+| Saltar y despegar | `Espacio` | botón de la doble flecha; otra vez en el aire, despega |
 | Correr / turbo | `Mayús` | botón del rayo (enciende y apaga) |
-| Cambiar de sitio | clic en el minimapa | tocar el minimapa |
+| Cambiar de sitio | clic en el minimapa y luego en el mapa entero | tocar el minimapa y luego el mapa entero |
 | Láser | botón derecho (enciende y apaga) | botón del láser (enciende y apaga) |
 | Prismáticos y aumento | `B`, rueda (mm) | pellizco, deslizador en el panel |
 | Sus ojos | `V` | pellizco |
