@@ -12,6 +12,7 @@ import type { SimState } from "../sim/state";
 import { zone } from "../sim/zone";
 import { button, node, panelHeader } from "./dom";
 import type { I18n } from "./i18n";
+import { icon } from "./icons";
 import { createSheet } from "./panels";
 
 /** El complemento de la consulta de tablet y PC; la misma va en `compact.css`. */
@@ -26,6 +27,8 @@ export function createCompactLayout(root: HTMLElement, state: SimState, i18n: I1
   const right = find(".topbar-side.right");
   const dateBar = find(".date-bar");
   const timeline = find(".timeline");
+  const install = find(".install-entry");
+  const horizonPanel = find(".horizon-panel");
 
   const panel = node("section", "compact-menu");
   const summary = button();
@@ -35,15 +38,19 @@ export function createCompactLayout(root: HTMLElement, state: SimState, i18n: I1
   const sheet = createSheet(panel, (open) => menuButton.setAttribute("aria-expanded", String(open)));
   menuButton.setAttribute("aria-expanded", "false");
   menuButton.addEventListener("click", sheet.toggle);
-  const { head } = panelHeader(i18n, "menu", () => sheet.close());
+  const { head, close } = panelHeader(i18n, "menu", () => sheet.close());
   const leave = button();
   leave.className = "leave-walk";
   leave.addEventListener("click", () => {
     sheet.close();
     state.leaveExplore();
   });
-  i18n.paint(() => (leave.textContent = i18n.t("web.leave")));
-  panel.append(head, leave);
+  leave.innerHTML = icon("exit");
+  const leaveText = node("span");
+  leave.append(leaveText);
+  i18n.paint(() => (leaveText.textContent = i18n.t("web.leave")));
+  close.before(leave);
+  panel.append(head);
   root.append(panel);
   right.append(summary, menuButton);
 
@@ -91,7 +98,7 @@ export function createCompactLayout(root: HTMLElement, state: SimState, i18n: I1
     movable(".today", dateBar),
   ];
 
-  // Solo en Explorar: la fecha, y la «Info del horizonte» en tercera persona.
+  // Solo en Explorar, arriba del menú: la fecha, y la «Info del horizonte» en tercera persona.
   const moveDate = movable(".date-bar", panel);
   const moveHorizon = movable(".horizon-panel", panel);
 
@@ -100,10 +107,18 @@ export function createCompactLayout(root: HTMLElement, state: SimState, i18n: I1
   const placeWalkPieces = () => {
     const date = media.matches && state.WalkMode;
     const horizon = date && !state.HorizonMode;
-    if (placed === `${date} ${horizon}`) return;
-    placed = `${date} ${horizon}`;
-    moveDate(date);
+    const wanted = `${media.matches} ${date} ${horizon}`;
+    if (placed === wanted) return;
+    placed = wanted;
+    // Primero lo que se cambia explorando; instalar, al final. En el mapa, instalar va arriba.
     moveHorizon(horizon);
+    if (horizon) head.after(horizonPanel);
+    moveDate(date);
+    if (date) head.after(dateBar);
+    if (media.matches) {
+      if (date) panel.append(install);
+      else head.after(install);
+    }
     // El panel decide si se ve según dónde está.
     state.update();
   };

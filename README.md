@@ -75,7 +75,7 @@ tela simulada, con controles de videojuego: se arrastra con el botón izquierdo 
 mirar, `WASD` mueve, `Espacio` salta y despega, `Mayús` corre (volando, turbo), un
 clic derecho enciende o apaga el láser, `B` los prismáticos (zoom en mm)
 `M` silencia el sonido, `G` cambia la geometría y `Esc` sale. En móvil, una palanca y tres botones:
-saltar (otra vez en el aire, despega), turbo y láser. Para cambiar de sitio, se toca el minimapa. Tabla completa en [`docs/VISTAS.md`](docs/VISTAS.md).
+saltar (otra vez en el aire, despega), turbo y láser. Para cambiar de sitio, se toca el minimapa y se elige el punto en el mapa entero. Tabla completa en [`docs/VISTAS.md`](docs/VISTAS.md).
 El láser mide el blanco (distancia y altura) en «Info del horizonte». El vuelo tiene inercia, arrastre según la densidad
 del aire, gravedad y estampido al pasar Mach 1. Al volar
 deprisa salen cono de vapor, anillos de pulso supersónicos y vórtices

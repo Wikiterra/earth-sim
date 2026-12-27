@@ -1,11 +1,12 @@
 /**
  * minimap.ts — a pie, el trozo de mapa alrededor con la posición y el rumbo.
- * Tocarlo lleva al personaje allí.
+ * Tocarlo abre el mapa entero.
  */
 
 import type { SimState } from "../sim/state";
 import { mapImage } from "../world/sky";
 import { button } from "./dom";
+import { createFullMap } from "./full-map";
 import type { I18n } from "./i18n";
 
 const SIZE = 160;
@@ -24,13 +25,7 @@ export function createMinimap(root: HTMLElement, state: SimState, i18n: I18n): v
     box.setAttribute("aria-label", box.title);
   });
 
-  box.addEventListener("click", (ev) => {
-    if (ev.detail === 0) return;
-    const r = canvas.getBoundingClientRect();
-    state.ObserverLat -= ((ev.clientY - r.top) / r.height - 0.5) * SPAN_DEG;
-    state.ObserverLong += ((ev.clientX - r.left) / r.width - 0.5) * SPAN_DEG;
-    state.update();
-  });
+  box.addEventListener("click", createFullMap(root, state, i18n));
 
   const paint = () => {
     box.hidden = !state.WalkMode;

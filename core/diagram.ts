@@ -145,6 +145,49 @@ export function clipAboveGround(line: readonly ModelPoint[]): ModelPoint[][] {
   return pieces;
 }
 
+/**
+ * Lo que queda dentro del mundo: en el disco, bajo el domo grande; en el
+ * rectángulo, entre sus cuatro bordes. La esfera no encierra nada.
+ */
+export function insideWorld(shape: Shape, domeSize: number, domeHeight: number): (p: ModelPoint) => boolean {
+  if (shape === "sphere") return () => true;
+  if (shape === "rect") return ([x, y]) => Math.abs(x) <= RADIUS_FE / 2 && Math.abs(y) <= RADIUS_FE;
+  const domeRadius = domeSize * RADIUS_FE;
+  return ([x, y, z]) => {
+    const r = Math.hypot(x, y);
+    if (r > Math.min(RADIUS_FE, domeRadius)) return false;
+    return z <= (Math.sqrt(domeRadius * domeRadius - r * r) * domeHeight) / domeRadius;
+  };
+}
+
+/** Partes de unas polilíneas que cumplen `inside`, cortadas en el borde. */
+export function clipInside(lines: readonly ModelPoint[][], inside: (p: ModelPoint) => boolean): ModelPoint[][] {
+  const pieces: ModelPoint[][] = [];
+  for (const line of lines) {
+    let piece: ModelPoint[] = [];
+    line.forEach((p, i) => {
+      const now = inside(p);
+      const q = line[i - 1];
+      if (q && inside(q) !== now) {
+        let [a, b] = now ? [p, q] : [q, p];
+        for (let k = 0; k < 20; k += 1) {
+          const middle: ModelPoint = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+          if (inside(middle)) a = middle;
+          else b = middle;
+        }
+        piece.push(a);
+      }
+      if (now) piece.push(p);
+      else {
+        if (piece.length > 1) pieces.push(piece);
+        piece = [];
+      }
+    });
+    if (piece.length > 1) pieces.push(piece);
+  }
+  return pieces;
+}
+
 /** Paralelo celeste sobre el domo personal, recortado al suelo. */
 export function personalDomeLatitude(
   lat: number,

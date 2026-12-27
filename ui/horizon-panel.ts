@@ -51,7 +51,12 @@ export function createHorizonPanel(
 
   const head = node("button", "hz-head");
   head.type = "button";
-  i18n.paint(() => (head.textContent = t("hz_info")));
+  const headText = node("span", "txt");
+  head.append(headText);
+  i18n.paint(() => {
+    headText.textContent = t("hz_info");
+    head.setAttribute("aria-label", t("hz_info"));
+  });
   const body = node("div", "hz-body");
   const fold = (folded: boolean) => {
     body.hidden = folded;
@@ -78,7 +83,6 @@ export function createHorizonPanel(
     state.update();
   });
   zoomRow.append(zoom, zoomText);
-  body.append(zoomRow);
 
   // --- ajustes y fórmulas, plegados ---
   const details = node("details", "hz-details");
@@ -125,7 +129,8 @@ export function createHorizonPanel(
   details.append(list, airNote, credit);
   body.append(details);
 
-  panel.append(head, body);
+  // El zoom queda fuera de lo que se pliega: siempre a mano.
+  panel.append(head, zoomRow, body);
   root.append(panel);
 
   let aim: AimInfo | null = null;

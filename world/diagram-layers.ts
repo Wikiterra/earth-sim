@@ -18,9 +18,11 @@ import {
 import { AXIAL_TILT, domeCoord, rotZ, toRange } from "../core/astro";
 import {
   clipAboveGround,
+  clipInside,
   domeLatitude,
   earthRays,
   groundCircle,
+  insideWorld,
   lifted,
   observerStarCelest,
   personalDomeGrid,
@@ -184,13 +186,14 @@ export class DiagramLayers {
       return batches;
     });
 
-    // Domo personal: un concepto de los mundos planos.
-    const skyKey = `${base}|${e.DateTime}|${radius}`;
+    // Domo personal: un concepto de los mundos planos. Lo que se sale del mundo no se ve.
+    const skyKey = `${base}|${e.DateTime}|${radius}|${domeSize}|${domeHeight}`;
+    const inside = insideWorld(shape, domeSize, domeHeight);
     this.setOpen("domo_personal", e.ShowSphere && flat && observerMode && inOrbit, `${skyKey}|${e.ShowStars}`, () => {
       const batches: Batch[] = [
         { lineList: personalDomeGrid(lat, lng, rot, obs, radius), color: PERSONAL, opacity: 0.4 },
         { lineList: personalDomeLatitude(0, lat, lng, rot, obs, radius), color: PERSONAL, opacity: 0.75 },
-        { lineList: lifted([groundCircle(obs, radius)], shape), color: PERSONAL, opacity: 0.95 },
+        { lineList: [groundCircle(obs, radius)], color: PERSONAL, opacity: 0.95 },
       ];
       if (!e.ShowStars) {
         const sunDirection = d.SunCelestLatLong as { lat: number };
@@ -204,7 +207,7 @@ export class DiagramLayers {
           { lineList: clipAboveGround([obs, south]), color: SOUTH },
         );
       }
-      return batches;
+      return batches.map((batch) => ({ ...batch, lineList: lifted(clipInside(batch.lineList, inside), shape) }));
     });
 
     // Estrellas de muestra sobre el domo personal (planos) o sobre el domo grande (disco).
@@ -212,7 +215,7 @@ export class DiagramLayers {
       const batches: Batch[] = [];
       for (const star of sampleStars()) {
         const p = personalDomePoint(star.lat, star.lng, lat, lng, rot, obs, radius);
-        if (p[2] > 0) {
+        if (p[2] > 0 && inside(p)) {
           batches.push({ lineList: starMark(p, star.big ? 130 : 70), color: hsvColor(star.hue, 1, 1) });
         }
       }
@@ -221,7 +224,7 @@ export class DiagramLayers {
     this.setOpen(
       "estrellas_domo_grande",
       e.ShowStars && shape === "disc" && observerMode,
-      `${skyKey}|${domeSize}|${domeHeight}`,
+      skyKey,
       () => {
         const batches: Batch[] = [];
         for (const star of sampleStars()) {

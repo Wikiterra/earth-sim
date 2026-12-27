@@ -9,11 +9,12 @@ const PATHS = {
   fly: '<path d="M3 17l7-3 4 6 7-16-16 7 6 4"/>',
   ascend: '<path d="M12 19V5M6 11l6-6 6 6"/>',
   descend: '<path d="M12 5v14M6 13l6 6 6-6"/>',
-  turbo: '<path d="M13 2L4 14h6l-1 8 9-12h-6z"/>',
-  /** Saltar / despegar: flecha hacia arriba sobre el suelo. */
-  jump: '<path d="M12 16V5M7 10l5-5 5 5M5 20h14"/>',
-  /** Láser: el haz y el punto donde da. */
-  laser: '<path d="M3 21L13.500 10.500"/><circle cx="16" cy="8" r="2.500"/><path d="M16 1.500V3M22.500 8H21M20.600 3.400l-1.100 1.100M20.600 12.600l-1.100-1.100M11.400 3.400l1.100 1.100"/>',
+  /** Turbo: rayo con estela. */
+  turbo: '<path d="M16 2L9 13.500h5L12.500 22 21 10h-5.500z"/><path d="M2 7.500h6M1.500 12h4M3 16.500h4.500"/>',
+  /** Saltar / despegar: doble flecha hacia arriba. */
+  jump: '<path d="M6 12l6-6 6 6M6 19l6-6 6 6"/>',
+  /** Láser: el ojo, el haz y el punto donde da. */
+  laser: '<path d="M1.500 12c2.500-5 8.500-5 11 0-2.500 5-8.500 5-11 0z"/><circle cx="7" cy="12" r="1.200"/><path d="M15.500 12h4"/><circle cx="21.500" cy="12" r="1.200" fill="currentColor"/>',
   telescope: '<path d="M3 13l13-7 3 5-13 6zM10 15l-3 7M11 15l4 7"/>',
   binoculars: '<circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/><path d="M2 16L6 5h3l1 11M22 16L18 5h-3l-1 11M10 10h4"/>',
   hero_eyes: '<path d="M2 12c4-7 16-7 20 0-4 7-16 7-20 0z"/><circle cx="12" cy="12" r="3"/>',

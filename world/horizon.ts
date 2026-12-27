@@ -56,6 +56,9 @@ export function drawHorizon(
     points.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
   };
 
+  // Con zoom, la misma línea más fina y discreta: que no tape lo que se mira.
+  const weight = Math.min(1, Math.max(0.3, Math.sqrt(options.fovDeg / 50)));
+
   ctx.save();
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
@@ -67,16 +70,16 @@ export function drawHorizon(
   glow.addColorStop(1, "#ff4fd8");
   ctx.strokeStyle = glow;
   ctx.shadowColor = "#39e6ff";
-  ctx.shadowBlur = 22;
-  ctx.globalAlpha = 0.3;
-  ctx.lineWidth = 9;
+  ctx.shadowBlur = 22 * weight;
+  ctx.globalAlpha = 0.3 * weight;
+  ctx.lineWidth = 9 * weight;
   trace();
   ctx.stroke();
 
   // Línea principal teselada: tramos largos con huecos, alternando cian y magenta.
-  ctx.shadowBlur = 12;
+  ctx.shadowBlur = 12 * weight;
   ctx.globalAlpha = 0.95;
-  ctx.lineWidth = 2;
+  ctx.lineWidth = Math.max(1, 2 * weight);
   ctx.setLineDash([17, 8]);
   trace();
   ctx.stroke();
@@ -85,17 +88,17 @@ export function drawHorizon(
   // Filete magenta desplazado un píxel: sensación de aberración cromática.
   ctx.strokeStyle = "#ff5fe0";
   ctx.shadowColor = "#ff4fd8";
-  ctx.shadowBlur = 8;
-  ctx.globalAlpha = 0.55;
+  ctx.shadowBlur = 8 * weight;
+  ctx.globalAlpha = 0.55 * weight;
   ctx.lineWidth = 1;
   ctx.setLineDash([5, 21]);
   ctx.beginPath();
-  points.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y + 1.6) : ctx.lineTo(p.x, p.y + 1.6)));
+  points.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y + 1.6 * weight) : ctx.lineTo(p.x, p.y + 1.6 * weight)));
   ctx.stroke();
   ctx.setLineDash([]);
 
   // Teselas: muescas verticales que cuelgan de la línea cada ~22 px, con largo alterno.
-  ctx.shadowBlur = 6;
+  ctx.shadowBlur = 6 * weight;
   ctx.lineWidth = 1;
   const pattern = [5, 10, 6, 14, 4, 9];
   let travelled = 0;
@@ -110,15 +113,16 @@ export function drawHorizon(
       const t = (nextTick - travelled) / segment;
       const x = a.x + (b.x - a.x) * t;
       const y = a.y + (b.y - a.y) * t;
-      const length = pattern[tick % pattern.length]!;
+      const size = pattern[tick % pattern.length]!;
+      const length = size * weight;
       ctx.strokeStyle = tick % 2 === 0 ? "rgba(125, 249, 255, 0.62)" : "rgba(255, 95, 224, 0.58)";
-      ctx.globalAlpha = 1;
+      ctx.globalAlpha = weight;
       ctx.beginPath();
       ctx.moveTo(x, y);
       ctx.lineTo(x, y + length);
       ctx.stroke();
       // Base de la tesela: un punto de luz al final de las muescas más largas.
-      if (length >= 10) {
+      if (size >= 10 && weight > 0.6) {
         ctx.fillStyle = tick % 2 === 0 ? "#bffcff" : "#ff9bea";
         ctx.fillRect(x - 1, y + length - 1, 2, 2);
       }

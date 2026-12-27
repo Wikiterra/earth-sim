@@ -172,8 +172,78 @@
     backdrop-filter: none;
   }
 
+  /* Con zoom, una tira entre el minimapa y el menú: el deslizador y una «i» que despliega los datos. */
+  #hud > .horizon-panel:not([hidden]) {
+    top: calc(var(--space-2) + env(safe-area-inset-top));
+    right: calc(var(--touch-size) + 2 * var(--space-2));
+    bottom: auto;
+    left: calc(84px + 2 * var(--space-2));
+    display: flex;
+    gap: var(--space-2);
+    max-height: none;
+    overflow: visible;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  #hud > .horizon-panel .hz-zoom {
+    flex: 1;
+    min-width: 0;
+    height: var(--touch-size);
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--surface) 80%, transparent);
+  }
+
+  #hud > .horizon-panel .hz-head {
+    order: 1;
+    flex: 0 0 var(--touch-size);
+    height: var(--touch-size);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--surface) 80%, transparent);
+    text-align: center;
+  }
+
+  #hud > .horizon-panel .hz-head .txt {
+    display: none;
+  }
+
+  #hud > .horizon-panel .hz-head::after {
+    content: "i";
+    color: inherit;
+    font: italic 700 1.125rem Georgia, serif;
+  }
+
+  #hud > .horizon-panel .hz-head[aria-expanded="true"]::after {
+    content: "✕";
+    font: inherit;
+  }
+
+  #hud > .horizon-panel .hz-body:not([hidden]) {
+    position: fixed;
+    top: calc(100px + env(safe-area-inset-top));
+    left: var(--space-2);
+    right: var(--space-2);
+    max-width: 420px;
+    max-height: calc(100vh - 100px - 200px);
+    max-height: calc(100dvh - 100px - 200px);
+    overflow-y: auto;
+    padding: var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+  }
+
   body.walking .compact-menu .leave-walk {
-    display: block;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--touch-size);
+    margin-left: auto;
   }
 
   /* --- el menú --- */
