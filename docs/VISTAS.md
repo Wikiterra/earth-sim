@@ -60,7 +60,7 @@ rótulo dice unos segundos qué hace cada botón del ratón.
 | Moverse | `WASD` o flechas | palanca |
 | Saltar y despegar | `Espacio` | botón de la doble flecha; otra vez en el aire, despega |
 | Correr / turbo | `Mayús` | botón del rayo (enciende y apaga) |
-| Cambiar de sitio | clic en el minimapa y luego en el mapa entero | tocar el minimapa y luego el mapa entero |
+| Cambiar de sitio | clic en el minimapa y dos en el punto del mapa entero (rueda: ampliar) | tocar el minimapa y dos veces el punto (dos dedos: ampliar) |
 | Láser | botón derecho (enciende y apaga) | botón del láser (enciende y apaga) |
 | Prismáticos y aumento | `B`, rueda (mm) | pellizco, deslizador en el panel |
 | Sus ojos | `V` | pellizco |
