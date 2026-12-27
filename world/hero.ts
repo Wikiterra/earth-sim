@@ -385,7 +385,14 @@ export function poseHero(figure: Group, pose: Pose, dt: number, time: number): v
     if (phase === "fly") anim.stretch = 1;
     anim.previousPhase = phase;
   }
+  // Una caída fuerte dobla más rato: lo que pasa de 1 es aguante.
+  const landed = body.userData.landed as number | undefined;
+  if (landed !== undefined) {
+    anim.squash = Math.max(anim.squash, 1 + landed * 2);
+    body.userData.landed = undefined;
+  }
   anim.squash = Math.max(0, anim.squash - dt * 3.5);
+  const bend = Math.min(1, anim.squash);
   anim.stretch = Math.max(0, anim.stretch - dt * 2.8);
   const moving = clamp(pose.move ?? 0, 0, 1);
   const walking = phase === "walk" && moving > 0.05 ? moving : 0;
@@ -396,7 +403,7 @@ export function poseHero(figure: Group, pose: Pose, dt: number, time: number): v
   body.rotation.order = "ZXY";
   body.rotation.z += (sway - (pose.bank ?? 0) - body.rotation.z) * Math.min(1, dt * 12);
   const jumpStretch = phase === "jump" ? clamp((pose.vy ?? 0) / JUMP_MPS, -1, 1) * 0.045 : 0;
-  const squash = anim.squash * 0.07;
+  const squash = bend * 0.07;
   const targetY = 1 + jumpStretch + anim.stretch * 0.075 - squash;
   const targetXZ = 1 - jumpStretch * 0.5 - anim.stretch * 0.035 + squash * 0.6;
   const morph = Math.min(1, dt * 14);
@@ -434,14 +441,14 @@ export function poseHero(figure: Group, pose: Pose, dt: number, time: number): v
         turbo: pose.turbo === true,
         soaring: pose.soaring,
         vy: pose.vy ?? 0,
-        squash: anim.squash,
+        squash: bend,
         look: pitch,
         bank: phase === "fly" ? (pose.bank ?? 0) : 0,
       },
       dt,
     );
     // La pelvis baja con la flexión: sin esto los pies quedarían en el aire.
-    body.position.y -= anim.squash * 0.28;
+    body.position.y -= bend * 0.28;
     // Sin estirar la malla: con esqueleto la flexión la hacen las articulaciones.
     body.scale.set(1, 1, 1);
     if (eyeMat) {
