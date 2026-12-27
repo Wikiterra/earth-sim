@@ -7,13 +7,13 @@ const DROPS = 360;
 
 export interface Spray {
   points: Points;
-  /** `course` en radianes; `strength` 0..1 (0: no sale agua nueva); `splash`, chapuzón en el sitio. */
-  update(dt: number, course: number, strength: number, splash?: boolean): void;
+  /** `course` en radianes; `strength` 0..1 (0: no sale agua nueva); `splash`, chapuzón en el sitio, 0..1. */
+  update(dt: number, course: number, strength: number, splash?: number): void;
   dispose(): void;
 }
 
 /** Gota redonda y difusa: sin ella los puntos salen cuadrados. */
-function dropTexture(): CanvasTexture {
+export function dropTexture(): CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 32;
   const ctx = canvas.getContext("2d")!;
@@ -44,7 +44,7 @@ export function createSpray(): Spray {
     dispose() {
       (points.material as PointsMaterial).map?.dispose();
     },
-    update(dt, course, strength, splash = false) {
+    update(dt, course, strength, splash = 0) {
       if (strength > 0) alive = 1.5;
       else alive -= dt;
       points.visible = alive > 0;
@@ -60,10 +60,10 @@ export function createSpray(): Spray {
         positions[i] = -ahead.z * side * out + ahead.x * along;
         positions[i + 1] = 0;
         positions[i + 2] = ahead.x * side * out + ahead.z * along;
-        const push = 1.5 + Math.random() * 3;
+        const push = (1.5 + Math.random() * 3) * (1 + splash);
         const drag = splash ? 0 : 4 + Math.random() * 8;
         velocities[i] = -ahead.z * side * push - ahead.x * drag;
-        velocities[i + 1] = splash ? 2 + Math.random() * 4 : 4 + Math.random() * 9 * strength;
+        velocities[i + 1] = splash ? (2 + Math.random() * 4) * (1 + 1.6 * splash) : 4 + Math.random() * 9 * strength;
         velocities[i + 2] = ahead.x * side * push - ahead.z * drag;
       }
       for (let i = 0; i < DROPS * 3; i += 3) {

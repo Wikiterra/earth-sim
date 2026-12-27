@@ -21,7 +21,7 @@ import { turnHero } from "../core/hero-turn";
 import { createClouds } from "./clouds";
 import { LOCAL_GROUND_TO_M, Planet } from "./planet";
 import { RADIUS_FE } from "../core/astro";
-import { createDust } from "./dust";
+import { createLanding } from "./landing";
 import { createSpray } from "./spray";
 import { HAZE_EXTINCTION, KELVIN_TAN, wake } from "../core/water";
 import { createHero, createLaser, HERO_EYES, HERO_PIVOT, loadRealHero, poseHero, type Pose } from "./hero";
@@ -77,7 +77,8 @@ import {
   reliefShape,
   FLAT_RADIUS_M,
 } from "../core/relief";
-import { EYE_HEIGHT_M } from "../core/walker";
+import { EYE_HEIGHT_M, PLANET_RADIUS_M } from "../core/walker";
+import { wrapLng } from "../core/world-geometry";
 import { apparentRefraction, flattening } from "../core/physics";
 import type { SimState } from "../sim/state";
 import { groundAt, offsetPoint } from "../core/local-terrain";
@@ -347,6 +348,7 @@ export class Landscape {
   /** Metros de los pies bajo el agua; lo pone la escena. */
   submerged = 0;
   private splashLeft = 0;
+  private splashPower = 0;
   /** Segundos desde el disparo, para la animación. */
   private shot = 0;
   private clock = 0;
@@ -463,7 +465,7 @@ export class Landscape {
     this.flash.position.set(0, HERO_EYES.y - HERO_PIVOT, HERO_EYES.z - 0.04);
     this.flash.visible = false;
     this.nearFill.position.set(0.4, 1.4, 2.2);
-    this.foreground.add(this.nearSun, this.nearAmbient, this.nearFill, this.avatar, this.shadow, this.dust.mesh, this.spray.points);
+    this.foreground.add(this.nearSun, this.nearAmbient, this.nearFill, this.avatar, this.shadow, this.landing.group, this.spray.points);
     // El humano realista de Character-Studio llega aparte: hasta entonces se
     // ve la figura procedural de reserva.
     void loadRealHero(this.avatar).then((loaded) => {
@@ -597,6 +599,9 @@ export class Landscape {
   /** Chapuzón: agua que salta alrededor, más cuanto más fuerte se cae. */
   splash(speed: number): void {
     this.splashLeft = Math.min(0.15 + speed * 0.02, 0.6);
+    this.splashPower = Math.min(0.1 + speed / 40, 1);
+    this.landedAt = null;
+    this.landing.splash(this.splashPower);
   }
 
   /** Punto al que mira la cámara en tercera persona: el centro del héroe. */
@@ -905,21 +910,31 @@ export class Landscape {
   private flown = 0;
   private daylight = 1;
   private readonly clouds = createClouds();
-  private readonly dust = createDust();
+  private readonly landing = createLanding();
+  /** Dónde cayó: el golpe se queda allí. Se apunta en el fotograma, ya hecho el último avance. */
+  private landedAt: { lat: number; lng: number } | null = null;
+  /** Tirón del turbo, 1 → 0. */
+  private kick = 0;
+  private wasTurbo = false;
+  /** Con «reducir movimiento», sin sacudidas, tirones ni destellos. */
+  private readonly calm = window.matchMedia?.("(prefers-reduced-motion: reduce)");
   private readonly spray = createSpray();
   private overWater = false;
 
   /** Aterrizaje a `impact` m/s: sacude y levanta polvo. */
   land(impact: number): void {
     const strength = impactShake(impact);
+    this.avatar.getObjectByName("body")!.userData.landed = strength;
     if (strength <= 0) return;
     this.feel.shake = Math.max(this.feel.shake, strength);
-    this.dust.burst(strength);
+    this.landedAt = null;
+    this.landing.hit(strength, !this.calm?.matches);
   }
 
   /** Estampido al pasar la velocidad del sonido. */
   boom(): void {
     this.feel.shake = 0.8;
+    this.speedFx.shock();
   }
 
   /** La cámara de tercera persona, cada fotograma: retraso, alabeo, sacudida y FOV. */
@@ -936,12 +951,13 @@ export class Landscape {
     this.camera.position.copy(point);
     this.camera.up.set(0, 1, 0);
     this.camera.lookAt(this.cameraTarget());
-    this.camera.translateZ(this.feel.surge);
-    const jolt = this.feel.shake * 0.22;
+    this.kick *= Math.exp(-5 * dt);
+    this.camera.translateZ(this.feel.surge + this.kick * 1.2);
+    const jolt = this.calm?.matches ? 0 : this.feel.shake * 0.22;
     this.camera.translateX(jolt * Math.sin(this.clock * 47));
     this.camera.translateY(jolt * Math.sin(this.clock * 61));
     this.camera.rotateZ(-this.feel.bank * 0.45);
-    this.camera.fov = e.WalkFov * speedFov(speed);
+    this.camera.fov = e.WalkFov * speedFov(speed) * (1 + 0.16 * this.kick);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
     this.sky.position.copy(this.camera.position);
@@ -1050,7 +1066,15 @@ export class Landscape {
     this.frameCamera(dt, speed, turn.rate);
     // El cabeceo de quien flota se ve en la figura, fotograma a fotograma.
     if (this.submerged > 0) this.avatar.position.y = this.feetHeight();
-    this.dust.update(dt);
+    // La escena va con el héroe: el golpe se aleja lo que él se mueve.
+    this.landedAt ??= { lat: e.ObserverLat, lng: e.ObserverLong };
+    const metres = (PLANET_RADIUS_M * Math.PI) / 180;
+    this.landing.group.position.set(
+      wrapLng(this.landedAt.lng - e.ObserverLong) * metres * Math.cos((e.ObserverLat * Math.PI) / 180),
+      0,
+      (e.ObserverLat - this.landedAt.lat) * metres,
+    );
+    this.landing.update(dt);
     if (this.stepSampling(SAMPLING_BUDGET_MS)) {
       // La altura pudo cambiar mientras tanto: si toca otra malla, se encarga ya.
       this.buildGround();
@@ -1063,13 +1087,20 @@ export class Landscape {
     const course = (e.WalkHeading * Math.PI) / 180;
     (water.wake!.value as Vector4).set(Math.sin(course), -Math.cos(course), trail.strength, trail.length);
     this.splashLeft = Math.max(0, this.splashLeft - dt);
-    if (this.splashLeft > 0) this.spray.update(dt, course, 1, true);
+    if (this.splashLeft > 0) this.spray.update(dt, course, 1, this.splashPower);
     else this.spray.update(dt, course, this.overWater ? trail.strength : 0);
     this.clouds.group.visible = !e.HorizonMode && e.ShowClouds;
     this.veil = this.clouds.group.visible ? this.clouds.update(e.ObserverLat, e.ObserverLong, this.camera.position.y, this.daylight) : 0;
     poseHero(this.avatar, { ...pose, pitch: e.WalkPitch, firing: this.laserOn, speed, bank: this.feel.bank * 1.4 + (pose.phase === "fly" ? pose.strafe * 0.35 : 0) }, dt, this.clock);
     this.avatar.rotation.y = (-this.heroYaw * Math.PI) / 180;
     this.updateLaser(dt, this.laserOn ? this.computeAim() : null);
+    // Al meter el turbo en vuelo: tirón de cámara y destello.
+    const pushing = turbo && pose.phase === "fly" && pose.soaring;
+    if (pushing && !this.wasTurbo && !this.calm?.matches) {
+      this.kick = 1;
+      this.speedFx.kick();
+    }
+    this.wasTurbo = pushing;
     this.speedFx.update(dt, {
       sound: soundSpeed(e.WalkAltitude),
       flying: pose.phase === "fly" && pose.soaring,
@@ -1242,6 +1273,7 @@ export class Landscape {
     this.clouds.dispose();
     this.planet.dispose();
     this.spray.dispose();
+    this.landing.dispose();
     this.nearSun.shadow.dispose();
     this.scene.clear();
   }

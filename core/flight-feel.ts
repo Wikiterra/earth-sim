@@ -40,5 +40,15 @@ export function stepFeel(feel: Feel, { speed, accel, turnRate }: FeelInput, dt: 
 /** Factor del campo de visión: se abre con la velocidad, hasta un 24 %. */
 export const speedFov = (speed: number): number => 1 + 0.24 * (1 - Math.exp(-Math.abs(speed) / 220));
 
+const FEEL_FROM_MPS = 25;
+const FEEL_FULL_MPS = 480;
+
+/** Cuánto se nota la velocidad, 0..1: crece poco a poco, igual al doblarla abajo que arriba. */
+export const speedLevel = (speed: number): number =>
+  clamp(Math.log(Math.max(Math.abs(speed), 1) / FEEL_FROM_MPS) / Math.log(FEEL_FULL_MPS / FEEL_FROM_MPS), 0, 1);
+
+/** Caída fuerte: agrieta el suelo (unos 30 m/s). */
+export const isHardLanding = (strength: number): boolean => strength >= 0.35;
+
 /** Sacudida de un aterrizaje a `impact` m/s: por debajo de 8 no se nota. */
 export const impactShake = (impact: number): number => clamp((impact - 8) / 60, 0, 1);

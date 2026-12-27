@@ -79,7 +79,14 @@ Turbo y láser no se mantienen: así el pulgar queda libre para mirar.
 - Sin avance, frena hasta quedar flotando.
 - En pantalla: km/h y Mach. La cámara se retrasa al acelerar, alabea en los
   giros, abre el campo de visión con la velocidad y se sacude al pasar Mach 1 y
-  al aterrizar fuerte (con polvo). Hay nubes a unos 2 km que se pueden atravesar.
+  al aterrizar fuerte.
+- La estela crece poco a poco con la velocidad: cintas de vapor, aros y líneas de
+  aire. Al meter el turbo hay un destello y un tirón de cámara; al pasar Mach 1,
+  una onda.
+- Al caer: polvo y terrones según la fuerza y, desde unos 30 m/s, destello y suelo
+  agrietado donde cayó. En el agua, gotas y un anillo de espuma.
+- Con «reducir movimiento» en el sistema no hay sacudidas, tirones ni destellos.
+- Hay nubes a unos 2 km que se pueden atravesar.
 
 ## Sonido
 
