@@ -22,5 +22,5 @@
       "@ui/*": ["./ui/*"]
     }
   },
-  "include": ["core", "sim", "world", "ui", "tests", "bench", "vite.config.ts", "eslint.config.js"]
+  "include": ["core", "sim", "world", "ui", "tests", "e2e", "bench", "vite.config.ts", "playwright.config.ts", "eslint.config.js"]
 }

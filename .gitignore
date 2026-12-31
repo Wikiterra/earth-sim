@@ -8,6 +8,10 @@ coverage/
 # Medidas del arnés (efímeras: las cifras buenas se anotan en docs/)
 bench/out/
 
+# Resultados del humo de Playwright
+test-results/
+playwright-report/
+
 # Efemérides troceadas: se generan desde data/ephemeris.bin
 public/efemerides/
 

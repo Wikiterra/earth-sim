@@ -97,6 +97,7 @@ tools/    utilidades de sincronización y generación.
 
 ```sh
 pnpm test         # Vitest contra los golden
+pnpm test:e2e     # humo de Playwright sobre la build (arranque, selector de zona, menú móvil)
 pnpm typecheck
 pnpm lint
 pnpm dev          # abre la app
