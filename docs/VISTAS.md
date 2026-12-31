@@ -153,9 +153,10 @@ aterrizar y estampido. Empieza tras el primer clic o tecla y se puede silenciar.
 
 Por orden de provecho:
 
-1. Probar en un móvil y una tableta reales (hasta ahora, solo Chromium emulado).
-2. Probar en el Pixel real (estaba bloqueado); orientar los objetivos al rumbo
-   y contar el relieve en la parte oculta.
+1. Probar en una tableta real y en el Pixel 9 la instalación, el modo sin conexión
+   y el giro vertical/horizontal (la app ya se probó en el Pixel 9 el 30 dic).
+2. Repasar solapes y áreas táctiles en móvil vertical y apaisado, y revisar los
+   textos ES/EN/DE que quedaron de controles retirados.
 
 Las maquetas de las vistas están en
 [`design/earth-sim.pen`](design/earth-sim.pen) (JSON) y su dibujo en

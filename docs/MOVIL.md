@@ -21,8 +21,9 @@ en el teléfono: solo está medido en PC (RTX 2060, 60 fps).
 ## Sin conexión
 
 `public/sw.js` deja abrir la app sin red **con lo que ya se ha visto**: página,
-código, datos y hasta 300 teselas de relieve. Lo no visitado no está. Sin
-comprobar en un móvil.
+código, datos y hasta 300 teselas de relieve. Lo no visitado no está. La app se
+probó en el Pixel 9 el 30 dic; el modo avión y la instalación como app siguen
+sin comprobar en un móvil.
 
 ## Tiendas
 
