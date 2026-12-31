@@ -180,3 +180,23 @@ Repetida el 20 dic tras la atmósfera estándar (ISA) y los atajos localizados
 1.466 KB descargados (13 peticiones), FCP 1.416 ms, heap 5,4 MB, 59,9 fps y
 canvas 1.505 ms (la medida de canvas oscila entre ~1,2 y ~1,5 s según la corrida;
 sigue por debajo del presupuesto de 1.800 ms).
+
+## 31 dic: tras la interfaz móvil, el mapa y las animaciones
+
+`dist` local con gzip (`node bench/serve.mjs dist --port=4180 --gzip`), Chromium 160
+con ventana, RTX 2060 SUPER, caché frío, 5 corridas de 12 s, sobre el estado tras
+el pulido del 31 dic (selector de zona sin desfases fijos, aviso de error de
+arranque y precache al trabajador activo). Evidencias:
+`bench/out/earth-sim-pulido-desktop-2026-12-31T17-49-07-476Z.json` y
+`bench/out/earth-sim-pulido-movil-2026-12-31T17-50-43-197Z.json`.
+
+| Vista | Peso descargado | Primera vista | FPS | Heap JS |
+|---|---|---|---|---|
+| Escritorio 1280×760 | 1.556 KB (2.459 KB decodificados, 15 peticiones) | canvas sin lectura en esta pasada · FCP 1.364 ms · load 279 ms | 59,9 (16,7 ms; p95 16,8) | 5,6 MB |
+| Móvil emulado 390×844 | 1.556 KB (2.459 KB decodificados, 15 peticiones) | canvas 1.276 ms · FCP 1.248 ms · load 268 ms | 59,9 (16,7 ms; p95 16,8) | 5,6 MB |
+
+Sigue dentro del presupuesto (FCP ≤ 1.500 ms, canvas ≤ 1.800 ms, heap ≤ 10 MB,
+60 fps). La sonda de canvas lee de forma intermitente (en la pasada previa,
+mismo build: escritorio 1.100 ms con lectura en 2 de 5 corridas y móvil sin
+lectura; ahora al revés, móvil 1.276 ms con lectura en 1 de 5). Siguen sin medir
+con este arnés la carta y el paseo.
