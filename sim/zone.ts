@@ -4,14 +4,17 @@
  * del simulador la llevan, así un enlace compartido abre el mismo instante UTC.
  */
 
-import { isZone, UTC_ZONE } from "../core/zones";
+import { LOCAL_ZONE, NAMED_ZONES, UTC_ZONE } from "../core/zones";
 
 const KEY = "earthsim:zone";
+
+/** Zonas que ofrece el selector. Los desfases fijos guardados de antes vuelven a UTC. */
+const offered = (id: string) => id === UTC_ZONE || id === LOCAL_ZONE || NAMED_ZONES.includes(id);
 
 function stored(): string {
   try {
     const value = localStorage.getItem(KEY);
-    return value !== null && isZone(value) ? value : UTC_ZONE;
+    return value !== null && offered(value) ? value : UTC_ZONE;
   } catch {
     return UTC_ZONE;
   }
@@ -25,7 +28,7 @@ export const zone = {
     return current;
   },
   set(id: string): void {
-    if (!isZone(id) || id === current) return;
+    if (!offered(id) || id === current) return;
     current = id;
     try {
       localStorage.setItem(KEY, id);

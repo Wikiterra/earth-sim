@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fromParts, stepDate, toParts, withField } from "../core/dates";
-import { FIXED_OFFSETS, fixedId, fromZoneDate, isZone, offsetMinutes, parseFixed, toZoneDate, zoneLabel, zoneLng } from "../core/zones";
+import { fixedId, fromZoneDate, isZone, offsetMinutes, parseFixed, toZoneDate, zoneLabel, zoneLng } from "../core/zones";
 
 const summer = fromParts(2026, 6, 21, 12, 0);
 const winter = fromParts(2026, 12, 21, 12, 0);
@@ -12,7 +12,7 @@ describe("zonas horarias", () => {
     expect(parseFixed("UTC-3")).toBe(-180);
     expect(parseFixed("UTC+15")).toBeNull();
     expect(parseFixed("Europe/Madrid")).toBeNull();
-    for (const m of FIXED_OFFSETS) expect(parseFixed(fixedId(m))).toBe(m);
+    for (let m = -840; m <= 840; m += 30) expect(parseFixed(fixedId(m))).toBe(m);
     expect(isZone("Europe/Madrid")).toBe(true);
     expect(isZone("Marte/Olympus")).toBe(false);
   });

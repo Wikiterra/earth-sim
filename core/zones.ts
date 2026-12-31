@@ -13,12 +13,6 @@ export const UTC_ZONE = "UTC";
 /** La zona del navegador. */
 export const LOCAL_ZONE = "local";
 
-/** Desfases fijos que se ofrecen, en minutos respecto a UTC. */
-export const FIXED_OFFSETS: readonly number[] = [
-  -720, -660, -600, -570, -540, -480, -420, -360, -300, -240, -210, -180, -120, -60, 60, 120, 180, 210, 240, 270, 300, 330, 345, 360, 390, 420, 480, 525, 540, 570, 600,
-  630, 660, 720, 765, 780, 840,
-];
-
 /** Zonas con nombre (horario de verano incluido), de oeste a este. */
 export const NAMED_ZONES: readonly string[] = [
   "Pacific/Honolulu",

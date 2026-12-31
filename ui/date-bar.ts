@@ -5,7 +5,7 @@
  */
 
 import { DATE_FIELDS, stepDate, toParts, withField, type DateField } from "../core/dates";
-import { FIXED_OFFSETS, fixedId, fromZoneDate, LOCAL_ZONE, NAMED_ZONES, toZoneDate, UTC_ZONE, zoneLabel } from "../core/zones";
+import { fromZoneDate, LOCAL_ZONE, NAMED_ZONES, toZoneDate, UTC_ZONE, zoneLabel } from "../core/zones";
 import type { SimState } from "../sim/state";
 import { zone } from "../sim/zone";
 import { bindLabel, button, holdButton, node } from "./dom";
@@ -85,7 +85,7 @@ export function createDateBar(state: SimState, i18n: I18n, playButton: HTMLButto
   return { box, refresh };
 }
 
-/** Selector de zona: UTC, la del navegador, desfases fijos y zonas con nombre. */
+/** Selector de zona: UTC, la del navegador y zonas con nombre. */
 function createZonePicker(state: SimState, i18n: I18n): HTMLSelectElement {
   const select = node("select", "date-zone");
   i18n.paint(() => {
@@ -99,13 +99,10 @@ function createZonePicker(state: SimState, i18n: I18n): HTMLSelectElement {
   };
   add(select, UTC_ZONE);
   add(select, LOCAL_ZONE);
-  const fixed = node("optgroup");
-  for (const minutes of FIXED_OFFSETS) add(fixed, fixedId(minutes));
   const named = node("optgroup");
   for (const id of NAMED_ZONES) add(named, id);
-  select.append(fixed, named);
+  select.append(named);
   i18n.paint(() => {
-    fixed.label = i18n.t("web.zone_fixed");
     named.label = i18n.t("web.zone_named");
   });
   select.addEventListener("change", () => {

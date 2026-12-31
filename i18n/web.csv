@@ -203,7 +203,6 @@ web.unverified,"Fuera de 1850–2100: posiciones sin comprobar","Outside 1850–
 web.date_bar,"Fecha y hora UTC","UTC date and time"
 web.zone_tip,"Zona horaria de la hora mostrada","Time zone of the displayed time"
 web.zone_local,"Local del navegador","Browser local time"
-web.zone_fixed,"Desfases fijos","Fixed offsets"
 web.zone_named,"Zonas con horario de verano","Zones with daylight saving"
 web.date_year,"Año","Year"
 web.date_month,"Mes","Month"
