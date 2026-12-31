@@ -32,9 +32,11 @@ export function registerServiceWorker(): void {
     void (async () => {
       await navigator.serviceWorker.register("./sw.js");
       const { active } = await navigator.serviceWorker.ready;
-      active?.postMessage({ precache: [location.origin + location.pathname] });
+      // Tras una actualización el trabajador activo cambia: se le manda al que manda ahora.
+      const precache = (urls: string[]) => (navigator.serviceWorker.controller ?? active)?.postMessage({ precache: urls });
+      precache([location.origin + location.pathname]);
       // Lo ya pedido y lo que se pida después: el terreno llega más tarde.
-      new PerformanceObserver((list) => active?.postMessage({ precache: list.getEntries().map((entry) => entry.name) })).observe({
+      new PerformanceObserver((list) => precache(list.getEntries().map((entry) => entry.name))).observe({
         type: "resource",
         buffered: true,
       });

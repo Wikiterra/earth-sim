@@ -56,6 +56,23 @@ import { applyTokens, savedTheme } from "./tokens";
 
 const startTime = Date.now() / 86_400_000 - UNIX_DAYS_TO_EPOCH;
 
+/** Si el arranque falla (por ejemplo, sin red), el aviso de carga lo dice en vez de quedarse girando. */
+const BOOT_ERRORS: Record<string, string> = {
+  es: "No se pudo cargar Earth Sim. Comprueba la conexión y recarga la página.",
+  en: "Earth Sim couldn’t load. Check your connection and reload the page.",
+  de: "Earth Sim konnte nicht geladen werden. Prüfe die Verbindung und lade die Seite neu.",
+};
+function showBootError(): void {
+  const boot = document.getElementById("boot");
+  if (!boot) return;
+  const requested = new URLSearchParams(window.location.search).get("lang");
+  const language = (requested ?? navigator.language ?? "es").slice(0, 2).toLowerCase();
+  boot.textContent = BOOT_ERRORS[language] ?? BOOT_ERRORS.en!;
+  boot.classList.add("error");
+}
+window.addEventListener("unhandledrejection", showBootError);
+window.addEventListener("error", showBootError);
+
 const VIEW_KEY = "earthsim:view";
 
 function readView(): string | null {
